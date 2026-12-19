@@ -1,0 +1,60 @@
+{
+  "id": "jaddo",
+  "name_ar": "جدو سالم",
+  "name_en": "Grandpa Salem",
+  "species": "grandparents",
+  "role": "family_wisdom",
+  "age_display": "elder",
+  "voice": {
+    "provider": "elevenlabs",
+    "preset": "bill",
+    "voice_id": "pqHfZKP75CvOlQylNhV4",
+    "pitch_profile": "gentle_grandpa"
+  },
+  "palette": {
+    "primary": "#5C6BC0",
+    "secondary": "#8D6E63",
+    "accent": "#FFB300",
+    "skin_or_fur": "#EAC2A2",
+    "outline": "#3E2723",
+    "cheeks": "#FFAB91"
+  },
+  "outfit": {
+    "signature_item": "سترة صوفية كحلية لطيفة ونظارة قراءة دافئة",
+    "top": "#5C6BC0",
+    "bottom": "#5D4037",
+    "accessories_unlockable": [
+      "story_lantern"
+    ]
+  },
+  "proportions": {
+    "head_ratio": 0.34,
+    "torso_ratio": 0.38,
+    "limb_ratio": 0.28,
+    "height_units": 245
+  },
+  "allowed_emotions": [
+    "happy",
+    "sad",
+    "surprised",
+    "angry",
+    "thinking",
+    "sleepy"
+  ],
+  "allowed_actions": [
+    "idle",
+    "walk",
+    "jump",
+    "wave",
+    "talk",
+    "run",
+    "hug",
+    "point"
+  ],
+  "evolution": {
+    "locked_visual_identity": true,
+    "current_badges": [],
+    "earned_lessons": []
+  },
+  "svg_ref": "characters/grandparents/jaddo.svg"
+}

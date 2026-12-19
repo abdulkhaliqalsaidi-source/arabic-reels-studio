@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>استوديو الأعمال | معرض المشاريع المنتجة</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #09090b;
+        --surface: #121216;
+        --surface-hover: #18181e;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-hover: rgba(255, 255, 255, 0.18);
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --dim: #71717a;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Top Header */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: rgba(9, 9, 11, 0.85);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .header-inner {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #ffffff;
+      }
+
+      .brand h1 {
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+
+      .brand-count {
+        font-size: 12px;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.06);
+        padding: 2px 10px;
+        border-radius: 999px;
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .search-input {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 8px 14px;
+        font-family: inherit;
+        font-size: 13px;
+        width: 220px;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+
+      .search-input:focus {
+        border-color: rgba(255, 255, 255, 0.3);
+      }
+
+      .btn-refresh {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 8px 14px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+
+      .btn-refresh:hover {
+        background: var(--surface-hover);
+        border-color: var(--border-hover);
+      }
+
+      /* Skill Filter Bar */
+      .filter-bar {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 18px 24px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+      }
+
+      .tab {
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--muted);
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.15s;
+      }
+
+      .tab:hover {
+        color: var(--text);
+        border-color: var(--border-hover);
+      }
+
+      .tab.active {
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+      }
+
+      .tab-num {
+        font-size: 11px;
+        opacity: 0.7;
+      }
+
+      /* Main Gallery */
+      main {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 28px 24px 72px;
+        display: flex;
+        flex-direction: column;
+        gap: 48px;
+      }
+
+      .skill-section {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .section-head h2 {
+        font-size: 19px;
+        font-weight: 800;
+      }
+
+      .section-head p {
+        font-size: 13px;
+        color: var(--dim);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        gap: 18px;
+      }
+
+      /* Project Card */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .card:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-hover);
+      }
+
+      .thumb {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        background: #050507;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .thumb img,
+      .thumb video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .play-badge {
+        position: absolute;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        transition: transform 0.15s, background 0.15s;
+      }
+
+      .card:hover .play-badge {
+        transform: scale(1.08);
+        background: rgba(255, 255, 255, 0.92);
+        color: #09090b;
+      }
+
+      .chip {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(6px);
+        color: #f4f4f5;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .card-body {
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+      }
+
+      .card-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.45;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .card-post-preview {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.55;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .card-meta {
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        font-size: 12px;
+        color: var(--dim);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .btn-copy-mini {
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+
+      .btn-copy-mini:hover {
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      /* Theater Lightbox Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(0, 0, 0, 0.88);
+        backdrop-filter: blur(10px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal {
+        width: 100%;
+        max-width: 860px;
+        max-height: 92vh;
+        background: #0f0f13;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 20px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .modal-head {
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .modal-head h3 {
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .modal-close {
+        background: rgba(255, 255, 255, 0.08);
+        border: none;
+        color: #fff;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .modal-content {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+      }
+
+      .modal-stage {
+        background: #050507;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        min-height: 280px;
+        flex-shrink: 0;
+      }
+
+      .modal-stage img,
+      .modal-stage video {
+        max-width: 100%;
+        max-height: 54vh;
+        border-radius: 10px;
+        object-fit: contain;
+      }
+
+      .post-panel {
+        border-top: 1px solid var(--border);
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background: #121217;
+      }
+
+      .post-panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .post-panel-head span {
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--text);
+      }
+
+      .post-textarea {
+        min-height: 130px;
+        width: 100%;
+        background: #09090c;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        color: #f4f4f5;
+        font-family: inherit;
+        font-size: 14px;
+        line-height: 1.75;
+        resize: vertical;
+        outline: none;
+      }
+
+      .post-textarea:focus {
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+
+      .post-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn-primary {
+        background: #ffffff;
+        color: #09090b;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        flex: 1;
+        transition: opacity 0.15s;
+      }
+
+      .btn-primary:hover {
+        opacity: 0.9;
+      }
+
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.08);
+        color: #f4f4f5;
+        border: 1px solid var(--border);
+        padding: 8px 14px;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .modal-foot {
+        padding: 12px 20px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .variant-pills {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .variant-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        padding: 5px 12px;
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .variant-btn.active {
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+      }
+
+      .btn-download {
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        border: 1px solid var(--border);
+        text-decoration: none;
+        padding: 7px 14px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .btn-download:hover {
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .empty {
+        text-align: center;
+        padding: 64px 20px;
+        color: var(--dim);
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <h1>استوديو الأعمال</h1>
+          <span id="totalBadge" class="brand-count">0 مشروع</span>
+        </div>
+        <div class="controls">
+          <input
+            id="searchInput"
+            type="search"
+            class="search-input"
+            placeholder="ابحث عن مشروع..."
+            oninput="render()"
+          />
+          <button class="btn-refresh" onclick="loadGallery()">تحديث</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="filterBar" class="filter-bar"></div>
+    <main id="galleryRoot"></main>
+
+    <!-- Theater Viewer Modal + Facebook Post Box -->
+    <div id="modalBackdrop" class="modal-backdrop" onclick="if (event.target === this) closeModal()">
+      <div class="modal">
+        <div class="modal-head">
+          <h3 id="modalTitle"></h3>
+          <button class="modal-close" onclick="closeModal()" aria-label="إغلاق">×</button>
+        </div>
+        <div class="modal-content">
+          <div id="modalStage" class="modal-stage"></div>
+          <div class="post-panel">
+            <div class="post-panel-head">
+              <span>نص النشر</span>
+              <span id="postStatus" style="font-size: 11px; color: #34d399; font-weight: 600"></span>
+            </div>
+            <textarea id="modalPostText" class="post-textarea"></textarea>
+            <div class="post-actions">
+              <button id="btnCopyPost" class="btn-primary" onclick="copyModalPost()">نسخ النص</button>
+              <button id="btnSavePost" class="btn-secondary" onclick="saveModalPost()">حفظ التعديل</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <div id="modalVariants" class="variant-pills"></div>
+          <a id="modalDownload" class="btn-download" href="#" download>تحميل الملف</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let galleryData = { total: 0, skills: [] }
+      let activeSkill = 'all'
+      let currentProject = null
+
+      async function loadGallery() {
+        const res = await fetch('/api/gallery')
+        galleryData = await res.json()
+        document.getElementById('totalBadge').textContent = `${galleryData.total} عمل منتج`
+        renderTabs()
+        render()
+      }
+
+      function renderTabs() {
+        const bar = document.getElementById('filterBar')
+        const tabs = [
+          { id: 'all', label: 'الكل', count: galleryData.total },
+          ...galleryData.skills.map((s) => ({ id: s.id, label: s.short, count: s.count })),
+        ]
+        bar.innerHTML = tabs
+          .map(
+            (t) => `
+          <button class="tab ${activeSkill === t.id ? 'active' : ''}" onclick="setSkill('${t.id}')">
+            <span>${t.label}</span>
+            <span class="tab-num">${t.count}</span>
+          </button>`,
+          )
+          .join('')
+      }
+
+      function setSkill(id) {
+        activeSkill = id
+        renderTabs()
+        render()
+      }
+
+      function findProject(projectId) {
+        for (const s of galleryData.skills) {
+          const found = s.projects.find((p) => p.id === projectId)
+          if (found) return found
+        }
+        return null
+      }
+
+      function render() {
+        const root = document.getElementById('galleryRoot')
+        const q = (document.getElementById('searchInput').value || '').trim().toLowerCase()
+        const visibleSkills = galleryData.skills.filter(
+          (s) => (activeSkill === 'all' || s.id === activeSkill) && s.projects.length > 0,
+        )
+
+        let html = ''
+        for (const skill of visibleSkills) {
+          const filtered = q
+            ? skill.projects.filter(
+                (p) =>
+                  p.title.toLowerCase().includes(q) ||
+                  p.slug.toLowerCase().includes(q) ||
+                  (p.facebook_post || '').toLowerCase().includes(q),
+              )
+            : skill.projects
+          if (!filtered.length) continue
+
+          html += `
+            <section class="skill-section">
+              <div class="section-head">
+                <div>
+                  <h2>${skill.name}</h2>
+                  <p>${skill.subtitle}</p>
+                </div>
+                <span class="brand-count">${filtered.length}</span>
+              </div>
+              <div class="grid">
+                ${filtered.map((p) => renderCard(p)).join('')}
+              </div>
+            </section>
+          `
+        }
+
+        root.innerHTML = html || '<div class="empty">لا توجد مشاريع مطابقة.</div>'
+      }
+
+      function renderCard(p) {
+        const isVideo = p.type === 'video'
+        const badge = isVideo
+          ? p.videos[0]?.size || 'فيديو'
+          : p.images.length > 1
+            ? `${p.images.length} مقاسات`
+            : p.images[0]?.label || 'صورة'
+
+        const mediaHtml = p.thumbnail
+          ? `<img src="${p.thumbnail}" alt="${escapeHtml(p.title)}" loading="lazy" />`
+          : `<video src="${p.primary_url}#t=1.2" muted playsinline preload="metadata"></video>`
+
+        const playHtml = isVideo
+          ? `<div class="play-badge"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></div>`
+          : ''
+
+        return `
+          <article class="card" onclick="openProject('${p.id}')">
+            <div class="thumb">
+              ${mediaHtml}
+              ${playHtml}
+              <span class="chip">${badge}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${escapeHtml(p.title)}</div>
+              <div class="card-post-preview">${escapeHtml(p.facebook_post || '')}</div>
+              <div class="card-meta">
+                <span>${p.updated_at}</span>
+                <button class="btn-copy-mini" onclick="copyCardPost(event, '${p.id}', this)">نسخ النص</button>
+              </div>
+            </div>
+          </article>
+        `
+      }
+
+      async function copyCardPost(event, projectId, btn) {
+        event.stopPropagation()
+        const proj = findProject(projectId)
+        if (!proj || !proj.facebook_post) return
+        await navigator.clipboard.writeText(proj.facebook_post)
+        const orig = btn.textContent
+        btn.textContent = 'تم النسخ ✓'
+        setTimeout(() => (btn.textContent = orig), 1600)
+      }
+
+      function openProject(projectId) {
+        currentProject = findProject(projectId)
+        if (!currentProject) return
+
+        document.getElementById('modalTitle').textContent = currentProject.title
+        document.getElementById('modalPostText').value = currentProject.facebook_post || ''
+        document.getElementById('postStatus').textContent = ''
+
+        const assets = [
+          ...currentProject.videos.map((v) => ({ ...v, kind: 'video' })),
+          ...currentProject.images.map((i) => ({ ...i, kind: 'image' })),
+          ...currentProject.audios.map((a) => ({ ...a, kind: 'audio' })),
+        ]
+        selectAsset(assets[0], assets)
+        document.getElementById('modalBackdrop').classList.add('open')
+      }
+
+      async function copyModalPost() {
+        const text = document.getElementById('modalPostText').value
+        if (!text.trim()) return
+        await navigator.clipboard.writeText(text)
+        const btn = document.getElementById('btnCopyPost')
+        btn.textContent = 'تم النسخ ✓'
+        setTimeout(() => (btn.textContent = 'نسخ النص'), 1800)
+      }
+
+      async function saveModalPost() {
+        if (!currentProject) return
+        const text = document.getElementById('modalPostText').value
+        const status = document.getElementById('postStatus')
+        status.textContent = 'جاري الحفظ...'
+        const res = await fetch(`/api/posts/${currentProject.skill_id}/${encodeURIComponent(currentProject.slug)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        })
+        if (res.ok) {
+          currentProject.facebook_post = text
+          status.textContent = 'تم الحفظ ✓'
+          render()
+          setTimeout(() => (status.textContent = ''), 2000)
+        } else {
+          status.textContent = 'تعذّر الحفظ'
+        }
+      }
+
+      function selectAsset(asset, allAssets) {
+        const stage = document.getElementById('modalStage')
+        if (asset.kind === 'video') {
+          stage.innerHTML = `<video src="${asset.url}" controls autoplay playsinline></video>`
+        } else if (asset.kind === 'audio') {
+          stage.innerHTML = `<audio src="${asset.url}" controls autoplay style="width:100%;max-width:480px"></audio>`
+        } else {
+          stage.innerHTML = `<img src="${asset.url}" alt="${escapeHtml(currentProject.title)}" />`
+        }
+
+        const dl = document.getElementById('modalDownload')
+        dl.href = asset.url
+        dl.download = asset.name
+
+        const variants = document.getElementById('modalVariants')
+        if (allAssets.length > 1) {
+          variants.innerHTML = allAssets
+            .map((a, idx) => {
+              const active = a.url === asset.url ? 'active' : ''
+              const icon = a.kind === 'video' ? '▶ ' : a.kind === 'audio' ? '♪ ' : ''
+              return `<button class="variant-btn ${active}" onclick='switchAsset(${idx})'>${icon}${escapeHtml(a.label)}</button>`
+            })
+            .join('')
+          window.__modalAssets = allAssets
+        } else {
+          variants.innerHTML = `<span style="font-size:12px;color:#71717a">${escapeHtml(asset.label)} • ${asset.size}</span>`
+        }
+      }
+
+      function switchAsset(idx) {
+        if (window.__modalAssets && window.__modalAssets[idx]) {
+          selectAsset(window.__modalAssets[idx], window.__modalAssets)
+        }
+      }
+
+      function closeModal() {
+        document.getElementById('modalBackdrop').classList.remove('open')
+        document.getElementById('modalStage').innerHTML = ''
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal()
+      })
+
+      loadGallery()
+    </script>
+  </body>
+</html>

@@ -1,0 +1,264 @@
+{
+  "bible_version": "1.0.0",
+  "channel_universe": "عالم حكايات الصغار — الغابة والقرية المضيئة",
+  "identity_lock_policy": "Visual colors, outfit, facial proportions, and fixed voice presets remain invariant across all episodes; only earnable story badges and learned lessons evolve across episodes.",
+  "characters": {
+    "arnoub": {
+      "id": "arnoub",
+      "name_ar": "أرنوب الصغير",
+      "name_en": "Little Arnoub",
+      "species": "rabbit",
+      "role": "protagonist",
+      "age_display": "5",
+      "voice": {
+        "provider": "elevenlabs",
+        "preset": "alice",
+        "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+        "pitch_profile": "cheerful_young_child",
+        "pitch_semitones": 3.2
+      },
+      "palette": {
+        "primary": "#4A90D9",
+        "secondary": "#F5A623",
+        "accent": "#FF7043",
+        "skin_or_fur": "#F7EBDD",
+        "outline": "#4A3728",
+        "cheeks": "#FF9AA2"
+      },
+      "outfit": {
+        "signature_item": "أوفرول أزرق سماوي بجيب أمامي يحمل جزرة صغيرة وزراً ذهبياً",
+        "top": "#FFFFFF",
+        "bottom": "#4A90D9",
+        "accessories_unlockable": ["sharing_star_pin", "teamwork_scarf", "kindness_cap"]
+      },
+      "proportions": {
+        "head_ratio": 0.42,
+        "torso_ratio": 0.34,
+        "limb_ratio": 0.24,
+        "height_units": 195
+      },
+      "allowed_emotions": ["happy", "sad", "surprised", "angry", "thinking", "sleepy"],
+      "allowed_actions": ["idle", "walk", "jump", "wave", "talk", "run", "hug", "point"],
+      "evolution": {
+        "locked_visual_identity": true,
+        "current_badges": [],
+        "earned_lessons": []
+      },
+      "svg_ref": "characters/rabbit/arnoub.svg"
+    },
+    "boma": {
+      "id": "boma",
+      "name_ar": "البومة الحكيمة حكمة",
+      "name_en": "Wise Owl Hekma",
+      "species": "owl",
+      "role": "narrator_mentor",
+      "age_display": "wise_elder",
+      "voice": {
+        "provider": "elevenlabs",
+        "preset": "lily",
+        "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+        "pitch_profile": "warm_storybook_narrator",
+        "pitch_semitones": 0.5
+      },
+      "palette": {
+        "primary": "#7E57C2",
+        "secondary": "#FBC02D",
+        "accent": "#26A69A",
+        "skin_or_fur": "#8D6E63",
+        "outline": "#3E2723",
+        "cheeks": "#FFAB91"
+      },
+      "outfit": {
+        "signature_item": "نظارة دائرية ذهبية ووشاح المعرفة البنفسجي",
+        "top": "#8D6E63",
+        "bottom": "#7E57C2",
+        "accessories_unlockable": ["golden_quill", "star_medallion"]
+      },
+      "proportions": {
+        "head_ratio": 0.48,
+        "torso_ratio": 0.38,
+        "limb_ratio": 0.14,
+        "height_units": 185
+      },
+      "allowed_emotions": ["happy", "sad", "surprised", "angry", "thinking", "sleepy"],
+      "allowed_actions": ["idle", "walk", "jump", "wave", "talk", "run", "hug", "point"],
+      "evolution": {
+        "locked_visual_identity": true,
+        "current_badges": ["storyteller_badge"],
+        "earned_lessons": []
+      },
+      "svg_ref": "characters/owl/boma.svg"
+    },
+    "salma": {
+      "id": "salma",
+      "name_ar": "سلمى",
+      "name_en": "Salma",
+      "species": "girl",
+      "role": "curious_explorer",
+      "age_display": "6",
+      "voice": {
+        "provider": "elevenlabs",
+        "preset": "sarah",
+        "voice_id": "EXAVITQu4vr4xnSDxMaL",
+        "pitch_profile": "bright_girl_child",
+        "pitch_semitones": 2.6
+      },
+      "palette": {
+        "primary": "#EC407A",
+        "secondary": "#FFCA28",
+        "accent": "#29B6F6",
+        "skin_or_fur": "#F4C7A1",
+        "outline": "#4A3228",
+        "cheeks": "#FF8A80"
+      },
+      "outfit": {
+        "signature_item": "فستان وردي مرصع بنجمة صفراء وشريطة شعر زرقاء",
+        "top": "#EC407A",
+        "bottom": "#EC407A",
+        "accessories_unlockable": ["explorer_satchel", "star_badge"]
+      },
+      "proportions": {
+        "head_ratio": 0.38,
+        "torso_ratio": 0.34,
+        "limb_ratio": 0.28,
+        "height_units": 215
+      },
+      "allowed_emotions": ["happy", "sad", "surprised", "angry", "thinking", "sleepy"],
+      "allowed_actions": ["idle", "walk", "jump", "wave", "talk", "run", "hug", "point"],
+      "evolution": {
+        "locked_visual_identity": true,
+        "current_badges": [],
+        "earned_lessons": []
+      },
+      "svg_ref": "characters/girl/salma.svg"
+    },
+    "karim": {
+      "id": "karim",
+      "name_ar": "كريم",
+      "name_en": "Karim",
+      "species": "child",
+      "role": "friendly_helper",
+      "age_display": "6",
+      "voice": {
+        "provider": "elevenlabs",
+        "preset": "charlie",
+        "voice_id": "IKne3meq5aSn9XLyUdCD",
+        "pitch_profile": "curious_young_boy",
+        "pitch_semitones": 3.5
+      },
+      "palette": {
+        "primary": "#26A69A",
+        "secondary": "#FFA726",
+        "accent": "#42A5F5",
+        "skin_or_fur": "#EAC096",
+        "outline": "#3B2820",
+        "cheeks": "#FF9E80"
+      },
+      "outfit": {
+        "signature_item": "تيشيرت فيروزي بخط برتقالي وبنطال جينز أزرق",
+        "top": "#26A69A",
+        "bottom": "#3949AB",
+        "accessories_unlockable": ["kindness_cape", "magnifier"]
+      },
+      "proportions": {
+        "head_ratio": 0.38,
+        "torso_ratio": 0.34,
+        "limb_ratio": 0.28,
+        "height_units": 215
+      },
+      "allowed_emotions": ["happy", "sad", "surprised", "angry", "thinking", "sleepy"],
+      "allowed_actions": ["idle", "walk", "jump", "wave", "talk", "run", "hug", "point"],
+      "evolution": {
+        "locked_visual_identity": true,
+        "current_badges": [],
+        "earned_lessons": []
+      },
+      "svg_ref": "characters/child/karim.svg"
+    },
+    "mishmish": {
+      "id": "mishmish",
+      "name_ar": "مشمش",
+      "name_en": "Mishmish Cat",
+      "species": "cat",
+      "role": "playful_friend",
+      "age_display": "4",
+      "voice": {
+        "provider": "elevenlabs",
+        "preset": "laura",
+        "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+        "pitch_profile": "playful_little_kitten",
+        "pitch_semitones": 3.8
+      },
+      "palette": {
+        "primary": "#FFB74D",
+        "secondary": "#4DB6AC",
+        "accent": "#FF7043",
+        "skin_or_fur": "#FFD180",
+        "outline": "#4E342E",
+        "cheeks": "#FF8A65"
+      },
+      "outfit": {
+        "signature_item": "طوق فيروزي بجرس ذهبي صغير",
+        "top": "#FFD180",
+        "bottom": "#4DB6AC",
+        "accessories_unlockable": ["friendship_bell"]
+      },
+      "proportions": {
+        "head_ratio": 0.43,
+        "torso_ratio": 0.33,
+        "limb_ratio": 0.24,
+        "height_units": 175
+      },
+      "allowed_emotions": ["happy", "sad", "surprised", "angry", "thinking", "sleepy"],
+      "allowed_actions": ["idle", "walk", "jump", "wave", "talk", "run", "hug", "point"],
+      "evolution": {
+        "locked_visual_identity": true,
+        "current_badges": [],
+        "earned_lessons": []
+      },
+      "svg_ref": "characters/cat/mishmish.svg"
+    },
+    "jaddo": {
+      "id": "jaddo",
+      "name_ar": "جدو سالم",
+      "name_en": "Grandpa Salem",
+      "species": "grandparents",
+      "role": "family_wisdom",
+      "age_display": "elder",
+      "voice": {
+        "provider": "elevenlabs",
+        "preset": "bill",
+        "voice_id": "pqHfZKP75CvOlQylNhV4",
+        "pitch_profile": "gentle_grandpa"
+      },
+      "palette": {
+        "primary": "#5C6BC0",
+        "secondary": "#8D6E63",
+        "accent": "#FFB300",
+        "skin_or_fur": "#EAC2A2",
+        "outline": "#3E2723",
+        "cheeks": "#FFAB91"
+      },
+      "outfit": {
+        "signature_item": "سترة صوفية كحلية لطيفة ونظارة قراءة دافئة",
+        "top": "#5C6BC0",
+        "bottom": "#5D4037",
+        "accessories_unlockable": ["story_lantern"]
+      },
+      "proportions": {
+        "head_ratio": 0.34,
+        "torso_ratio": 0.38,
+        "limb_ratio": 0.28,
+        "height_units": 245
+      },
+      "allowed_emotions": ["happy", "sad", "surprised", "angry", "thinking", "sleepy"],
+      "allowed_actions": ["idle", "walk", "jump", "wave", "talk", "run", "hug", "point"],
+      "evolution": {
+        "locked_visual_identity": true,
+        "current_badges": [],
+        "earned_lessons": []
+      },
+      "svg_ref": "characters/grandparents/jaddo.svg"
+    }
+  }
+}

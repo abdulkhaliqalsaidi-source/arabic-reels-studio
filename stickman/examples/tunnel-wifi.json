@@ -1,0 +1,26 @@
+{
+  "title": "The Tunnel Wi-Fi",
+  "scene": "jail",
+  "props": ["hole"],
+  "voice": "free",
+  "handle": "@yourhandle",
+  "end_shot": "wide",
+  "tail": 1.4,
+  "cast": {
+    "guard": {
+      "outfit": "police",
+      "voice": { "free": "en-US-GuyNeural", "rate": "+12%", "elevenlabs": "pNInz6obpgDQGcFmaJgB", "openrouter": "george" }
+    },
+    "max": {
+      "outfit": "prisoner",
+      "voice": { "free": "en-US-ChristopherNeural", "rate": "+5%", "pitch": "+18Hz", "elevenlabs": "IKne3meq5aSn9XLyUdCD", "openrouter": "charlie" }
+    }
+  },
+  "lines": [
+    { "who": "guard", "say": "You dug a *tunnel?* Why?!", "face": "angry", "pose": "point", "shot": "wide", "sfx": "boom", "react": { "max": { "face": "sad", "mark": "sweat" } } },
+    { "who": "max", "say": "The Wi-Fi is *better* outside.", "face": "smug", "pose": "shrug", "shot": "close" },
+    { "who": "guard", "say": "That is not a *reason!*", "face": "angry", "pose": "hips", "shot": "close", "mark": "anger" },
+    { "who": "max", "say": "Five bars, sir. *Five.*", "face": "happy", "pose": "wave", "shot": "medium", "mark": "sparkle", "react": "think" },
+    { "who": "guard", "say": "What's the *password?*", "face": "shock", "pose": "think", "shot": "close", "shake": true, "flash": true, "sfx": "boing", "after_sfx": "drum", "react": { "max": { "face": "shock", "pose": "up", "mark": "!" } } }
+  ]
+}

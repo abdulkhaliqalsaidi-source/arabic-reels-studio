@@ -1,0 +1,9 @@
+{
+  "description": "Educational templates generator specs for Arabic Letters, Numbers, Colors & Animals",
+  "supported_kinds": ["letter", "number", "color", "animal"],
+  "sample_letters": [
+    { "glyph": "أ", "word": "أَرنَب", "tts_text": "أَلِفٌ، أَرنَب! أَ، أَ، أَرنَبٌ سَعيد." },
+    { "glyph": "ب", "word": "بَطَّة", "tts_text": "باءٌ، بَطَّة! بَ، بَ، بَطَّةٌ تَسبَحُ في الماء." },
+    { "glyph": "ت", "word": "تُفّاحَة", "tts_text": "تاءٌ، تُفّاحَة! تُ، تُ، تُفّاحَةٌ حَمراء." }
+  ]
+}

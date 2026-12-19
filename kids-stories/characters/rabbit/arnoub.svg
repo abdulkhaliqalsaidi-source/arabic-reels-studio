@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
+  <title>أرنوب الصغير (arnoub) - Character Bible Canonical SVG</title>
+  <ellipse cx="120" cy="276" rx="52" ry="11" fill="#00000018"/>
+  <!-- Tall Bunny Ears -->
+  <ellipse cx="95" cy="48" rx="15" ry="44" transform="rotate(-10 95 48)" fill="#F7EBDD" stroke="#4A3728" stroke-width="5"/>
+  <ellipse cx="95" cy="52" rx="7" ry="29" transform="rotate(-10 95 52)" fill="#FF9AA2"/>
+  <ellipse cx="145" cy="48" rx="15" ry="44" transform="rotate(10 145 48)" fill="#F7EBDD" stroke="#4A3728" stroke-width="5"/>
+  <ellipse cx="145" cy="52" rx="7" ry="29" transform="rotate(10 145 52)" fill="#FF9AA2"/>
+  <!-- Overalls Body -->
+  <rect x="78" y="160" width="84" height="90" rx="28" fill="#4A90D9" stroke="#4A3728" stroke-width="5"/>
+  <rect x="88" y="160" width="64" height="22" rx="10" fill="#FFFFFF" stroke="#4A3728" stroke-width="4"/>
+  <!-- Carrot Pocket -->
+  <rect x="102" y="194" width="36" height="32" rx="9" fill="#3B79BC" stroke="#4A3728" stroke-width="3.5"/>
+  <path d="M 116 200 L 126 200 L 121 220 Z" fill="#FF7043"/>
+  <circle cx="93" cy="182" r="6" fill="#F5A623"/>
+  <circle cx="147" cy="182" r="6" fill="#F5A623"/>
+  <!-- Head -->
+  <circle cx="120" cy="122" r="48" fill="#F7EBDD" stroke="#4A3728" stroke-width="5"/>
+  <ellipse cx="92" cy="134" rx="10" ry="7" fill="#FF9AA2" opacity="0.7"/>
+  <ellipse cx="148" cy="134" rx="10" ry="7" fill="#FF9AA2" opacity="0.7"/>
+  <circle cx="102" cy="116" r="7" fill="#4A3728"/>
+  <circle cx="138" cy="116" r="7" fill="#4A3728"/>
+  <circle cx="104" cy="114" r="2.5" fill="#FFFFFF"/>
+  <circle cx="140" cy="114" r="2.5" fill="#FFFFFF"/>
+  <ellipse cx="120" cy="127" rx="6" ry="4.5" fill="#FF9AA2"/>
+  <path d="M 108 139 Q 120 150 132 139" fill="none" stroke="#4A3728" stroke-width="4" stroke-linecap="round"/>
+</svg>

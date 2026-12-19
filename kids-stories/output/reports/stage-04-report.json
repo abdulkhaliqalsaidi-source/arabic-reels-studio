@@ -1,0 +1,26 @@
+{
+  "stage": 4,
+  "name": "محرك التأليف والانتقالات والموشن (Storytelling & Motion)",
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "story_idea_5act_generated",
+      "passed": true,
+      "detail": "أرنوب وجسر الغابة المشترك"
+    },
+    {
+      "name": "full_story_script_validates",
+      "passed": true,
+      "detail": "scenes=20, errs=[]"
+    },
+    {
+      "name": "motion_transitions_flicker_qc",
+      "passed": true,
+      "detail": "max_luma_delta=167.93, black_ratio=0.0"
+    }
+  ],
+  "artifacts": [
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\examples\\stages\\stage-04-test.json",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-04\\stage-04-motion-horizontal-16x9.mp4"
+  ]
+}

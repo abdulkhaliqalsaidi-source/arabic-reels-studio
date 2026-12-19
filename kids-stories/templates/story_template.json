@@ -1,0 +1,33 @@
+{
+  "id": "template-story-3to6",
+  "title": "عنوان القصة التربوية",
+  "title_tts": "عُنوانُ القِصَّةِ التَّربَوِيَّة",
+  "series_id": "rabbit_adventures",
+  "episode_number": 1,
+  "age_group": "3-6",
+  "mode": "story",
+  "moral": "الرسالة التربوية الواضحة للحلقة",
+  "music": "playful",
+  "format": "both",
+  "cast_bible_ids": ["arnoub", "boma"],
+  "scenes": [
+    {
+      "id": "sc01_hook",
+      "act": "hook",
+      "bg": "forest",
+      "time": "day",
+      "weather": "leaves",
+      "speaker": "boma",
+      "text": "نص بسيط نظيف للعرض على الشاشة للأطفال.",
+      "tts_text": "نَصٌّ بَسيطٌ نَظيفٌ لِلعَرضِ عَلى الشّاشَةِ لِلأَطفال.",
+      "transition": "book_page",
+      "camera": { "zoom": 1.04, "pan_x": 0, "pan_y": 0, "focus": "arnoub" },
+      "sfx": ["book_open"],
+      "fx": ["sparkles"],
+      "cast": [
+        { "id": "arnoub", "x": 0.38, "y": 0.72, "vertical_x": 0.36, "vertical_y": 0.67, "emotion": "happy", "action": "jump" },
+        { "id": "boma", "x": 0.72, "y": 0.44, "vertical_x": 0.72, "vertical_y": 0.45, "flip": true, "emotion": "happy", "action": "wave" }
+      ]
+    }
+  ]
+}

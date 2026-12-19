@@ -1,0 +1,24 @@
+{
+  "title": "The Diet Plan",
+  "scene": "park",
+  "voice": "free",
+  "handle": "@yourhandle",
+  "end_shot": "wide",
+  "cast": {
+    "zoe": {
+      "outfit": "casual", "shirt": "#e8413c", "pants": "#2b2d36",
+      "voice": { "free": "en-US-AnaNeural", "rate": "+4%", "elevenlabs": "EXAVITQu4vr4xnSDxMaL", "openrouter": "callum" }
+    },
+    "leo": {
+      "outfit": "casual", "shirt": "#3b7dd8", "pants": "#3a3a44",
+      "voice": { "free": "en-US-GuyNeural", "rate": "+10%", "elevenlabs": "JBFqnCBsd6RMkjVDRZzb", "openrouter": "george" }
+    }
+  },
+  "lines": [
+    { "who": "zoe", "say": "I started a *diet* today!", "face": "happy", "pose": "wave", "shot": "wide", "sfx": "ding" },
+    { "who": "leo", "say": "Nice! Since *when?*", "face": "normal", "pose": "point", "shot": "close" },
+    { "who": "zoe", "say": "Since *breakfast.*", "face": "smug", "pose": "hips", "shot": "close", "mark": "sparkle" },
+    { "who": "leo", "say": "It is *nine* in the morning.", "face": "think", "pose": "think", "shot": "medium", "mark": "?" },
+    { "who": "zoe", "say": "Best *two hours* of my life.", "face": "happy", "pose": "up", "shot": "close", "shake": true, "after_sfx": "drum", "react": { "leo": { "face": "shock", "pose": "facepalm", "mark": "!" } } }
+  ]
+}

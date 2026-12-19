@@ -1,0 +1,163 @@
+{
+  "id": "stage-02-characters",
+  "title": "استعراض أبطال عالم حكايات الصغار",
+  "title_tts": "استعراض أبطال عالم حكايات الصغار",
+  "series_id": "standalone",
+  "episode_number": 1,
+  "age_group": "3-6",
+  "mode": "story",
+  "moral": "الصداقة والتعاون تجمع الأبطال",
+  "music": "playful",
+  "format": "horizontal",
+  "cast_bible_ids": [
+    "arnoub",
+    "boma",
+    "salma",
+    "karim",
+    "mishmish",
+    "jaddo"
+  ],
+  "scenes": [
+    {
+      "id": "c1",
+      "act": "hook",
+      "bg": "garden",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "arnoub",
+      "text": "مرحباً بأصدقائي جميعاً!",
+      "tts_text": "مَرحَباً بِأَصدِقائي جَميعاً!",
+      "min_dur": 2.0,
+      "transition": "none",
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.14,
+          "y": 0.73,
+          "emotion": "happy",
+          "action": "jump"
+        },
+        {
+          "id": "mishmish",
+          "x": 0.3,
+          "y": 0.74,
+          "emotion": "surprised",
+          "action": "wave"
+        },
+        {
+          "id": "salma",
+          "x": 0.46,
+          "y": 0.72,
+          "emotion": "thinking",
+          "action": "point"
+        },
+        {
+          "id": "karim",
+          "x": 0.62,
+          "y": 0.72,
+          "emotion": "happy",
+          "action": "walk"
+        },
+        {
+          "id": "jaddo",
+          "x": 0.78,
+          "y": 0.72,
+          "emotion": "sad",
+          "action": "idle"
+        },
+        {
+          "id": "boma",
+          "x": 0.89,
+          "y": 0.44,
+          "flip": true,
+          "emotion": "sleepy",
+          "action": "talk"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "act": "problem",
+      "bg": "garden",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "boma",
+      "text": "لكل بطل شخصية مميزة.",
+      "tts_text": "لِكُلِّ بَطَلٍ شَخصِيَّةٌ مُمَيَّزَة.",
+      "min_dur": 2.0,
+      "transition": "none",
+      "cast": [
+        {
+          "id": "boma",
+          "x": 0.5,
+          "y": 0.48,
+          "emotion": "happy",
+          "action": "talk"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "act": "attempt",
+      "bg": "garden",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "salma",
+      "text": "نتعلّم معاً كل يوم.",
+      "tts_text": "نَتَعَلَّمُ مَعاً كُلَّ يَوم.",
+      "min_dur": 2.0,
+      "transition": "none",
+      "cast": [
+        {
+          "id": "salma",
+          "x": 0.5,
+          "y": 0.72,
+          "emotion": "happy",
+          "action": "walk"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "act": "lesson",
+      "bg": "garden",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "jaddo",
+      "text": "تنوعنا يزيدنا قوة.",
+      "tts_text": "تَنَوُّعُنا يَزيدُنا قُوَّة.",
+      "min_dur": 2.0,
+      "transition": "none",
+      "cast": [
+        {
+          "id": "jaddo",
+          "x": 0.5,
+          "y": 0.72,
+          "emotion": "happy",
+          "action": "talk"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "act": "resolution",
+      "bg": "garden",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "karim",
+      "text": "هيا بنا إلى المغامرة!",
+      "tts_text": "هَيّا بِنا إِلى المُغامَرَة!",
+      "min_dur": 2.0,
+      "transition": "wipe_soft",
+      "cast": [
+        {
+          "id": "karim",
+          "x": 0.5,
+          "y": 0.72,
+          "emotion": "happy",
+          "action": "jump"
+        }
+      ]
+    }
+  ]
+}

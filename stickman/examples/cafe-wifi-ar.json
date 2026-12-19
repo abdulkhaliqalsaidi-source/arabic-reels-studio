@@ -1,0 +1,80 @@
+{
+  "title": "قهوة بخمسين ريال",
+  "lang": "ar",
+  "scene": "cafe",
+  "font": "tajawal",
+  "caption_box": true,
+  "karaoke": true,
+  "voice": "free",
+  "end_shot": "wide",
+  "tail": 1.3,
+  "cast": {
+    "customer": {
+      "outfit": "casual",
+      "shirt": "#e67e22",
+      "prop": "coffee",
+      "voice": { "free": "ar-JO-TaimNeural", "rate": "+6%" }
+    },
+    "friend": {
+      "outfit": "casual",
+      "shirt": "#2e86de",
+      "prop": "phone",
+      "voice": { "free": "ar-SA-HamedNeural", "rate": "+6%" }
+    }
+  },
+  "lines": [
+    {
+      "who": "friend",
+      "say": "دفعت *خمسين* ريال على كوب قهوة؟!",
+      "tts": "دَفَعْتَ خَمْسينَ رِيالاً عَلى كوبِ قَهْوَة؟!",
+      "face": "shock",
+      "pose": "point",
+      "shot": "wide",
+      "rate": "+10%",
+      "sfx": "vine_boom",
+      "react": { "customer": { "face": "smug" } }
+    },
+    {
+      "who": "customer",
+      "say": "الواي فاي هنا *سريع* جداً!",
+      "tts": "الواي فاي هُنا سَريعٌ جِدّاً!",
+      "face": "happy",
+      "pose": "up",
+      "shot": "close"
+    },
+    {
+      "who": "friend",
+      "say": "وماذا تعمل على *الإنترنت؟*",
+      "tts": "وَماذا تَعْمَلُ عَلى الْإِنْتَرْنِت؟",
+      "face": "think",
+      "pose": "think",
+      "shot": "close",
+      "mark": "؟"
+    },
+    {
+      "who": "customer",
+      "say": "أشاهد فيديوهات *توفير* المال!",
+      "tts": "أُشاهِدُ فيديوهاتِ تَوْفيرِ الْمال!",
+      "face": "happy",
+      "pose": "shrug",
+      "shot": "medium",
+      "mark": "sparkle",
+      "sfx": "scratch",
+      "react": "shock"
+    },
+    {
+      "who": "friend",
+      "say": "اطلب لي كوباً.. *سأشاهد* معك!",
+      "tts": "اُطْلُبْ لي كوباً.. سَأُشاهِدُ مَعَك!",
+      "face": "shock",
+      "pose": "wave",
+      "shot": "close",
+      "rate": "+12%",
+      "shake": true,
+      "flash": true,
+      "sfx": "vine_boom",
+      "after_sfx": "drum",
+      "react": { "customer": { "face": "happy", "pose": "up", "mark": "!" } }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "3-6": {
+    "label": "الطفولة المبكرة (3–6 سنوات)",
+    "youtube_age_label": "3-6 years (Preschool)",
+    "target_duration_horizontal_sec": [160, 240],
+    "target_duration_vertical_sec": [42, 62],
+    "max_words_per_scene": 22,
+    "max_chars_per_caption_line": 36,
+    "max_caption_lines": 2,
+    "pause_before_speech_sec": 0.45,
+    "pause_after_speech_sec": 0.65,
+    "transition_frames": 24,
+    "min_scene_sec": 4.2,
+    "speech_speed": 0.92,
+    "camera_max_zoom": 1.24,
+    "camera_pan_speed": "gentle",
+    "motion_spring": { "damping": 15, "stiffness": 95, "mass": 1.0 },
+    "palette_max_saturation": 0.78,
+    "vocabulary": "simple_concrete",
+    "lesson_style": "warm_explicit_closing"
+  },
+  "7-10": {
+    "label": "الناشئة الصغيرة (7–10 سنوات)",
+    "youtube_age_label": "7-10 years (Kids)",
+    "target_duration_horizontal_sec": [210, 360],
+    "target_duration_vertical_sec": [45, 65],
+    "max_words_per_scene": 38,
+    "max_chars_per_caption_line": 44,
+    "max_caption_lines": 2,
+    "pause_before_speech_sec": 0.35,
+    "pause_after_speech_sec": 0.50,
+    "transition_frames": 18,
+    "min_scene_sec": 3.5,
+    "speech_speed": 0.98,
+    "camera_max_zoom": 1.38,
+    "camera_pan_speed": "moderate",
+    "motion_spring": { "damping": 13, "stiffness": 115, "mass": 0.95 },
+    "palette_max_saturation": 0.85,
+    "vocabulary": "exploratory_curious",
+    "lesson_style": "discovery_reflection"
+  }
+}

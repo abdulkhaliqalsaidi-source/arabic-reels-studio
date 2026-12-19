@@ -1,0 +1,114 @@
+{
+  "manifest_version": "1.0.0",
+  "generated_by": "kids-stories Asset License Auditor",
+  "commercial_policy": {
+    "guarantee_free_without_audit": false,
+    "elevenlabs_requires_paid_plan": true,
+    "remotion_license_note": "Remotion free tier applies to individuals and companies with up to 3 team members per Remotion Terms. Non-eligible entities/cloud automation require a paid Remotion Company/Cloud license ($0.01/render, $100/month minimum)."
+  },
+  "assets": [
+    {
+      "id": "font_cairo",
+      "category": "font",
+      "name": "Cairo Font (Cairo-Black.ttf)",
+      "license": "SIL Open Font License 1.1 (OFL-1.1)",
+      "commercial_allowed": "yes",
+      "attribution_required": false,
+      "source": "Bundled from local skill fonts (Cairo project / SIL OFL 1.1)",
+      "verification_status": "verified_local_file",
+      "notes": "Commercial embedding & video output permitted under OFL 1.1; standalone font resale prohibited."
+    },
+    {
+      "id": "font_tajawal",
+      "category": "font",
+      "name": "Tajawal Font (Tajawal-Black.ttf)",
+      "license": "SIL Open Font License 1.1 (OFL-1.1)",
+      "commercial_allowed": "yes",
+      "attribution_required": false,
+      "source": "Bundled from local skill fonts (Tajawal project / SIL OFL 1.1)",
+      "verification_status": "verified_local_file"
+    },
+    {
+      "id": "font_dejavu_mono",
+      "category": "font",
+      "name": "DejaVu Sans Mono Bold",
+      "license": "Bitstream Vera / Arev / Public Domain (DejaVu-LICENSE.txt)",
+      "commercial_allowed": "yes",
+      "attribution_required": true,
+      "source": "Bundled local DejaVu fonts + DejaVu-LICENSE.txt",
+      "verification_status": "verified_local_file"
+    },
+    {
+      "id": "lib_remotion",
+      "category": "library",
+      "name": "Remotion 4.0.549 & @remotion/cli",
+      "license": "Remotion License (Free for individuals & <=3-person teams; paid license above threshold)",
+      "commercial_allowed": "conditional",
+      "attribution_required": false,
+      "source": "npm package remotion@4.0.549",
+      "verification_status": "verified_conditional_on_team_size"
+    },
+    {
+      "id": "lib_react",
+      "category": "library",
+      "name": "React 19.3.1 & React-DOM",
+      "license": "MIT",
+      "commercial_allowed": "yes",
+      "attribution_required": false,
+      "source": "npm package react@19.3.1",
+      "verification_status": "verified_mit"
+    },
+    {
+      "id": "lib_python_stack",
+      "category": "library",
+      "name": "Python 3.12, NumPy, Pillow, FFmpeg",
+      "license": "PSF / BSD / HPND / LGPL-GPL (FFmpeg binary used via CLI)",
+      "commercial_allowed": "yes",
+      "attribution_required": false,
+      "source": "System Python + imageio-ffmpeg",
+      "verification_status": "verified_local"
+    },
+    {
+      "id": "music_procedural",
+      "category": "music",
+      "name": "Kids Stories Original Procedural Tracks (lullaby, playful, adventure, magic)",
+      "license": "Original Code Synthesis (Zero third-party audio samples)",
+      "commercial_allowed": "yes",
+      "attribution_required": false,
+      "source": "kids-stories/music/original_synth.py",
+      "verification_status": "verified_original_composition",
+      "notes": "Composed mathematically from waveforms and chords; contains zero copyrighted loops or external samples."
+    },
+    {
+      "id": "sfx_procedural",
+      "category": "sfx",
+      "name": "Kids Stories Procedural Cartoon SFX (jump, bounce, magic, laugh, clap, footsteps, book_open, pop, sparkle, whoosh)",
+      "license": "Original Code Synthesis (Zero third-party audio samples)",
+      "commercial_allowed": "yes",
+      "attribution_required": false,
+      "source": "kids-stories/effects/cartoon_sfx.py",
+      "verification_status": "verified_original_synthesis"
+    },
+    {
+      "id": "graphics_svg_characters_env",
+      "category": "graphics",
+      "name": "Original Parametric SVG Character Rigs & Parallax Environments",
+      "license": "Original Project Vectors (Character Bible & Scene TSX)",
+      "commercial_allowed": "yes",
+      "attribution_required": false,
+      "source": "kids-stories/characters/ & kids-stories/environments/",
+      "verification_status": "verified_original_svg"
+    },
+    {
+      "id": "voice_elevenlabs",
+      "category": "voice",
+      "name": "ElevenLabs Neural Narration (eleven_multilingual_v2)",
+      "license": "ElevenLabs Commercial Rights only on Paid Plans (Free tier is Non-Commercial)",
+      "commercial_allowed": "conditional",
+      "attribution_required": false,
+      "source": "https://api.elevenlabs.io/v1/text-to-speech & /v1/user/subscription",
+      "verification_status": "requires_live_subscription_check",
+      "notes": "Must pass live ElevenLabs subscription verification before approving video for commercial release."
+    }
+  ]
+}

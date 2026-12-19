@@ -1,0 +1,19 @@
+{
+  "lang": "ar",
+  "font": "cairo",
+  "layout": "service_card",
+  "theme": "dark_gold",
+  "eyebrow": "تطوير المواقع والتطبيقات",
+  "headline": [
+    "حوّل فكرتك إلى",
+    "^منتج رقمي^ احترافي"
+  ],
+  "subheadline": "تصميم وبرمجة أنظمة حديثة سريعة ومتجاوبة",
+  "features": [
+    "واجهات عصرية سريعة بـ Vue.js",
+    "أنظمة خلفية قوية وآمنة بـ Django",
+    "دعم فني وتطوير مستمر بعد الإطلاق"
+  ],
+  "cta": "تواصل لمشروعك الآن",
+  "contact": "Full-Stack Developer • Vue.js & Django"
+}

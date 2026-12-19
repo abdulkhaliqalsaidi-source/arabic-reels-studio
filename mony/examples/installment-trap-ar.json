@@ -1,0 +1,228 @@
+{
+ "lang": "ar",
+ "stage": "houses",
+ "music": "tense",
+ "voice": "free",
+ "captions": true,
+ "cast": {
+  "left": {
+   "x": 300,
+   "face": 1,
+   "at": {
+    "card": -145,
+    "tv": -165,
+    "debt": -105,
+    "bills": -70,
+    "bags": 105,
+    "chart": 95
+   }
+  },
+  "right": {
+   "x": 700,
+   "face": 1,
+   "at": {
+    "wallet": -65,
+    "jar": 115,
+    "pile": 210,
+    "bars": 205,
+    "chart": 195
+   }
+  }
+ },
+ "beats": [
+  {
+   "dur": 3.5,
+   "tag": "فخ الأقساط الصغيرة",
+   "title": [
+    "قسط صغير..",
+    "*أزمة* ^كبيرة^"
+   ],
+   "label": "الشهر 1",
+   "say": "قسط صغير لا يشعر به أحد.. لكنه بداية أزمة خطيرة.",
+   "tts": "قِسْطٌ صَغِيرٌ لَا يَشْعُرُ بِهِ أَحَد، لَكِنَّهُ بِدَايَةُ أَزْمَةٍ خَطِيرَة.",
+   "say_y": 1480,
+   "sfx": [
+    "cashier"
+   ],
+   "cam": {
+    "zoom": 1.0,
+    "push": 0.04,
+    "focus": "center"
+   },
+   "lights": {
+    "spotL": 1,
+    "spotR": 1
+   },
+   "left": {
+    "flow": "spend",
+    "pose": "give",
+    "expr": "confident",
+    "sign": "قسط بسيط",
+    "props": {
+     "card": "debt"
+    }
+   },
+   "right": {
+    "flow": "save",
+    "pose": "give",
+    "expr": "happy",
+    "sign": "ادخار أولاً",
+    "props": {
+     "wallet": 0.35
+    }
+   }
+  },
+  {
+   "dur": 3.8,
+   "label": "السنة 1",
+   "say": "الأول يجمع قسطاً فوق قسط، والثاني يصبر ويدّخر ليشتري نقداً.",
+   "tts": "الأَوَّلُ يَجْمَعُ الأَقْسَاطَ فَوْقَ بَعْضِهَا، وَالثَّانِي يَصْبِرُ وَيَدَّخِرُ لِيَشْتَرِيَ نَقْداً.",
+   "say_y": 1480,
+   "sfx": [
+    "notify"
+   ],
+   "cam": {
+    "zoom": 1.03,
+    "push": 0.03,
+    "focus": "center"
+   },
+   "left": {
+    "pose": "phone",
+    "expr": "happy",
+    "flow": "spend",
+    "props": {
+     "card": "debt",
+     "tv": 1,
+     "bags": 2,
+     "phone": 1
+    }
+   },
+   "right": {
+    "pose": "tend",
+    "expr": "happy",
+    "flow": "save",
+    "props": {
+     "wallet": 0.65,
+     "jar": 0.45
+    }
+   }
+  },
+  {
+   "dur": 4.0,
+   "label": "السنة 2",
+   "say": "في السنة الثانية، تتحول الأقساط الصغيرة إلى جبل من الفواتير.",
+   "tts": "فِي السَّنَةِ الثَّانِيَةِ، تَتَحَوَّلُ الأَقْسَاطُ الصَّغِيرَةُ إِلَى جَبَلٍ مِنَ الفَوَاتِير.",
+   "say_y": 1480,
+   "sfx": [
+    "clock"
+   ],
+   "cam": {
+    "zoom": 1.05,
+    "push": 0.03,
+    "focus": "center"
+   },
+   "lights": {
+    "spotL": 0.7
+   },
+   "left": {
+    "pose": "stand",
+    "expr": "worried",
+    "flow": "none",
+    "props": {
+     "card": "debt",
+     "phone": 0,
+     "bags": 0,
+     "bills": 3,
+     "debt": 0.45,
+     "chart": -0.75
+    }
+   },
+   "right": {
+    "pose": "give",
+    "expr": "confident",
+    "flow": "save",
+    "props": {
+     "wallet": 0.85,
+     "jar": 0.9,
+     "chart": 0.85
+    }
+   }
+  },
+  {
+   "dur": 4.0,
+   "label": "السنة 3",
+   "say": "الراتب ينتهي يوم نزوله في السداد.. بينما الثاني يعيش براحة بال.",
+   "tts": "الرَّاتِبُ يَنْتَهِي يَوْمَ نُزُولِهِ فِي السَّدَاد، بَيْنَمَا الثَّانِي يَعِيشُ بِرَاحَةِ بَال.",
+   "say_y": 1480,
+   "sfx": [
+    "sad"
+   ],
+   "shake": true,
+   "cam": {
+    "zoom": 1.06,
+    "push": 0.03,
+    "focus": "center"
+   },
+   "lights": {
+    "spotL": 0.45,
+    "spotR": 1.0
+   },
+   "left": {
+    "pose": "sad",
+    "expr": "shock",
+    "flow": "none",
+    "props": {
+     "card": 0,
+     "bills": 5,
+     "debt": 0.85,
+     "chart": -1.0
+    }
+   },
+   "right": {
+    "pose": "stand",
+    "expr": "confident",
+    "flow": "save",
+    "props": {
+     "wallet": 1.0,
+     "jar": 0,
+     "bars": 6,
+     "chart": 1.0
+    }
+   }
+  },
+  {
+   "dur": 4.4,
+   "label": "النتيجة",
+   "quote": "إن لم تستطع شراءه *نقداً*،\nفأنت لا تتحمّل ^ثمنه^ الآن.",
+   "quote_y": 1430,
+   "say": "إن لم تستطع شراءه نقداً، فأنت لا تتحمّل ثمنه الآن.",
+   "tts": "إِنْ لَمْ تَسْتَطِعْ شِرَاءَهُ نَقْداً، فَأَنْتَ لَا تَتَحَمَّلُ ثَمَنَهُ الآن.",
+   "sfx": [
+    "sparkle"
+   ],
+   "cam": {
+    "zoom": 1.0,
+    "push": 0.02,
+    "focus": "center"
+   },
+   "left": {
+    "pose": "think",
+    "expr": "sad",
+    "sign": "أسير الأقساط",
+    "props": {
+     "chart": 0
+    }
+   },
+   "right": {
+    "pose": "cheer",
+    "expr": "happy",
+    "flow": "none",
+    "sign": "حر بدون ديون",
+    "props": {
+     "bars": 10,
+     "chart": 0
+    }
+   }
+  }
+ ]
+}

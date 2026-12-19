@@ -1,0 +1,33 @@
+{
+  "stage": 1,
+  "name": "الأساس (Foundation & Audio Engine)",
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "license_blocks_free_tier",
+      "passed": true,
+      "detail": "free_blocked=True, creator_ok=True"
+    },
+    {
+      "name": "stage1_schema_diacritics_valid",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "name": "stage1_audio_only_lipsync",
+      "passed": true,
+      "detail": "duration=22.5s"
+    },
+    {
+      "name": "stage1_real_mp4_qc",
+      "passed": true,
+      "detail": "res=1920x1080, dur=25.52s, vol=-18.3dB"
+    }
+  ],
+  "artifacts": [
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\examples\\stages\\stage-01-test.json",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-01\\stage-01-foundation-horizontal-16x9.mp4",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-01\\stage-01-foundation-thumbnail.png",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-01\\stage-01-foundation-preview-audio.wav"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "stage": 5,
+  "name": "المحتوى التعليمي وأمان الأطفال (Educational & Safety)",
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "edu_letter_and_number_3to6_and_7to10_valid",
+      "passed": true,
+      "detail": "e1=[], e2=[]"
+    },
+    {
+      "name": "child_safety_firewall_blocks_unsafe",
+      "passed": true,
+      "detail": "blocked_reasons=2"
+    },
+    {
+      "name": "educational_real_mp4_qc",
+      "passed": true,
+      "detail": "res=1920x1080, dur=23.64s"
+    }
+  ],
+  "artifacts": [
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\examples\\stages\\stage-05-test.json",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-05\\edu-letter-alif-3-6-horizontal-16x9.mp4"
+  ]
+}

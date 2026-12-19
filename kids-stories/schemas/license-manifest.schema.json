@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AssetLicenseManifest",
+  "type": "object",
+  "required": ["manifest_version", "generated_by", "commercial_policy", "assets"],
+  "properties": {
+    "manifest_version": { "type": "string" },
+    "generated_by": { "type": "string" },
+    "commercial_policy": {
+      "type": "object",
+      "required": ["guarantee_free_without_audit", "elevenlabs_requires_paid_plan", "remotion_license_note"],
+      "properties": {
+        "guarantee_free_without_audit": { "type": "boolean" },
+        "elevenlabs_requires_paid_plan": { "type": "boolean" },
+        "remotion_license_note": { "type": "string" }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "name", "license", "commercial_allowed", "attribution_required", "source", "verification_status"],
+        "properties": {
+          "id": { "type": "string" },
+          "category": { "type": "string", "enum": ["font", "library", "music", "sfx", "voice", "graphics", "external"] },
+          "name": { "type": "string" },
+          "license": { "type": "string" },
+          "commercial_allowed": { "type": "string", "enum": ["yes", "conditional", "no", "unverified"] },
+          "attribution_required": { "type": "boolean" },
+          "source": { "type": "string" },
+          "verification_status": { "type": "string" },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SeriesDatabase",
+  "type": "object",
+  "required": ["series", "character_relationships", "episodes"],
+  "properties": {
+    "series": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["id", "title_ar", "age_group", "main_cast", "premise"],
+        "properties": {
+          "id": { "type": "string" },
+          "title_ar": { "type": "string" },
+          "age_group": { "type": "string" },
+          "main_cast": { "type": "array", "items": { "type": "string" } },
+          "premise": { "type": "string" },
+          "episode_count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "character_relationships": { "type": "object" },
+    "episodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["series_id", "episode_number", "story_id", "title", "moral_learned", "summary", "continuity_tags"],
+        "properties": {
+          "series_id": { "type": "string" },
+          "episode_number": { "type": "integer" },
+          "story_id": { "type": "string" },
+          "title": { "type": "string" },
+          "moral_learned": { "type": "string" },
+          "summary": { "type": "string" },
+          "continuity_tags": { "type": "array", "items": { "type": "string" } },
+          "cast": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

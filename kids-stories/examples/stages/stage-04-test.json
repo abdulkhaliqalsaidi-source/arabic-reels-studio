@@ -1,0 +1,254 @@
+{
+  "id": "stage-04-motion",
+  "title": "اختبار الموشن والانتقالات الذكية",
+  "title_tts": "اختبار الموشن والانتقالات الذكية",
+  "series_id": "standalone",
+  "episode_number": 1,
+  "age_group": "3-6",
+  "mode": "story",
+  "moral": "المشاركة تجعل السعادة أكبر",
+  "music": "playful",
+  "format": "horizontal",
+  "cast_bible_ids": [
+    "arnoub",
+    "boma",
+    "salma",
+    "karim",
+    "mishmish",
+    "jaddo"
+  ],
+  "scenes": [
+    {
+      "id": "sc01_morning_forest",
+      "act": "hook",
+      "bg": "forest",
+      "time": "day",
+      "weather": "leaves",
+      "speaker": "boma",
+      "text": "في صباحٍ مشرق في الغابة المضيئة، استيقظ أرنوب الصغير نشيطاً.",
+      "tts_text": "في صَباحٍ مُشرِقٍ في الغابَةِ المُضيئَة، اِستَيقَظَ أَرنوبُ الصَّغيرُ نَشيطاً.",
+      "transition": "book_page",
+      "camera": {
+        "zoom": 1.04,
+        "pan_x": 0,
+        "pan_y": 0,
+        "focus": "arnoub"
+      },
+      "sfx": [
+        "book_open",
+        "sparkle"
+      ],
+      "fx": [
+        "sparkles"
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.36,
+          "y": 0.72,
+          "vertical_x": 0.34,
+          "vertical_y": 0.68,
+          "scale": 1.05,
+          "emotion": "happy",
+          "action": "jump"
+        },
+        {
+          "id": "boma",
+          "x": 0.74,
+          "y": 0.42,
+          "vertical_x": 0.74,
+          "vertical_y": 0.44,
+          "scale": 0.92,
+          "flip": true,
+          "emotion": "happy",
+          "action": "wave"
+        }
+      ],
+      "min_dur": 2.0
+    },
+    {
+      "id": "sc07_mishmish_asks",
+      "act": "problem",
+      "bg": "garden",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "mishmish",
+      "text": "صباح الخير يا أرنوب، هل تشاركني جزرةً واحدةً من سلتك الجميلة؟",
+      "tts_text": "صَباحَ الخَيرِ يا أَرنوب، هَل تُشارِكُني جَزَرَةً واحِدَةً مِن سَلَّتِكَ الجَميلَة؟",
+      "transition": "wipe_soft",
+      "camera": {
+        "zoom": 1.15,
+        "pan_x": 80,
+        "pan_y": 10,
+        "focus": "mishmish"
+      },
+      "dialogue_bubble": true,
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.34,
+          "y": 0.72,
+          "vertical_x": 0.3,
+          "vertical_y": 0.67,
+          "scale": 1.0,
+          "emotion": "thinking",
+          "action": "idle"
+        },
+        {
+          "id": "mishmish",
+          "x": 0.68,
+          "y": 0.73,
+          "vertical_x": 0.7,
+          "vertical_y": 0.67,
+          "scale": 1.05,
+          "flip": true,
+          "emotion": "happy",
+          "action": "talk"
+        }
+      ],
+      "min_dur": 2.0
+    },
+    {
+      "id": "sc10_heavy_basket",
+      "act": "attempt",
+      "bg": "forest",
+      "time": "sunset",
+      "weather": "clear",
+      "speaker": "arnoub",
+      "text": "أوه! السلة ثقيلة جداً، وجزرتان في القاع لا أستطيع حملها وحدي!",
+      "tts_text": "أُوه! السَّلَّةُ ثَقيلَةٌ جِدّاً، وَجَزَرَتانِ في القاعِ لا أَستَطيعُ حَملَها وَحدي!",
+      "transition": "wipe_soft",
+      "camera": {
+        "zoom": 1.12,
+        "pan_x": 0,
+        "pan_y": 20,
+        "focus": "arnoub"
+      },
+      "dialogue_bubble": true,
+      "sfx": [
+        "bounce"
+      ],
+      "fx": [
+        "exclamation"
+      ],
+      "props": [
+        {
+          "kind": "basket",
+          "x": 0.6,
+          "y": 0.77,
+          "scale": 1.3
+        }
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.42,
+          "y": 0.73,
+          "vertical_x": 0.44,
+          "vertical_y": 0.67,
+          "scale": 1.06,
+          "emotion": "thinking",
+          "action": "point"
+        }
+      ],
+      "min_dur": 2.0
+    },
+    {
+      "id": "sc13_boma_counsel",
+      "act": "lesson",
+      "bg": "forest",
+      "time": "sunset",
+      "weather": "fireflies",
+      "speaker": "boma",
+      "text": "ابتسمت البومة حكمة وقالت: الطعام قد ينفد، لكن فرحة المشاركة تبقى وتكبر!",
+      "tts_text": "اِبتَسَمَتِ البومَةُ حِكمَةُ وَقالَت: الطَّعامُ قَد يَنفَد، لَكِنَّ فَرحَةَ المُشارَكَةِ تَبقى وَتَكبَر!",
+      "transition": "stars",
+      "camera": {
+        "zoom": 1.12,
+        "pan_x": 40,
+        "pan_y": -15,
+        "focus": "boma"
+      },
+      "dialogue_bubble": true,
+      "sfx": [
+        "magic"
+      ],
+      "fx": [
+        "sparkles",
+        "hearts"
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.34,
+          "y": 0.73,
+          "vertical_x": 0.32,
+          "vertical_y": 0.68,
+          "scale": 1.0,
+          "emotion": "thinking",
+          "action": "idle"
+        },
+        {
+          "id": "boma",
+          "x": 0.68,
+          "y": 0.44,
+          "vertical_x": 0.7,
+          "vertical_y": 0.45,
+          "scale": 1.05,
+          "flip": true,
+          "emotion": "happy",
+          "action": "talk"
+        }
+      ],
+      "min_dur": 2.0
+    },
+    {
+      "id": "sc20_warm_goodbye",
+      "act": "resolution",
+      "bg": "bedroom",
+      "time": "night",
+      "weather": "stars",
+      "speaker": "arnoub",
+      "text": "تصبحون على خير يا أصدقائي! أخبرونا من ستشاركون اليوم؟",
+      "tts_text": "تُصبِحونَ عَلى خَيرٍ يا أَصدِقائي! أَخبِرونا مَن سَتُشارِكونَ اليَوم؟",
+      "transition": "wipe_soft",
+      "camera": {
+        "zoom": 1.04,
+        "pan_x": 0,
+        "pan_y": 0,
+        "focus": "arnoub"
+      },
+      "dialogue_bubble": true,
+      "sfx": [
+        "sparkle"
+      ],
+      "fx": [
+        "hearts"
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.42,
+          "y": 0.73,
+          "vertical_x": 0.42,
+          "vertical_y": 0.68,
+          "scale": 1.05,
+          "emotion": "happy",
+          "action": "wave"
+        },
+        {
+          "id": "mishmish",
+          "x": 0.66,
+          "y": 0.74,
+          "vertical_x": 0.7,
+          "vertical_y": 0.68,
+          "scale": 0.96,
+          "flip": true,
+          "emotion": "happy",
+          "action": "wave"
+        }
+      ],
+      "min_dur": 2.0
+    }
+  ]
+}

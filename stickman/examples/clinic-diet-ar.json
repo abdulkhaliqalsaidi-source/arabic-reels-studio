@@ -1,0 +1,76 @@
+{
+  "title": "نصيحة الطبيب",
+  "lang": "ar",
+  "scene": "clinic",
+  "font": "cairo",
+  "caption_box": true,
+  "karaoke": true,
+  "voice": "free",
+  "end_shot": "wide",
+  "tail": 1.3,
+  "cast": {
+    "doc": {
+      "outfit": "doctor",
+      "prop": "paper",
+      "voice": { "free": "ar-SA-HamedNeural", "rate": "+5%" }
+    },
+    "pat": {
+      "outfit": "casual",
+      "shirt": "#27ae60",
+      "prop": "phone",
+      "voice": { "free": "ar-JO-TaimNeural", "rate": "+8%" }
+    }
+  },
+  "lines": [
+    {
+      "who": "doc",
+      "say": "كم ساعة تنام في *اليوم؟*",
+      "tts": "كَمْ ساعَةً تَنامُ في الْيَوْم؟",
+      "face": "think",
+      "pose": "point",
+      "shot": "wide",
+      "mark": "؟",
+      "react": { "pat": { "face": "sad", "mark": "sweat" } }
+    },
+    {
+      "who": "pat",
+      "say": "أربع ساعات.. *الباقي* على الهاتف.",
+      "tts": "أَرْبَعُ ساعات.. وَالْباقي عَلى الْهاتِف.",
+      "face": "sad",
+      "pose": "shrug",
+      "shot": "close"
+    },
+    {
+      "who": "doc",
+      "say": "يجب أن تترك الهاتف قبل *النوم!*",
+      "tts": "يَجِبُ أَنْ تَتْرُكَ الْهاتِفَ قَبْلَ النَّوْم!",
+      "face": "angry",
+      "pose": "hips",
+      "shot": "close",
+      "rate": "+12%",
+      "mark": "anger"
+    },
+    {
+      "who": "pat",
+      "say": "يا دكتور، ومن أين أقرأ *نصائحك؟*",
+      "tts": "يا دُكْتور، وَمِنْ أَيْنَ أَقْرَأُ نَصائِحَك؟",
+      "face": "smug",
+      "pose": "up",
+      "shot": "medium",
+      "react": "shock"
+    },
+    {
+      "who": "doc",
+      "say": "حسناً.. اشترك في *قناتي* أولاً!",
+      "tts": "حَسَناً.. اِشْتَرِكْ في قَناتي أَوَّلاً!",
+      "face": "happy",
+      "pose": "wave",
+      "shot": "close",
+      "shake": true,
+      "flash": true,
+      "sfx": "vine_boom",
+      "after_sfx": "drum",
+      "react": { "pat": { "face": "shock", "pose": "facepalm", "mark": "!" } }
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CharacterBibleEntry",
+  "type": "object",
+  "required": ["id", "name_ar", "name_en", "species", "role", "voice", "palette", "outfit", "proportions", "svg_ref"],
+  "properties": {
+    "id": { "type": "string" },
+    "name_ar": { "type": "string" },
+    "name_en": { "type": "string" },
+    "species": { "type": "string", "enum": ["child", "girl", "grandparents", "rabbit", "cat", "owl"] },
+    "role": { "type": "string" },
+    "voice": {
+      "type": "object",
+      "required": ["provider", "preset", "voice_id", "pitch_profile"],
+      "properties": {
+        "provider": { "type": "string" },
+        "preset": { "type": "string" },
+        "voice_id": { "type": "string" },
+        "pitch_profile": { "type": "string" }
+      }
+    },
+    "palette": {
+      "type": "object",
+      "required": ["primary", "secondary", "accent", "skin_or_fur", "outline", "cheeks"],
+      "properties": {
+        "primary": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "secondary": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accent": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "skin_or_fur": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "outline": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "cheeks": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+      }
+    },
+    "outfit": {
+      "type": "object",
+      "required": ["signature_item", "top", "bottom"],
+      "properties": {
+        "signature_item": { "type": "string" },
+        "top": { "type": "string" },
+        "bottom": { "type": "string" },
+        "accessories_unlockable": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "proportions": {
+      "type": "object",
+      "required": ["head_ratio", "torso_ratio", "limb_ratio", "height_units"],
+      "properties": {
+        "head_ratio": { "type": "number" },
+        "torso_ratio": { "type": "number" },
+        "limb_ratio": { "type": "number" },
+        "height_units": { "type": "number" }
+      }
+    },
+    "allowed_emotions": { "type": "array", "items": { "type": "string" } },
+    "allowed_actions": { "type": "array", "items": { "type": "string" } },
+    "evolution": {
+      "type": "object",
+      "properties": {
+        "locked_visual_identity": { "type": "boolean" },
+        "current_badges": { "type": "array", "items": { "type": "string" } },
+        "earned_lessons": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "svg_ref": { "type": "string" }
+  }
+}

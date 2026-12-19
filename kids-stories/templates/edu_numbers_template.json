@@ -1,0 +1,13 @@
+{
+  "description": "Verified Arabic Numbers & Colors educational datasets for 3-6 and 7-10",
+  "sample_numbers": [
+    { "glyph": "١", "word": "واحِد", "count": 1 },
+    { "glyph": "٢", "word": "اِثنان", "count": 2 },
+    { "glyph": "٣", "word": "ثَلاثَة", "count": 3 }
+  ],
+  "sample_colors": [
+    { "color_hex": "#FF7043", "color_name": "بُرتُقالِيّ" },
+    { "color_hex": "#4A90D9", "color_name": "أَزرَق" },
+    { "color_hex": "#66BB6A", "color_name": "أَخضَر" }
+  ]
+}

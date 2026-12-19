@@ -1,0 +1,89 @@
+{
+  "title": "سلف ليوم الأحد",
+  "lang": "ar",
+  "scene": "cafe",
+  "voice": "elevenlabs",
+  "music": "comedy",
+  "end_shot": "wide",
+  "cast": {
+    "ahmed": {
+      "color": "#2f6fd6",
+      "x": 300,
+      "prop": "coffee",
+      "voice": {
+        "elevenlabs": "george",
+        "free": "saleh",
+        "speed": 1.02
+      }
+    },
+    "saleh": {
+      "color": "#e67e22",
+      "x": 780,
+      "voice": {
+        "elevenlabs": "charlie",
+        "free": "taim",
+        "speed": 1.02
+      }
+    }
+  },
+  "lines": [
+    {
+      "who": "ahmed",
+      "say": "يا غالي سلفني *خمسين ألف*، وأرجعها لك يوم الأحد!",
+      "tts": "يا غالي، سَلِّفني خمسين ألف، وأرجعها لك يوم الأحد!",
+      "face": "happy",
+      "pose": "point",
+      "shot": "wide",
+      "react": {
+        "saleh": {
+          "face": "think",
+          "mark": "?"
+        }
+      }
+    },
+    {
+      "who": "saleh",
+      "say": "أبشر يا صاحبي، بس عندي *سؤال بسيط*..",
+      "tts": "أبشر يا صاحبي، بس عندي سؤال بسيط.",
+      "face": "smug",
+      "pose": "think",
+      "shot": "close",
+      "pause": 0.25,
+      "react": {
+        "ahmed": {
+          "face": "happy",
+          "pose": "idle"
+        }
+      }
+    },
+    {
+      "who": "ahmed",
+      "say": "*تفضل* يا خوك؟",
+      "tts": "تفضل يا خوك؟",
+      "face": "happy",
+      "pose": "shrug",
+      "shot": "medium",
+      "pause": 0.2
+    },
+    {
+      "who": "saleh",
+      "say": "يوم الأحد في *أي سنة* بالضبط؟ عشان أضبط المنبه!",
+      "tts": "يوم الأحد في أي سنة بالضبط؟ عشان أضبط المنبه!",
+      "face": "smug",
+      "pose": "point",
+      "shot": "close",
+      "shake": true,
+      "after_sfx": [
+        "drum",
+        "laugh"
+      ],
+      "react": {
+        "ahmed": {
+          "face": "shock",
+          "pose": "hands_up",
+          "mark": "sweat"
+        }
+      }
+    }
+  ]
+}

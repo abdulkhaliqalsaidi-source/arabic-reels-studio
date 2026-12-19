@@ -1,0 +1,151 @@
+{
+ "stage": "houses",
+ "music": "hopeful",
+ "voice": "none",
+ "handle": "@yourhandle",
+ "cast": {
+  "left": {
+   "x": 300,
+   "face": 1,
+   "at": {
+    "tv": -170,
+    "debt": -40,
+    "bags": 100,
+    "bills": -70
+   }
+  },
+  "right": {
+   "x": 700,
+   "face": 1,
+   "at": {
+    "jar": 110,
+    "pile": 215,
+    "bars": 215
+   }
+  }
+ },
+ "beats": [
+  {
+   "dur": 3.0,
+   "tag": "NEW PHONE EVERY YEAR",
+   "title": [
+    "SAME PAY.",
+    "*UPGRADES* VS ^SAVINGS^"
+   ],
+   "label": "MONTH 1",
+   "lights": {
+    "spotL": 1,
+    "spotR": 1
+   },
+   "left": {
+    "flow": "payday",
+    "pose": "give"
+   },
+   "right": {
+    "flow": "payday",
+    "pose": "give"
+   }
+  },
+  {
+   "dur": 3.4,
+   "label": "YEAR 1",
+   "sfx": [
+    "whoosh"
+   ],
+   "left": {
+    "pose": "phone",
+    "flow": "spend",
+    "sign": "BUY NOW",
+    "props": {
+     "tv": 1,
+     "bags": 2,
+     "phone": 1
+    }
+   },
+   "right": {
+    "pose": "give",
+    "flow": "save",
+    "sign": "SAVE FIRST",
+    "props": {
+     "jar": 0.35
+    }
+   }
+  },
+  {
+   "dur": 3.4,
+   "label": "YEAR 2",
+   "lights": {
+    "disco": 0.6
+   },
+   "left": {
+    "pose": "phone",
+    "flow": "spend",
+    "props": {
+     "bags": 3,
+     "bills": 2,
+     "debt": 0.3
+    }
+   },
+   "right": {
+    "pose": "give",
+    "flow": "save",
+    "props": {
+     "jar": 0.8,
+     "pile": 8
+    }
+   }
+  },
+  {
+   "dur": 3.6,
+   "label": "YEAR 3",
+   "lights": {
+    "disco": 0,
+    "spotL": 0.55
+   },
+   "sfx": [
+    "sad"
+   ],
+   "left": {
+    "pose": "sad",
+    "flow": "none",
+    "props": {
+     "bills": 4,
+     "debt": 0.65,
+     "phone": 0,
+     "bags": 0
+    }
+   },
+   "right": {
+    "pose": "stand",
+    "flow": "save",
+    "props": {
+     "jar": 1.0,
+     "pile": 26
+    }
+   }
+  },
+  {
+   "dur": 4.4,
+   "label": "YEAR 5",
+   "quote": "Upgrade your *life*,\nnot just your ^phone^.",
+   "quote_y": 1420,
+   "sfx": [
+    "sparkle"
+   ],
+   "left": {
+    "pose": "think",
+    "sign": "STILL PAYING"
+   },
+   "right": {
+    "pose": "cheer",
+    "flow": "none",
+    "sign": "PAID ITSELF",
+    "props": {
+     "jar": 0,
+     "pile": 0,
+     "bars": 10
+    }
+   }
+  }
+ ]
+}

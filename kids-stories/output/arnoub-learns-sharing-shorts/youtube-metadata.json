@@ -1,0 +1,51 @@
+{
+  "story_id": "arnoub-learns-sharing-shorts",
+  "age_group": "من 3 إلى 6 سنوات",
+  "playlist_suggestion": "سلسلة مغامرات أرنوب",
+  "youtube_kids_compliance": {
+    "made_for_kids": true,
+    "warning": "يجب ضبط خيار (نعم، الفيديو مخصّص للأطفال / Made for Kids) في استوديو يوتيوب التزاماً بقانون COPPA وسياسات يوتيوب؛ سيؤدي ذلك تلقائياً لتعطيل التعليقات والإشعارات والإعلانات المخصّصة، ولا يجوز تغييره للتحايل على الإعلانات.",
+    "ai_disclosure": {
+      "altered_or_synthetic_realistic_content": false,
+      "note": "الرسوم الكرتونية الخيالية ثنائية الأبعاد (SVG Cartoon) لا تستوجب بحد ذاتها تصنيف محتوى واقعي معدّل، مع مراجعة الإفصاح الاختياري لمسار التعليق الصوتي في حال تطلب سياسات المنصة ذلك."
+    }
+  },
+  "commercial_release_gate": {
+    "commercial_publish_ready": false,
+    "blockers": [
+      "ElevenLabs subscription could not be verified as a paid commercial tier (detected: unverified (missing_api_key)). Commercial release blocked until verified."
+    ],
+    "elevenlabs_tier": {
+      "checked": false,
+      "tier": "unverified",
+      "status": "missing_api_key",
+      "commercial_allowed": false
+    }
+  },
+  "horizontal_youtube": {
+    "title": "الأرنب الذي تعلّم المشاركة | قصة تربوية للأطفال عن المشاركة (سلسلة مغامرات أرنوب)",
+    "description": "قصة عربية تربوية جديدة للأطفال (من 3 إلى 6 سنوات): «الأرنب الذي تعلّم المشاركة»\n\nالرسالة التربوية: المشاركة تجعل السعادة أكبر\nالسلسلة: سلسلة مغامرات أرنوب — الحلقة 1\n\nأبطال الحكاية: arnoub, boma, mishmish, salma, karim\nصُمّمت هذه الحلقة وفق مبادئ المحتوى الآمن للأطفال وبجودة رسوم متحركة ناعمة.\n#قصص_أطفال #حكايات_قبل_النوم #تربية_الأطفال #كارتون_عربي #أرنوب",
+    "resolution": "1920x1080",
+    "file": ""
+  },
+  "vertical_shorts": {
+    "title": "الأرنب الذي تعلّم المشاركة ✨ #قصص_أطفال #Shorts",
+    "description": "الأرنب الذي تعلّم المشاركة — المشاركة تجعل السعادة أكبر\n#Shorts #قصص_أطفال #أرنوب",
+    "resolution": "1080x1920",
+    "file": "output/arnoub-learns-sharing-shorts\\arnoub-learns-sharing-shorts-vertical-shorts-9x16.mp4"
+  },
+  "thumbnail": {
+    "resolution": "1280x720",
+    "file": ""
+  },
+  "keywords": [
+    "قصص أطفال عربية",
+    "حكايات للأطفال",
+    "قصص تربوية قبل النوم",
+    "الأرنب الذي تعلّم المشاركة",
+    "المشاركة تجعل السعادة أكبر",
+    "سلسلة مغامرات أرنوب",
+    "كارتون تعليمي للأطفال",
+    "أرنوب الصغير"
+  ]
+}

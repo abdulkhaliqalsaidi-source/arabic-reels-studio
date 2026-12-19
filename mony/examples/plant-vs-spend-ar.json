@@ -1,0 +1,179 @@
+{
+ "lang": "ar",
+ "font": "cairo",
+ "stage": "street",
+ "music": "calm",
+ "voice": "none",
+ "handle": "Abdulkhaliq Ali Al-Saidi",
+ "cast": {
+  "left": {
+   "x": 300,
+   "face": 1
+  },
+  "right": {
+   "x": 690,
+   "face": -1,
+   "at": {
+    "tree": -150
+   }
+  }
+ },
+ "beats": [
+  {
+   "dur": 3.2,
+   "tag": "عقلية المال",
+   "title": [
+    "نفس الراتب.",
+    "*الإنفاق* مقابل ^الادخار^"
+   ],
+   "label": "يوم الراتب",
+   "quote": "نفس الدخل..\nلكن خطتان مختلفتان.",
+   "lights": {
+    "lamp": 1,
+    "spot": 0.5,
+    "moon": 0.6
+   },
+   "left": {
+    "flow": "payday",
+    "pose": "give"
+   },
+   "right": {
+    "flow": "payday",
+    "pose": "give"
+   },
+   "quote_y": 1420
+  },
+  {
+   "dur": 3.6,
+   "tag": "",
+   "title": [],
+   "label": "السنة 1",
+   "quote": "",
+   "lights": {
+    "lamp": 1,
+    "spot": 0,
+    "disco": 1,
+    "moon": 0.6
+   },
+   "crowd": 4,
+   "sfx": [
+    "whoosh"
+   ],
+   "left": {
+    "pose": "dance",
+    "flow": "spend",
+    "sign": "ينفق كل شيء"
+   },
+   "right": {
+    "pose": "plant",
+    "flow": "save",
+    "sign": "يزرع ماله",
+    "props": {
+     "tree": 0.08
+    }
+   }
+  },
+  {
+   "dur": 3.4,
+   "label": "السنة 3",
+   "left": {
+    "pose": "dance",
+    "flow": "spend"
+   },
+   "right": {
+    "pose": "tend",
+    "flow": "save",
+    "props": {
+     "tree": 0.35,
+     "fruit": 2
+    }
+   }
+  },
+  {
+   "dur": 3.6,
+   "label": "السنة 5",
+   "storm": 1,
+   "lightning": true,
+   "crowd": 0,
+   "sfx": [
+    "sad"
+   ],
+   "lights": {
+    "disco": 0.15
+   },
+   "left": {
+    "pose": "sad",
+    "flow": "none",
+    "props": {
+     "debt": 0.7,
+     "bills": 3
+    }
+   },
+   "right": {
+    "pose": "stand",
+    "flow": "save",
+    "props": {
+     "tree": 0.55,
+     "fruit": 5
+    }
+   }
+  },
+  {
+   "dur": 3.6,
+   "label": "السنة 10",
+   "storm": 0,
+   "lights": {
+    "disco": 0,
+    "lamp": 1
+   },
+   "left": {
+    "pose": "beg",
+    "props": {
+     "debt": 1.1,
+     "bills": 4
+    }
+   },
+   "right": {
+    "pose": "give",
+    "flow": "harvest",
+    "props": {
+     "tree": 0.8,
+     "fruit": 9,
+     "pile": 14
+    },
+    "at": {
+     "tree": -150,
+     "pile": 120
+    }
+   }
+  },
+  {
+   "dur": 4.6,
+   "label": "السنة 20",
+   "quote": "تنفقه فيتلاشى *سريعاً*.\nتزرعه فيثمر ^للأبد^.",
+   "sfx": [
+    "sparkle"
+   ],
+   "left": {
+    "pose": "think",
+    "sign": ""
+   },
+   "right": {
+    "x": 560,
+    "flow": "harvest",
+    "sign": "حرية مالية",
+    "props": {
+     "tree": 1.0,
+     "fruit": 13,
+     "pile": 0,
+     "bars": 9,
+     "hammock": 1
+    },
+    "at": {
+     "tree": -260,
+     "bars": -130
+    }
+   }
+  }
+ ]
+}

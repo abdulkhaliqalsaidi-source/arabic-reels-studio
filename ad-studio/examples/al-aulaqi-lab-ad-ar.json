@@ -1,0 +1,27 @@
+{
+  "name": "al-aulaqi-lab-ad-ar",
+  "lang": "ar",
+  "font": "cairo",
+  "theme": "aulaqi_lab",
+  "layout": "medical_clean",
+  "use_brand": false,
+  "image": "assets/medical-lab-tubes.jpg",
+  "logo": "assets/aulaqi-logo.png",
+  "brand_name": "مختبرات العولقي التخصصية",
+  "brand_en": "AULAQI Specialized Med. Lab",
+  "slogan": "*التميز ...* _سر النجاح_",
+  "headline": [
+    "التحاليل الدقيقة",
+    "أساس الرعاية",
+    "المطمئنة"
+  ],
+  "features": [
+    "اكتشاف المشاكل الصحية مبكراً قبل ظهور الأعراض.",
+    "متابعة مؤشرات الدم والوظائف الحيوية بدقة عالية.",
+    "تقنيات حديثة وأتمتة متكاملة لنتائج مخبرية موثوقة.",
+    "تقرير شامل يساعد الطبيب على تقديم أفضل رعاية."
+  ],
+  "phone": "01-211702 • 773339222",
+  "website": "www.aulaqilabs.com",
+  "designer": "تصميم: عبدالخالق علي الصايدي  •  771523243"
+}

@@ -1,0 +1,45 @@
+{
+  "child_safety": {
+    "forbidden_themes": [
+      "عنف", "قتل", "دم", "ضرب", "انتقام", "أشباح", "رعب", "تخويف", "عقوبة قاسية",
+      "إذلال", "سخرية", "تنمر", "سرقة غير معالجة", "نار خطيرة", "سكين", "أدوية بدون رقيب"
+    ],
+    "forbidden_behaviors_regex": [
+      "\\b(ضرب|يضرب|اضرب|أذى|يؤذي)\\b",
+      "\\b(وحش مخيف|شبح|عفريت|ظلام مرعب|كابوس)\\b",
+      "\\b(غبي|أحمق|فاشل|قبيح|سمين|بشع)\\b",
+      "\\b(لعب بالنار|أعواد ثقاب|قفز من السطح|عبور الشارع وحده|تذوق الدواء)\\b"
+    ],
+    "villain_rule": "لا وجود لشرير مرعب أو مهين؛ العقبات سلوكية أو طبيعية لطيفة، وكل مخطئ يتعلم درساً دافئاً في النهاية.",
+    "religious_rule": "أي آية قرآنية أو حديث نبوي يجب التحقق منه عبر أداة معتمدة وعدم كتابته من الذاكرة.",
+    "educational_fact_check_required": true
+  },
+  "narrative": {
+    "required_acts": ["hook", "problem", "attempt", "lesson", "resolution"],
+    "require_explicit_moral": true,
+    "require_separate_tts_text": true,
+    "min_diacritics_ratio_in_tts": 0.32,
+    "forbid_english_slang_loanwords": ["كاش", "أوكي", "باي", "سوري", "لايك", "شير"]
+  },
+  "visual_qc": {
+    "max_flicker_luma_delta_per_frame": 18.0,
+    "max_consecutive_flash_frames": 2,
+    "min_foreground_bg_contrast": 3.0,
+    "min_mean_luma": 18.0,
+    "max_black_frame_ratio": 0.02,
+    "forbid_caption_outside_safe_box": true,
+    "forbid_static_crop_for_vertical": true
+  },
+  "audio_qc": {
+    "max_peak_dbfs": -0.2,
+    "min_active_rms_dbfs": -45.0,
+    "forbid_silent_track_below_dbfs": -60.0,
+    "max_lip_audio_desync_ms": 67,
+    "forbid_unapproved_free_edge_voices": ["ar-SA-HamedNeural", "laith"]
+  },
+  "youtube_kids": {
+    "made_for_kids_mandatory": true,
+    "ai_disclosure_required_for_synthetic_photoreal": true,
+    "cartoon_svg_fictional_exception_note": "الرسوم الكرتونية الخيالية غير الواقعية لا تستلزم بذاتها إفصاح التعديل الواقعي، لكن يُراجع مسار الصوت والموسيقى عند النشر."
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "stage": 6,
+  "name": "التسليم المزدوج واليوتيوب والتراخيص (Dual Delivery & YouTube QC)",
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "flagship_durations_calibrated_from_audio",
+      "passed": true,
+      "detail": "horizontal=173.2s (target 180-240s), shorts=49.73s (target 45-60s), voice_mode=none"
+    },
+    {
+      "name": "flagship_dual_layout_and_thumbnail_stills",
+      "passed": true,
+      "detail": "16:9=(1920, 1080), 9:16=(1080, 1920), thumb=(1280, 720)"
+    },
+    {
+      "name": "dual_format_mp4_qc_youtube_license_pack",
+      "passed": true,
+      "detail": "dual_qc=True, made_for_kids=True, unverified_commercial_blocked=True"
+    },
+    {
+      "name": "series_continuity_recorded_ep1_and_blocks_repeat",
+      "passed": true,
+      "detail": "ep=1, next=2"
+    }
+  ],
+  "artifacts": [
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\examples\\stages\\stage-06-test.json",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\examples\\arnoub-learns-sharing\\story-ar.json",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\examples\\arnoub-learns-sharing\\story-shorts-ar.json",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\arnoub-learns-sharing\\arnoub-learns-sharing-preview-audio.wav",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\arnoub-learns-sharing\\arnoub-learns-sharing-shorts-preview-audio.wav",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\arnoub-learns-sharing\\still-horizontal-42.0s.png",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\arnoub-learns-sharing\\still-vertical-42.0s.png",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\arnoub-learns-sharing\\arnoub-learns-sharing-thumbnail.png",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-06\\stage-06-delivery-horizontal-16x9.mp4",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-06\\stage-06-delivery-vertical-shorts-9x16.mp4",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-06\\youtube-metadata.json",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-06\\license-manifest.json",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-06\\publishing-checklist.json"
+  ]
+}

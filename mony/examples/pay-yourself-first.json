@@ -1,0 +1,100 @@
+{
+ "stage": "plain",
+ "music": "hopeful",
+ "voice": "none",
+ "handle": "@yourhandle",
+ "cast": {
+  "left": {
+   "show": false
+  },
+  "right": {
+   "x": 470,
+   "face": 1,
+   "at": {
+    "jar": 170,
+    "pile": 300,
+    "bars": 300
+   }
+  }
+ },
+ "beats": [
+  {
+   "dur": 3.0,
+   "label": "EVERY PAYDAY",
+   "quote": "The ^10%^ rule.",
+   "lights": {
+    "spot": 1
+   },
+   "right": {
+    "flow": "payday",
+    "pose": "give"
+   },
+   "say": "Every payday, try the ten percent rule."
+  },
+  {
+   "dur": 3.4,
+   "label": "STEP 1",
+   "quote": "Save *first*, not what's left.",
+   "sfx": [
+    "pop"
+   ],
+   "right": {
+    "flow": "save",
+    "pose": "give",
+    "rate": 0.7,
+    "sign": "SAVE FIRST",
+    "props": {
+     "jar": 0.25
+    }
+   },
+   "say": "Save first, not what's left at the end of the month."
+  },
+  {
+   "dur": 3.4,
+   "label": "YEAR 1",
+   "quote": "Small, but every month.",
+   "right": {
+    "flow": "save",
+    "pose": "tend",
+    "props": {
+     "jar": 0.7
+    }
+   },
+   "say": "It looks small, but it happens every single month."
+  },
+  {
+   "dur": 3.4,
+   "label": "YEAR 3",
+   "quote": "The jar is full. Keep going.",
+   "right": {
+    "flow": "save",
+    "pose": "give",
+    "props": {
+     "jar": 1.0,
+     "pile": 22
+    }
+   },
+   "say": "Year three. The jar is full, so keep going."
+  },
+  {
+   "dur": 4.2,
+   "label": "YEAR 5",
+   "quote": "Pay ^yourself^ first.",
+   "sfx": [
+    "sparkle"
+   ],
+   "right": {
+    "flow": "none",
+    "pose": "cheer",
+    "sign": "FUTURE YOU",
+    "props": {
+     "jar": 0.2,
+     "pile": 0,
+     "bars": 12
+    }
+   },
+   "say": "Pay yourself first. Future you will thank you."
+  }
+ ],
+ "captions": false
+}

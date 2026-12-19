@@ -1,0 +1,42 @@
+{
+  "total_stages": 6,
+  "all_passed": true,
+  "stages": [
+    {
+      "stage": 1,
+      "name": "الأساس (Foundation & Audio Engine)",
+      "status": "PASS",
+      "checks": 4
+    },
+    {
+      "stage": 2,
+      "name": "نظام الهوية الثابتة للشخصيات (Character Identity System)",
+      "status": "PASS",
+      "checks": 5
+    },
+    {
+      "stage": 3,
+      "name": "الخلفيات والطقس والليل والنهار (Parallax Environments)",
+      "status": "PASS",
+      "checks": 2
+    },
+    {
+      "stage": 4,
+      "name": "محرك التأليف والانتقالات والموشن (Storytelling & Motion)",
+      "status": "PASS",
+      "checks": 3
+    },
+    {
+      "stage": 5,
+      "name": "المحتوى التعليمي وأمان الأطفال (Educational & Safety)",
+      "status": "PASS",
+      "checks": 3
+    },
+    {
+      "stage": 6,
+      "name": "التسليم المزدوج واليوتيوب والتراخيص (Dual Delivery & YouTube QC)",
+      "status": "PASS",
+      "checks": 4
+    }
+  ]
+}

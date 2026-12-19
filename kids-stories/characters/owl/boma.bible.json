@@ -1,0 +1,64 @@
+{
+  "id": "boma",
+  "name_ar": "البومة الحكيمة حكمة",
+  "name_en": "Wise Owl Hekma",
+  "species": "owl",
+  "role": "narrator_mentor",
+  "age_display": "wise_elder",
+  "voice": {
+    "provider": "elevenlabs",
+    "preset": "lily",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "pitch_profile": "warm_storybook_narrator",
+    "pitch_semitones": 0.5
+  },
+  "palette": {
+    "primary": "#7E57C2",
+    "secondary": "#FBC02D",
+    "accent": "#26A69A",
+    "skin_or_fur": "#8D6E63",
+    "outline": "#3E2723",
+    "cheeks": "#FFAB91"
+  },
+  "outfit": {
+    "signature_item": "نظارة دائرية ذهبية ووشاح المعرفة البنفسجي",
+    "top": "#8D6E63",
+    "bottom": "#7E57C2",
+    "accessories_unlockable": [
+      "golden_quill",
+      "star_medallion"
+    ]
+  },
+  "proportions": {
+    "head_ratio": 0.48,
+    "torso_ratio": 0.38,
+    "limb_ratio": 0.14,
+    "height_units": 185
+  },
+  "allowed_emotions": [
+    "happy",
+    "sad",
+    "surprised",
+    "angry",
+    "thinking",
+    "sleepy"
+  ],
+  "allowed_actions": [
+    "idle",
+    "walk",
+    "jump",
+    "wave",
+    "talk",
+    "run",
+    "hug",
+    "point"
+  ],
+  "evolution": {
+    "locked_visual_identity": true,
+    "current_badges": [
+      "storyteller_badge"
+    ],
+    "earned_lessons": []
+  },
+  "svg_ref": "characters/owl/boma.svg"
+}

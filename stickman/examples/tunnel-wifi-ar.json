@@ -1,0 +1,27 @@
+{
+  "title": "نفق الواي فاي",
+  "scene": "jail",
+  "props": ["hole"],
+  "sign": "ممنوع الواي فاي",
+  "voice": "free",
+  "handle": "@yourhandle",
+  "end_shot": "wide",
+  "tail": 1.4,
+  "cast": {
+    "guard": {
+      "outfit": "police",
+      "voice": { "free": "ar-SA-HamedNeural", "rate": "+10%" }
+    },
+    "max": {
+      "outfit": "prisoner",
+      "voice": { "free": "ar-EG-ShakirNeural", "rate": "+5%", "pitch": "+12Hz" }
+    }
+  },
+  "lines": [
+    { "who": "guard", "say": "حفرت *نفق؟!* ليش؟!", "face": "angry", "pose": "point", "shot": "wide", "sfx": "boom", "react": { "max": { "face": "sad", "mark": "sweat" } } },
+    { "who": "max", "say": "الواي فاي *أقوى* بره.", "face": "smug", "pose": "shrug", "shot": "close" },
+    { "who": "guard", "say": "هذا مو *سبب!*", "face": "angry", "pose": "hips", "shot": "close", "mark": "anger" },
+    { "who": "max", "say": "خمس أبراج يا *باشا!*", "face": "happy", "pose": "wave", "shot": "medium", "mark": "sparkle", "react": "think" },
+    { "who": "guard", "say": "طيب كم *الباسورد؟*", "face": "shock", "pose": "think", "shot": "close", "shake": true, "flash": true, "sfx": "boing", "after_sfx": "drum", "react": { "max": { "face": "shock", "pose": "up", "mark": "!" } } }
+  ]
+}

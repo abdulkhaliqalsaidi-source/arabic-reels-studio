@@ -1,0 +1,381 @@
+{
+  "id": "arnoub-learns-sharing-shorts",
+  "title": "الأرنب الذي تعلّم المشاركة",
+  "title_tts": "الأَرنَبُ الَّذي تَعَلَّمَ المُشارَكَة",
+  "series_id": "rabbit_adventures",
+  "episode_number": 1,
+  "age_group": "3-6",
+  "mode": "story",
+  "moral": "المشاركة تجعل السعادة أكبر",
+  "music": "playful",
+  "format": "vertical",
+  "cast_bible_ids": [
+    "arnoub",
+    "boma",
+    "mishmish",
+    "salma",
+    "karim"
+  ],
+  "scenes": [
+    {
+      "id": "sc01_morning_forest",
+      "act": "hook",
+      "bg": "forest",
+      "time": "day",
+      "weather": "leaves",
+      "speaker": "boma",
+      "text": "في صباحٍ مشرق في الغابة المضيئة، استيقظ أرنوب الصغير نشيطاً.",
+      "tts_text": "في صَباحٍ مُشرِقٍ في الغابَةِ المُضيئَة، اِستَيقَظَ أَرنوبُ الصَّغيرُ نَشيطاً.",
+      "transition": "book_page",
+      "camera": {
+        "zoom": 1.04,
+        "pan_x": 0,
+        "pan_y": 0,
+        "focus": "arnoub"
+      },
+      "sfx": [
+        "book_open",
+        "sparkle"
+      ],
+      "fx": [
+        "sparkles"
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.36,
+          "y": 0.72,
+          "vertical_x": 0.34,
+          "vertical_y": 0.68,
+          "scale": 1.05,
+          "emotion": "happy",
+          "action": "jump"
+        },
+        {
+          "id": "boma",
+          "x": 0.74,
+          "y": 0.42,
+          "vertical_x": 0.74,
+          "vertical_y": 0.44,
+          "scale": 0.92,
+          "flip": true,
+          "emotion": "happy",
+          "action": "wave"
+        }
+      ],
+      "min_dur": 6.8
+    },
+    {
+      "id": "sc04_discovery",
+      "act": "hook",
+      "bg": "garden",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "boma",
+      "text": "وفجأة، وجد أرنوب بستاناً صغيراً مليئاً بالجزر الذهبي اللامع!",
+      "tts_text": "وَفَجأَة، وَجَدَ أَرنوبُ بُستاناً صَغيراً مَليئاً بِالجَزَرِ الذَّهَبِيِّ اللّامِع!",
+      "transition": "stars",
+      "camera": {
+        "zoom": 1.16,
+        "pan_x": 0,
+        "pan_y": 10,
+        "focus": "arnoub",
+        "shake": 4
+      },
+      "sfx": [
+        "magic",
+        "pop"
+      ],
+      "fx": [
+        "sparkles",
+        "exclamation"
+      ],
+      "props": [
+        {
+          "kind": "carrot_patch",
+          "x": 0.68,
+          "y": 0.76,
+          "count": 6,
+          "scale": 1.1
+        }
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.36,
+          "y": 0.72,
+          "vertical_x": 0.38,
+          "vertical_y": 0.64,
+          "scale": 1.08,
+          "emotion": "surprised",
+          "action": "jump"
+        }
+      ],
+      "min_dur": 6.8
+    },
+    {
+      "id": "sc08_arnoub_refuses",
+      "act": "problem",
+      "bg": "garden",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "arnoub",
+      "text": "لا يا مشمش، أخاف أن ينقص جزري بسرعة إن تقاسمته معك.",
+      "tts_text": "لا يا مِشمِش، أَخافُ أَن يَنقُصَ جَزَري بِسُرعَةٍ إِن تَقاسَمتُهُ مَعَك.",
+      "transition": "wipe_soft",
+      "camera": {
+        "zoom": 1.14,
+        "pan_x": -70,
+        "pan_y": 10,
+        "focus": "arnoub"
+      },
+      "dialogue_bubble": true,
+      "sfx": [
+        "pop"
+      ],
+      "props": [
+        {
+          "kind": "basket",
+          "x": 0.2,
+          "y": 0.78,
+          "scale": 1.0
+        }
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.36,
+          "y": 0.72,
+          "vertical_x": 0.34,
+          "vertical_y": 0.67,
+          "scale": 1.05,
+          "emotion": "sad",
+          "action": "talk"
+        },
+        {
+          "id": "mishmish",
+          "x": 0.68,
+          "y": 0.73,
+          "vertical_x": 0.7,
+          "vertical_y": 0.67,
+          "scale": 1.0,
+          "flip": true,
+          "emotion": "sad",
+          "action": "idle"
+        }
+      ],
+      "min_dur": 6.8
+    },
+    {
+      "id": "sc10_heavy_basket",
+      "act": "attempt",
+      "bg": "forest",
+      "time": "sunset",
+      "weather": "clear",
+      "speaker": "arnoub",
+      "text": "أوه! السلة ثقيلة جداً، وجزرتان في القاع لا أستطيع حملها وحدي!",
+      "tts_text": "أُوه! السَّلَّةُ ثَقيلَةٌ جِدّاً، وَجَزَرَتانِ في القاعِ لا أَستَطيعُ حَملَها وَحدي!",
+      "transition": "wipe_soft",
+      "camera": {
+        "zoom": 1.12,
+        "pan_x": 0,
+        "pan_y": 20,
+        "focus": "arnoub"
+      },
+      "dialogue_bubble": true,
+      "sfx": [
+        "bounce"
+      ],
+      "fx": [
+        "exclamation"
+      ],
+      "props": [
+        {
+          "kind": "basket",
+          "x": 0.6,
+          "y": 0.77,
+          "scale": 1.3
+        }
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.42,
+          "y": 0.73,
+          "vertical_x": 0.44,
+          "vertical_y": 0.67,
+          "scale": 1.06,
+          "emotion": "thinking",
+          "action": "point"
+        }
+      ],
+      "min_dur": 6.8
+    },
+    {
+      "id": "sc13_boma_counsel",
+      "act": "lesson",
+      "bg": "forest",
+      "time": "sunset",
+      "weather": "fireflies",
+      "speaker": "boma",
+      "text": "ابتسمت البومة حكمة وقالت: الطعام قد ينفد، لكن فرحة المشاركة تبقى وتكبر!",
+      "tts_text": "اِبتَسَمَتِ البومَةُ حِكمَةُ وَقالَت: الطَّعامُ قَد يَنفَد، لَكِنَّ فَرحَةَ المُشارَكَةِ تَبقى وَتَكبَر!",
+      "transition": "stars",
+      "camera": {
+        "zoom": 1.12,
+        "pan_x": 40,
+        "pan_y": -15,
+        "focus": "boma"
+      },
+      "dialogue_bubble": true,
+      "sfx": [
+        "magic"
+      ],
+      "fx": [
+        "sparkles",
+        "hearts"
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.34,
+          "y": 0.73,
+          "vertical_x": 0.32,
+          "vertical_y": 0.68,
+          "scale": 1.0,
+          "emotion": "thinking",
+          "action": "idle"
+        },
+        {
+          "id": "boma",
+          "x": 0.68,
+          "y": 0.44,
+          "vertical_x": 0.7,
+          "vertical_y": 0.45,
+          "scale": 1.05,
+          "flip": true,
+          "emotion": "happy",
+          "action": "talk"
+        }
+      ],
+      "min_dur": 6.8
+    },
+    {
+      "id": "sc16_sharing_feast",
+      "act": "resolution",
+      "bg": "garden",
+      "time": "day",
+      "weather": "leaves",
+      "speaker": "mishmish",
+      "text": "شكر مشمش صديقه أرنوب: هذا أطيب جزرٍ تذوقته لأننا نتقاسمه معاً!",
+      "tts_text": "شَكَرَ مِشمِشُ صَديقَهُ أَرنوب: هَذا أَطيَبُ جَزَرٍ تَذَوَّقتُهُ لِأَنَّنا نَتَقاسَمُهُ مَعاً!",
+      "transition": "bubbles",
+      "camera": {
+        "zoom": 1.08,
+        "pan_x": 0,
+        "pan_y": 0,
+        "focus": "mishmish"
+      },
+      "dialogue_bubble": true,
+      "sfx": [
+        "clap",
+        "laugh"
+      ],
+      "fx": [
+        "hearts",
+        "sparkles"
+      ],
+      "props": [
+        {
+          "kind": "sharing_platter",
+          "x": 0.5,
+          "y": 0.76,
+          "scale": 1.15
+        }
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.28,
+          "y": 0.72,
+          "vertical_x": 0.26,
+          "vertical_y": 0.67,
+          "scale": 1.0,
+          "emotion": "happy",
+          "action": "hug"
+        },
+        {
+          "id": "mishmish",
+          "x": 0.45,
+          "y": 0.73,
+          "vertical_x": 0.46,
+          "vertical_y": 0.67,
+          "scale": 0.98,
+          "emotion": "happy",
+          "action": "talk"
+        },
+        {
+          "id": "salma",
+          "x": 0.74,
+          "y": 0.72,
+          "vertical_x": 0.78,
+          "vertical_y": 0.67,
+          "scale": 1.0,
+          "flip": true,
+          "emotion": "happy",
+          "action": "wave"
+        }
+      ],
+      "min_dur": 6.8
+    },
+    {
+      "id": "sc19_moral_recap",
+      "act": "resolution",
+      "bg": "bedroom",
+      "time": "night",
+      "weather": "stars",
+      "speaker": "boma",
+      "text": "تعلّم أرنوب أن المشاركة تحوّل الفرحة الواحدة إلى أفراح!",
+      "tts_text": "تَعَلَّمَ أَرنوبُ أَنَّ المُشارَكَةَ تُحَوِّلُ الفَرحَةَ الواحِدَةَ إِلى أَفراح!",
+      "transition": "book_page",
+      "camera": {
+        "zoom": 1.06,
+        "pan_x": 0,
+        "pan_y": 0,
+        "focus": "boma"
+      },
+      "sfx": [
+        "clap",
+        "sparkle"
+      ],
+      "fx": [
+        "hearts",
+        "sparkles"
+      ],
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.36,
+          "y": 0.73,
+          "vertical_x": 0.36,
+          "vertical_y": 0.68,
+          "scale": 1.02,
+          "emotion": "sleepy",
+          "action": "hug"
+        },
+        {
+          "id": "boma",
+          "x": 0.68,
+          "y": 0.46,
+          "vertical_x": 0.7,
+          "vertical_y": 0.46,
+          "scale": 1.02,
+          "flip": true,
+          "emotion": "happy",
+          "action": "talk"
+        }
+      ],
+      "min_dur": 6.8
+    }
+  ]
+}

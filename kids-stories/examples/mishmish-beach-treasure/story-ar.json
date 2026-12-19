@@ -1,0 +1,144 @@
+{
+  "id": "mishmish-beach-treasure",
+  "title": "مشمش وكنز الشاطئ اللامع",
+  "title_tts": "مِشمِش وَكَنزُ الشّاطِئِ اللّامِع",
+  "series_id": "rabbit_adventures",
+  "episode_number": 2,
+  "age_group": "3-6",
+  "mode": "story",
+  "moral": "الرفق بالكائنات الصغيرة والأمانة أجمل من أي كنز",
+  "music": "adventure",
+  "format": "vertical",
+  "cast_bible_ids": ["mishmish", "arnoub", "salma", "boma"],
+  "scenes": [
+    {
+      "id": "mb01_beach_run",
+      "act": "hook",
+      "bg": "beach",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "boma",
+      "text": "في صباحٍ صيفي مشمس، ركض مشمش وأرنوب بسعادة نحو الشاطئ الذهبي!",
+      "tts_text": "في صَباحٍ صَيفِيٍّ مُشمِس، رَكَضَ مِشمِشُ وَأَرنوبُ بِسَعادَةٍ نَحوَ الشّاطِئِ الذَّهَبِي!",
+      "min_dur": 6.6,
+      "transition": "book_page",
+      "camera": { "zoom": 1.08, "pan_x": 0, "pan_y": 0, "focus": "mishmish" },
+      "sfx": ["book_open", "footsteps", "laugh"],
+      "fx": ["sparkles"],
+      "cast": [
+        { "id": "mishmish", "x": 0.48, "y": 0.72, "vertical_x": 0.56, "vertical_y": 0.69, "scale": 1.04, "emotion": "happy", "action": "run" },
+        { "id": "arnoub", "x": 0.30, "y": 0.72, "vertical_x": 0.28, "vertical_y": 0.69, "scale": 1.0, "emotion": "happy", "action": "jump" }
+      ]
+    },
+    {
+      "id": "mb02_find_shell",
+      "act": "hook",
+      "bg": "beach",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "mishmish",
+      "text": "انظر يا أرنوب! وجدتُ صدفةً ذهبيةً لامعة، لا بد أنها كنز!",
+      "tts_text": "اُنظُر يا أَرنوب! وَجَدتُ صَدَفَةً ذَهَبِيَّةً لامِعَة، لا بُدَّ أَنَّها كَنز!",
+      "min_dur": 6.6,
+      "transition": "stars",
+      "camera": { "zoom": 1.15, "pan_x": 0, "pan_y": 0, "focus": "mishmish" },
+      "sfx": ["magic", "pop"],
+      "fx": ["sparkles"],
+      "props": [
+        { "kind": "glowing_shell", "x": 0.66, "y": 0.76, "scale": 1.15 }
+      ],
+      "cast": [
+        { "id": "mishmish", "x": 0.44, "y": 0.72, "vertical_x": 0.42, "vertical_y": 0.68, "scale": 1.06, "emotion": "surprised", "action": "walk" },
+        { "id": "arnoub", "x": 0.24, "y": 0.72, "vertical_x": 0.20, "vertical_y": 0.69, "scale": 0.96, "emotion": "happy", "action": "idle" }
+      ]
+    },
+    {
+      "id": "mb03_salma_joins",
+      "act": "problem",
+      "bg": "beach",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "mishmish",
+      "text": "سآخذ هذا الكنز الجميل معي إلى البيت لأضعه في غرفتي!",
+      "tts_text": "سَآخُذُ هَذا الكَنزَ الجَميلَ مَعي إِلى البَيت، لِأَضَعَهُ في غُرفَتي!",
+      "min_dur": 6.6,
+      "transition": "wipe_soft",
+      "camera": { "zoom": 1.12, "pan_x": 0, "pan_y": 0, "focus": "mishmish" },
+      "sfx": ["footsteps"],
+      "props": [
+        { "kind": "glowing_shell", "x": 0.50, "y": 0.76, "scale": 1.1 }
+      ],
+      "cast": [
+        { "id": "mishmish", "x": 0.36, "y": 0.72, "vertical_x": 0.34, "vertical_y": 0.68, "scale": 1.04, "emotion": "happy", "action": "point" },
+        { "id": "salma", "x": 0.68, "y": 0.72, "vertical_x": 0.72, "vertical_y": 0.68, "scale": 1.02, "flip": true, "emotion": "thinking", "action": "walk" }
+      ]
+    },
+    {
+      "id": "mb04_crab_surprise",
+      "act": "attempt",
+      "bg": "beach",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "salma",
+      "text": "انتظر يا مشمش! الصدفة تتحرك! إنها بيتٌ لسلطعونٍ بحريٍّ صغير!",
+      "tts_text": "اِنتَظِر يا مِشمِش! الصَّدَفَةُ تَتَحَرَّك! إِنَّها بَيتٌ لِسَلطَعونٍ بَحرِيٍّ صَغير!",
+      "min_dur": 6.8,
+      "transition": "bubbles",
+      "camera": { "zoom": 1.18, "pan_x": 0, "pan_y": 0, "focus": "salma", "shake": 5 },
+      "sfx": ["bounce", "pop"],
+      "fx": ["sparkles"],
+      "props": [
+        { "kind": "shell_crab", "x": 0.50, "y": 0.76, "scale": 1.25 }
+      ],
+      "cast": [
+        { "id": "mishmish", "x": 0.32, "y": 0.72, "vertical_x": 0.28, "vertical_y": 0.68, "scale": 1.02, "emotion": "surprised", "action": "jump" },
+        { "id": "salma", "x": 0.70, "y": 0.72, "vertical_x": 0.74, "vertical_y": 0.68, "scale": 1.02, "flip": true, "emotion": "happy", "action": "point" }
+      ]
+    },
+    {
+      "id": "mb05_return_sea",
+      "act": "lesson",
+      "bg": "beach",
+      "time": "sunset",
+      "weather": "clear",
+      "speaker": "arnoub",
+      "text": "أحسنت يا مشمش! إعادة الكائن الصغير إلى البحر تصرفٌ أمينٌ ورحيم.",
+      "tts_text": "أَحسَنتَ يا مِشمِش! إِعادَةُ الكائِنِ الصَّغيرِ إِلى البَحر، تَصَرُّفٌ أَمينٌ وَرَحيم.",
+      "min_dur": 6.8,
+      "transition": "wipe_soft",
+      "camera": { "zoom": 1.10, "pan_x": 0, "pan_y": 0, "focus": "mishmish" },
+      "sfx": ["magic", "sparkle"],
+      "fx": ["hearts", "sparkles"],
+      "props": [
+        { "kind": "shell_crab", "x": 0.66, "y": 0.75, "scale": 1.2 }
+      ],
+      "cast": [
+        { "id": "mishmish", "x": 0.46, "y": 0.72, "vertical_x": 0.46, "vertical_y": 0.68, "scale": 1.04, "emotion": "happy", "action": "walk" },
+        { "id": "arnoub", "x": 0.24, "y": 0.72, "vertical_x": 0.22, "vertical_y": 0.69, "scale": 1.0, "emotion": "happy", "action": "wave" }
+      ]
+    },
+    {
+      "id": "mb06_happy_ending",
+      "act": "resolution",
+      "bg": "beach",
+      "time": "sunset",
+      "weather": "clear",
+      "speaker": "boma",
+      "text": "ابتسم الأصدقاء؛ فالرفق والأمانة أجمل من أي كنز!",
+      "tts_text": "اِبتَسَمَ الأَصدِقاء، فَالرِّفقُ وَالأَمانَةُ أَجمَلُ مِن أَيِّ كَنز!",
+      "min_dur": 6.8,
+      "transition": "stars",
+      "camera": { "zoom": 1.06, "pan_x": 0, "pan_y": 0, "focus": "mishmish" },
+      "sfx": ["clap", "laugh", "sparkle"],
+      "fx": ["hearts", "sparkles"],
+      "props": [
+        { "kind": "shell_crab", "x": 0.50, "y": 0.77, "scale": 1.1 }
+      ],
+      "cast": [
+        { "id": "arnoub", "x": 0.26, "y": 0.72, "vertical_x": 0.22, "vertical_y": 0.68, "scale": 0.98, "emotion": "happy", "action": "wave" },
+        { "id": "mishmish", "x": 0.50, "y": 0.72, "vertical_x": 0.50, "vertical_y": 0.68, "scale": 1.04, "emotion": "happy", "action": "jump" },
+        { "id": "salma", "x": 0.74, "y": 0.72, "vertical_x": 0.78, "vertical_y": 0.68, "scale": 1.0, "flip": true, "emotion": "happy", "action": "wave" }
+      ]
+    }
+  ]
+}

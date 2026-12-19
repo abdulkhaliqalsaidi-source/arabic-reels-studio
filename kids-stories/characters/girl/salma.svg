@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
+  <title>سلمى (salma) - Character Bible Canonical SVG</title>
+  <ellipse cx="120" cy="278" rx="50" ry="10" fill="#00000018"/>
+  <path d="M 88 156 L 152 156 L 172 248 L 68 248 Z" fill="#EC407A" stroke="#4A3228" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="120,180 126,194 141,195 129,205 133,220 120,212 107,220 111,205 99,195 114,194" fill="#FFCA28"/>
+  <circle cx="72" cy="84" r="18" fill="#4A3228"/>
+  <circle cx="168" cy="84" r="18" fill="#4A3228"/>
+  <rect x="65" y="70" width="14" height="10" rx="4" fill="#29B6F6"/>
+  <rect x="161" y="70" width="14" height="10" rx="4" fill="#29B6F6"/>
+  <circle cx="120" cy="108" r="46" fill="#F4C7A1" stroke="#4A3228" stroke-width="5"/>
+  <path d="M 74 102 Q 120 48 166 102 Q 144 82 120 88 Q 96 82 74 102 Z" fill="#4A3228"/>
+  <circle cx="102" cy="112" r="6.5" fill="#4A3228"/>
+  <circle cx="138" cy="112" r="6.5" fill="#4A3228"/>
+  <path d="M 108 130 Q 120 140 132 130" fill="none" stroke="#4A3228" stroke-width="4" stroke-linecap="round"/>
+</svg>

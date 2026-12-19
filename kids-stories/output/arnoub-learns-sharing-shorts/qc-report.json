@@ -1,0 +1,15 @@
+[
+  {
+    "passed": false,
+    "file": "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\arnoub-learns-sharing-shorts\\arnoub-learns-sharing-shorts-vertical-shorts-9x16.mp4",
+    "resolution": "1080x1920",
+    "duration_sec": 55.21,
+    "max_volume_dbfs": -4.7,
+    "sampled_frames": 221,
+    "black_frame_ratio": 0.0,
+    "max_luma_delta": 167.68,
+    "issues": [
+      "Rapid luminance flicker detected (3 severe spikes, max delta 167.7)"
+    ]
+  }
+]

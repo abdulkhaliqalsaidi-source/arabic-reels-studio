@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
+  <title>مشمش (mishmish) - Character Bible Canonical SVG</title>
+  <ellipse cx="120" cy="276" rx="50" ry="10" fill="#00000018"/>
+  <path d="M 158 220 Q 198 196 184 156" fill="none" stroke="#FFB74D" stroke-width="14" stroke-linecap="round"/>
+  <rect x="82" y="160" width="76" height="86" rx="28" fill="#FFD180" stroke="#4E342E" stroke-width="5"/>
+  <rect x="82" y="156" width="76" height="16" rx="8" fill="#4DB6AC" stroke="#4E342E" stroke-width="4"/>
+  <circle cx="120" cy="174" r="9" fill="#FFCA28" stroke="#4E342E" stroke-width="3"/>
+  <polygon points="78,86 68,48 104,70" fill="#FFB74D" stroke="#4E342E" stroke-width="5"/>
+  <polygon points="162,86 172,48 136,70" fill="#FFB74D" stroke="#4E342E" stroke-width="5"/>
+  <circle cx="120" cy="114" r="46" fill="#FFD180" stroke="#4E342E" stroke-width="5"/>
+  <circle cx="102" cy="110" r="6.5" fill="#4E342E"/>
+  <circle cx="138" cy="110" r="6.5" fill="#4E342E"/>
+  <polygon points="115,122 125,122 120,129" fill="#FF7043"/>
+  <path d="M 108 134 Q 120 144 132 134" fill="none" stroke="#4E342E" stroke-width="4" stroke-linecap="round"/>
+</svg>

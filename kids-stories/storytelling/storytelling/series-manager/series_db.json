@@ -1,0 +1,61 @@
+{
+  "series": {
+    "rabbit_adventures": {
+      "id": "rabbit_adventures",
+      "title_ar": "سلسلة مغامرات أرنوب",
+      "age_group": "3-6",
+      "main_cast": [
+        "arnoub",
+        "boma",
+        "mishmish"
+      ],
+      "premise": "رحلات أرنوب الصغير وأصدقائه في الغابة المضيئة حيث يتعلّم كل يوم قيمة إنسانية جميلة بإرشاد البومة الحكيمة حكمة.",
+      "episode_count": 0
+    },
+    "salma_diaries": {
+      "id": "salma_diaries",
+      "title_ar": "يوميات سلمى",
+      "age_group": "3-6",
+      "main_cast": [
+        "salma",
+        "karim",
+        "jaddo"
+      ],
+      "premise": "مواقف يومية دافئة لسلمى في البيت والمدرسة والحديقة تتعلم فيها النظام والصدق وحب الاكتشاف.",
+      "episode_count": 0
+    },
+    "friends_adventures": {
+      "id": "friends_adventures",
+      "title_ar": "مغامرات الأصدقاء",
+      "age_group": "7-10",
+      "main_cast": [
+        "karim",
+        "salma",
+        "arnoub",
+        "mishmish"
+      ],
+      "premise": "مغامرات تعاونية لحل الألغاز وحماية الطبيعة واستكشاف العلم والفضاء معاً.",
+      "episode_count": 0
+    },
+    "wise_owl_tales": {
+      "id": "wise_owl_tales",
+      "title_ar": "حكايات البومة الحكيمة",
+      "age_group": "3-6",
+      "main_cast": [
+        "boma",
+        "arnoub",
+        "salma",
+        "jaddo"
+      ],
+      "premise": "قصص قبل النوم الهادئة وحكايات القيم والأخلاق الحميدة.",
+      "episode_count": 0
+    }
+  },
+  "character_relationships": {
+    "arnoub:mishmish": "أصدقاء لعب مقربون في الغابة",
+    "arnoub:boma": "مرشدة حكيمة ترشد أرنوب بلطف وصبر",
+    "salma:karim": "أخوان / زميلان يتعاونان في البيت والمدرسة",
+    "salma:jaddo": "علاقة دفء وحكايات مسائية بين الجد وحفيدته"
+  },
+  "episodes": []
+}

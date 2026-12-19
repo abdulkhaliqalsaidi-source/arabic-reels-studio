@@ -1,0 +1,14 @@
+{
+  "lang": "ar",
+  "font": "cairo",
+  "handle": "Abdulkhaliq Ali Al-Saidi",
+  "karaoke": true,
+  "narrator": {
+    "free": "auto",
+    "elevenlabs": "auto",
+    "speed": 1.0
+  },
+  "endcard": true,
+  "end_text": "تابع للمزيد من النصائح المالية",
+  "end_accent": "gold"
+}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
+  <title>البومة الحكيمة حكمة (boma) - Character Bible Canonical SVG</title>
+  <ellipse cx="120" cy="276" rx="54" ry="11" fill="#00000018"/>
+  <!-- Owl Body & Belly -->
+  <ellipse cx="120" cy="176" rx="56" ry="78" fill="#8D6E63" stroke="#3E2723" stroke-width="5"/>
+  <ellipse cx="120" cy="196" rx="36" ry="48" fill="#EFEBE9"/>
+  <!-- Purple Wisdom Scarf -->
+  <path d="M 74 152 Q 120 176 166 152 L 160 174 Q 120 194 80 174 Z" fill="#7E57C2" stroke="#3E2723" stroke-width="4"/>
+  <!-- Owl Head & Tuft Ears -->
+  <path d="M 76 74 L 64 46 L 96 66 Z" fill="#8D6E63" stroke="#3E2723" stroke-width="4.5"/>
+  <path d="M 164 74 L 176 46 L 144 66 Z" fill="#8D6E63" stroke="#3E2723" stroke-width="4.5"/>
+  <circle cx="120" cy="112" r="52" fill="#8D6E63" stroke="#3E2723" stroke-width="5"/>
+  <circle cx="98" cy="108" r="22" fill="#FFFFFF" stroke="#FBC02D" stroke-width="5"/>
+  <circle cx="142" cy="108" r="22" fill="#FFFFFF" stroke="#FBC02D" stroke-width="5"/>
+  <line x1="118" y1="108" x2="122" y2="108" stroke="#FBC02D" stroke-width="5"/>
+  <circle cx="100" cy="108" r="7" fill="#3E2723"/>
+  <circle cx="140" cy="108" r="7" fill="#3E2723"/>
+  <path d="M 113 121 L 127 121 L 120 135 Z" fill="#FBC02D" stroke="#3E2723" stroke-width="3.5"/>
+</svg>

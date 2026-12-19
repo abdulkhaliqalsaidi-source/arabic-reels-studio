@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
+  <title>جدو سالم (jaddo) - Character Bible Canonical SVG</title>
+  <ellipse cx="120" cy="278" rx="52" ry="10" fill="#00000018"/>
+  <rect x="76" y="152" width="88" height="94" rx="24" fill="#5C6BC0" stroke="#3E2723" stroke-width="5"/>
+  <rect x="111" y="154" width="18" height="44" rx="8" fill="#FFFFFF"/>
+  <circle cx="120" cy="108" r="48" fill="#EAC2A2" stroke="#3E2723" stroke-width="5"/>
+  <path d="M 74 92 Q 120 64 166 92" fill="none" stroke="#ECEFF1" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="102" cy="110" r="14" fill="none" stroke="#FFB300" stroke-width="4"/>
+  <circle cx="138" cy="110" r="14" fill="none" stroke="#FFB300" stroke-width="4"/>
+  <line x1="116" y1="110" x2="124" y2="110" stroke="#FFB300" stroke-width="4"/>
+  <circle cx="102" cy="110" r="5" fill="#3E2723"/>
+  <circle cx="138" cy="110" r="5" fill="#3E2723"/>
+  <path d="M 98 130 Q 120 144 142 130" fill="#ECEFF1" stroke="#3E2723" stroke-width="3.5"/>
+</svg>

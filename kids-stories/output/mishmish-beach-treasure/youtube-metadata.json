@@ -1,0 +1,51 @@
+{
+  "story_id": "mishmish-beach-treasure",
+  "age_group": "من 3 إلى 6 سنوات",
+  "playlist_suggestion": "سلسلة مغامرات أرنوب",
+  "youtube_kids_compliance": {
+    "made_for_kids": true,
+    "warning": "يجب ضبط خيار (نعم، الفيديو مخصّص للأطفال / Made for Kids) في استوديو يوتيوب التزاماً بقانون COPPA وسياسات يوتيوب؛ سيؤدي ذلك تلقائياً لتعطيل التعليقات والإشعارات والإعلانات المخصّصة، ولا يجوز تغييره للتحايل على الإعلانات.",
+    "ai_disclosure": {
+      "altered_or_synthetic_realistic_content": false,
+      "note": "الرسوم الكرتونية الخيالية ثنائية الأبعاد (SVG Cartoon) لا تستوجب بحد ذاتها تصنيف محتوى واقعي معدّل، مع مراجعة الإفصاح الاختياري لمسار التعليق الصوتي في حال تطلب سياسات المنصة ذلك."
+    }
+  },
+  "commercial_release_gate": {
+    "commercial_publish_ready": false,
+    "blockers": [
+      "ElevenLabs subscription could not be verified as a paid commercial tier (detected: unverified (missing_api_key)). Commercial release blocked until verified."
+    ],
+    "elevenlabs_tier": {
+      "checked": false,
+      "tier": "unverified",
+      "status": "missing_api_key",
+      "commercial_allowed": false
+    }
+  },
+  "horizontal_youtube": {
+    "title": "مشمش وكنز الشاطئ اللامع | قصة تربوية للأطفال عن الرفق (سلسلة مغامرات أرنوب)",
+    "description": "قصة عربية تربوية جديدة للأطفال (من 3 إلى 6 سنوات): «مشمش وكنز الشاطئ اللامع»\n\nالرسالة التربوية: الرفق بالكائنات الصغيرة والأمانة أجمل من أي كنز\nالسلسلة: سلسلة مغامرات أرنوب — الحلقة 2\n\nأبطال الحكاية: mishmish, arnoub, salma, boma\nصُمّمت هذه الحلقة وفق مبادئ المحتوى الآمن للأطفال وبجودة رسوم متحركة ناعمة.\n#قصص_أطفال #حكايات_قبل_النوم #تربية_الأطفال #كارتون_عربي #أرنوب",
+    "resolution": "1920x1080",
+    "file": ""
+  },
+  "vertical_shorts": {
+    "title": "مشمش وكنز الشاطئ اللامع ✨ #قصص_أطفال #Shorts",
+    "description": "مشمش وكنز الشاطئ اللامع — الرفق بالكائنات الصغيرة والأمانة أجمل من أي كنز\n#Shorts #قصص_أطفال #أرنوب",
+    "resolution": "1080x1920",
+    "file": "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\mishmish-beach-treasure\\mishmish-beach-treasure-vertical-shorts-9x16.mp4"
+  },
+  "thumbnail": {
+    "resolution": "1280x720",
+    "file": ""
+  },
+  "keywords": [
+    "قصص أطفال عربية",
+    "حكايات للأطفال",
+    "قصص تربوية قبل النوم",
+    "مشمش وكنز الشاطئ اللامع",
+    "الرفق بالكائنات الصغيرة والأمانة أجمل من أي كنز",
+    "سلسلة مغامرات أرنوب",
+    "كارتون تعليمي للأطفال",
+    "أرنوب الصغير"
+  ]
+}

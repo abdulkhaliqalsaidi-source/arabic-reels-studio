@@ -1,0 +1,71 @@
+{
+  "title": "تأخر ساعتين عن العمل",
+  "lang": "ar",
+  "scene": "office",
+  "voice": "free",
+  "end_shot": "wide",
+  "tail": 1.3,
+  "cast": {
+    "boss": {
+      "outfit": "suit",
+      "voice": { "free": "ar-SA-HamedNeural", "rate": "+6%" }
+    },
+    "emp": {
+      "outfit": "casual",
+      "shirt": "#2e86de",
+      "voice": { "free": "ar-JO-TaimNeural", "rate": "+6%", "pitch": "+8Hz" }
+    }
+  },
+  "lines": [
+    {
+      "who": "boss",
+      "say": "لماذا تأخرت *ساعتين* اليوم؟!",
+      "tts": "لِماذا تَأَخَّرْتَ ساعَتَيْنِ الْيَوْم؟!",
+      "face": "angry",
+      "pose": "point",
+      "shot": "wide",
+      "sfx": "boom",
+      "react": { "emp": { "face": "sad", "mark": "sweat" } }
+    },
+    {
+      "who": "emp",
+      "say": "كنت أبحث عن *وظيفة* جديدة.",
+      "tts": "كُنْتُ أَبْحَثُ عَنْ وَظيفَةٍ جَديدَة.",
+      "face": "smug",
+      "pose": "shrug",
+      "shot": "close"
+    },
+    {
+      "who": "boss",
+      "say": "وتقولها أمامي بكل *برود؟!*",
+      "tts": "وَتَقولُها أَمامي بِكُلِّ بُرود؟!",
+      "face": "angry",
+      "pose": "hips",
+      "shot": "close",
+      "mark": "anger"
+    },
+    {
+      "who": "emp",
+      "say": "راتبهم *ضعف* راتبنا هنا!",
+      "tts": "راتِبُهُمْ ضِعْفُ راتِبِنا هُنا!",
+      "face": "happy",
+      "pose": "wave",
+      "shot": "medium",
+      "mark": "sparkle",
+      "react": "think"
+    },
+    {
+      "who": "boss",
+      "say": "حسناً.. هل لديهم *شواغر؟*",
+      "tts": "حَسَناً.. هَلْ لَدَيْهِمْ شَواغِر؟",
+      "face": "shock",
+      "pose": "think",
+      "shot": "close",
+      "shake": true,
+      "flash": true,
+      "sfx": "boing",
+      "after_sfx": "drum",
+      "react": { "emp": { "face": "shock", "pose": "up", "mark": "!" } }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "checklist": [
+    {
+      "item": "تحديد الفيديو على يوتيوب كـ Made for Kids",
+      "required": true,
+      "done": true,
+      "note": "التزام إلزامي بسياسات يوتيوب للأطفال."
+    },
+    {
+      "item": "فحص اشتراك ElevenLabs المدفوع للنشر التجاري",
+      "required": true,
+      "done": false,
+      "note": "ElevenLabs subscription could not be verified as a paid commercial tier (detected: unverified (missing_api_key)). Commercial release blocked until verified."
+    },
+    {
+      "item": "تصدير النسخة الأفقية 1920×1080 والعمودية 1080×1920 (بإعادة توزيع العناصر لا بالقص)",
+      "required": true,
+      "done": false,
+      "note": "إعادة توزيع مستقل للشخصيات والكاميرا والنصوص."
+    },
+    {
+      "item": "الصورة المصغّرة الاحترافية Thumbnail (1280×720)",
+      "required": true,
+      "done": false,
+      "note": "مراجعة وضوح العنوان وشخصيات الهوية البصرية."
+    },
+    {
+      "item": "فحص الجودة التلقائي (عدم الصمت، تزامن الشفاه، حدود النصوص، عدم وجود وميض سريع)",
+      "required": true,
+      "done": true,
+      "note": "1 تقارير فحص مرفقة."
+    },
+    {
+      "item": "تضمين سجل التراخيص الكامل (Asset License Manifest)",
+      "required": true,
+      "done": true,
+      "note": "الخطوط + Remotion + الموسيقى البرمجية + المؤثرات + ElevenLabs."
+    }
+  ],
+  "ready_for_upload": false,
+  "ready_for_preview_review": false
+}

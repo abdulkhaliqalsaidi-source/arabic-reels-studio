@@ -1,0 +1,63 @@
+{
+  "id": "arnoub",
+  "name_ar": "أرنوب الصغير",
+  "name_en": "Little Arnoub",
+  "species": "rabbit",
+  "role": "protagonist",
+  "age_display": "5",
+  "voice": {
+    "provider": "elevenlabs",
+    "preset": "alice",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "pitch_profile": "cheerful_young_child",
+    "pitch_semitones": 3.2
+  },
+  "palette": {
+    "primary": "#4A90D9",
+    "secondary": "#F5A623",
+    "accent": "#FF7043",
+    "skin_or_fur": "#F7EBDD",
+    "outline": "#4A3728",
+    "cheeks": "#FF9AA2"
+  },
+  "outfit": {
+    "signature_item": "أوفرول أزرق سماوي بجيب أمامي يحمل جزرة صغيرة وزراً ذهبياً",
+    "top": "#FFFFFF",
+    "bottom": "#4A90D9",
+    "accessories_unlockable": [
+      "sharing_star_pin",
+      "teamwork_scarf",
+      "kindness_cap"
+    ]
+  },
+  "proportions": {
+    "head_ratio": 0.42,
+    "torso_ratio": 0.34,
+    "limb_ratio": 0.24,
+    "height_units": 195
+  },
+  "allowed_emotions": [
+    "happy",
+    "sad",
+    "surprised",
+    "angry",
+    "thinking",
+    "sleepy"
+  ],
+  "allowed_actions": [
+    "idle",
+    "walk",
+    "jump",
+    "wave",
+    "talk",
+    "run",
+    "hug",
+    "point"
+  ],
+  "evolution": {
+    "locked_visual_identity": true,
+    "current_badges": [],
+    "earned_lessons": []
+  },
+  "svg_ref": "characters/rabbit/arnoub.svg"
+}

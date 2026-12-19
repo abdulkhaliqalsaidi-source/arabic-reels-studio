@@ -1,0 +1,25 @@
+{
+  "title": "Raise Day",
+  "scene": "office",
+  "voice": "free",
+  "handle": "@yourhandle",
+  "end_shot": "wide",
+  "tail": 1.3,
+  "cast": {
+    "sam": {
+      "outfit": "casual", "shirt": "#3fa34d", "pants": "#2f4f8f",
+      "voice": { "free": "en-US-ChristopherNeural", "rate": "+6%", "pitch": "+15Hz", "elevenlabs": "IKne3meq5aSn9XLyUdCD", "openrouter": "charlie" }
+    },
+    "boss": {
+      "outfit": "suit",
+      "voice": { "free": "en-US-GuyNeural", "rate": "+4%", "pitch": "-6Hz", "elevenlabs": "JBFqnCBsd6RMkjVDRZzb", "openrouter": "george" }
+    }
+  },
+  "lines": [
+    { "who": "sam", "say": "Boss, I need a *raise.*", "face": "normal", "pose": "idle", "shot": "wide", "react": { "boss": "smug" } },
+    { "who": "boss", "say": "Give me *three* reasons.", "face": "smug", "pose": "hips", "shot": "close" },
+    { "who": "sam", "say": "Rent. Food. And my *phone* bill.", "face": "sad", "pose": "shrug", "shot": "medium", "mark": "sweat" },
+    { "who": "boss", "say": "Those are *my* reasons too!", "face": "sad", "pose": "facepalm", "shot": "close", "shake": true, "sfx": "boing", "react": { "sam": { "face": "shock", "mark": "?" } } },
+    { "who": "sam", "say": "So we are *both* broke?", "face": "shock", "pose": "up", "shot": "wide", "after_sfx": "drum", "react": { "boss": { "face": "sad", "pose": "shrug", "mark": "sweat" } } }
+  ]
+}

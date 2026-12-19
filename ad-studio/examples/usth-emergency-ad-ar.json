@@ -1,0 +1,20 @@
+{
+  "name": "usth-emergency-ad-ar",
+  "lang": "ar",
+  "font": "cairo",
+  "theme": "usth_hospital",
+  "layout": "split_scene",
+  "use_brand": false,
+  "image": "assets/usth-emergency-split.jpg",
+  "logo": "assets/usth-logo-clean.png",
+  "brand_name": "مستشفى جامعة العلوم والتكنولوجيا",
+  "brand_en": "UST HOSPITAL • SANA'A",
+  "headline": [
+    "قسم الطوارئ"
+  ],
+  "subheadline": "تعامل فوري على مدار الساعة",
+  "phone": "01-500000",
+  "location": "صنعاء • شارع الستين الغربي",
+  "website": "WWW.UST.EDU.YE",
+  "designer": "تصميم: عبدالخالق علي الصايدي  •  771523243"
+}

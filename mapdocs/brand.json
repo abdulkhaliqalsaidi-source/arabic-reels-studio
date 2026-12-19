@@ -1,0 +1,16 @@
+{
+  "lang": "ar",
+  "font": "cairo",
+  "theme": "dark_geo",
+  "handle": "Abdulkhaliq Ali Al-Saidi",
+  "karaoke": true,
+  "narrator": {
+    "free": "auto",
+    "elevenlabs": "auto",
+    "speed": 1.0
+  },
+  "endcard": true,
+  "end_tag": "وثائقيات الخرائط",
+  "end_text": "تابع للمزيد من الوثائقيات",
+  "end_accent": "gold"
+}

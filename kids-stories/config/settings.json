@@ -1,0 +1,62 @@
+{
+  "skill_name": "kids-stories",
+  "version": "1.0.0",
+  "default_language": "ar",
+  "default_age_group": "3-6",
+  "formats": {
+    "horizontal": {
+      "width": 1920,
+      "height": 1080,
+      "aspect": "16:9",
+      "platform": "YouTube",
+      "fps": 30,
+      "safe_margin": { "top": 64, "bottom": 150, "left": 80, "right": 80 }
+    },
+    "vertical": {
+      "width": 1080,
+      "height": 1920,
+      "aspect": "9:16",
+      "platform": "YouTube Shorts / Reels",
+      "fps": 30,
+      "safe_margin": { "top": 140, "bottom": 280, "left": 56, "right": 56 }
+    },
+    "thumbnail": {
+      "width": 1280,
+      "height": 720,
+      "aspect": "16:9",
+      "platform": "YouTube Thumbnail"
+    }
+  },
+  "audio": {
+    "sample_rate": 44100,
+    "voice_provider": "elevenlabs",
+    "elevenlabs_model": "eleven_multilingual_v2",
+    "elevenlabs_commercial_requires_paid_plan": true,
+    "free_tier_commercial_blocked": true,
+    "music_duck_gain": 0.24,
+    "peak_target_dbfs": -1.0,
+    "min_speech_rms_dbfs": -42.0,
+    "require_audio_preview_approval_for_full_render": true
+  },
+  "fonts": {
+    "primary_ar": "Cairo",
+    "secondary_ar": "Tajawal",
+    "files": {
+      "Cairo": "fonts/Cairo-Black.ttf",
+      "Tajawal": "fonts/Tajawal-Black.ttf",
+      "DejaVuSansMono": "fonts/DejaVuSansMono-Bold.ttf"
+    }
+  },
+  "remotion": {
+    "version": "4.0.549",
+    "default_preset": "medium",
+    "crf": 19,
+    "concurrency": 4,
+    "team_free_eligibility_note": "Remotion free license applies to individuals & companies <= 3 people; larger automation requires paid Remotion Company/Cloud license ($0.01/render, min $100/mo)."
+  },
+  "channel": {
+    "name_ar": "عالم حكايات الصغار",
+    "handle": "Abdulkhaliq Ali Al-Saidi",
+    "designer": "تصميم: عبدالخالق علي الصايدي • 771523243"
+  }
+}

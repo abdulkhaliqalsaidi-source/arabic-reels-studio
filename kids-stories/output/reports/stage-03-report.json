@@ -1,0 +1,22 @@
+{
+  "stage": 3,
+  "name": "الخلفيات والطقس والليل والنهار (Parallax Environments)",
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "all_8_envs_day_sunset_night_valid",
+      "passed": true,
+      "detail": "envs=8, errs=[]"
+    },
+    {
+      "name": "day_vs_night_lighting_verified",
+      "passed": true,
+      "detail": "day_luma=186.1, night_luma=58.9"
+    }
+  ],
+  "artifacts": [
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\examples\\stages\\stage-03-test.json",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-03\\still-horizontal-1.0s.png",
+    "C:\\Users\\ali\\Desktop\\allSkill\\kids-stories\\output\\stages\\stage-03\\still-horizontal-9.5s.png"
+  ]
+}

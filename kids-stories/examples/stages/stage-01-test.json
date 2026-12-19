@@ -1,0 +1,135 @@
+{
+  "id": "stage-01-foundation",
+  "title": "مرحباً بكم في عالم حكايات الصغار",
+  "title_tts": "مرحباً بكم في عالم حكايات الصغار",
+  "series_id": "standalone",
+  "episode_number": 1,
+  "age_group": "3-6",
+  "mode": "story",
+  "moral": "التعلّم واللطف أساس كل حكاية جميلة",
+  "music": "playful",
+  "format": "horizontal",
+  "cast_bible_ids": [
+    "arnoub",
+    "boma",
+    "salma",
+    "karim",
+    "mishmish",
+    "jaddo"
+  ],
+  "scenes": [
+    {
+      "id": "s1_hook",
+      "act": "hook",
+      "bg": "forest",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "boma",
+      "text": "أهلاً بكم يا صغار في غابتنا السعيدة.",
+      "tts_text": "أَهلاً بِكُم يا صِغارُ في غابَتِنا السَّعيدَة.",
+      "min_dur": 2.5,
+      "transition": "book_page",
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.35,
+          "y": 0.72,
+          "emotion": "happy",
+          "action": "wave"
+        },
+        {
+          "id": "boma",
+          "x": 0.7,
+          "y": 0.45,
+          "flip": true,
+          "emotion": "happy",
+          "action": "talk"
+        }
+      ]
+    },
+    {
+      "id": "s1_prob",
+      "act": "problem",
+      "bg": "forest",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "arnoub",
+      "text": "كيف نجعل يومنا مليئاً بالفرح واللطف؟",
+      "tts_text": "كَيفَ نَجعَلُ يَومَنا مَليئاً بِالفَرَحِ وَاللُّطف؟",
+      "min_dur": 2.0,
+      "transition": "none",
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.45,
+          "y": 0.72,
+          "emotion": "thinking",
+          "action": "talk"
+        }
+      ]
+    },
+    {
+      "id": "s1_att",
+      "act": "attempt",
+      "bg": "forest",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "arnoub",
+      "text": "سأجرّب مساعدة أصدقائي في الغابة.",
+      "tts_text": "سَأُجَرِّبُ مُساعَدَةَ أَصدِقائي في الغابَة.",
+      "min_dur": 2.0,
+      "transition": "none",
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.45,
+          "y": 0.72,
+          "emotion": "happy",
+          "action": "walk"
+        }
+      ]
+    },
+    {
+      "id": "s1_les",
+      "act": "lesson",
+      "bg": "forest",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "boma",
+      "text": "العمل الطيب يجعل الجميع سعداء.",
+      "tts_text": "العَمَلُ الطَّيِّبُ يَجعَلُ الجَميعَ سُعَداء.",
+      "min_dur": 2.0,
+      "transition": "none",
+      "cast": [
+        {
+          "id": "boma",
+          "x": 0.5,
+          "y": 0.46,
+          "emotion": "happy",
+          "action": "talk"
+        }
+      ]
+    },
+    {
+      "id": "s1_res",
+      "act": "resolution",
+      "bg": "forest",
+      "time": "day",
+      "weather": "clear",
+      "speaker": "arnoub",
+      "text": "هيا نبدأ مغامرتنا الأولى معاً!",
+      "tts_text": "هَيّا نَبدَأُ مُغامَرَتَنا الأُولى مَعاً!",
+      "min_dur": 2.0,
+      "transition": "wipe_soft",
+      "cast": [
+        {
+          "id": "arnoub",
+          "x": 0.5,
+          "y": 0.72,
+          "emotion": "happy",
+          "action": "jump"
+        }
+      ]
+    }
+  ]
+}

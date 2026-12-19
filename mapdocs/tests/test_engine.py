@@ -1,0 +1,41 @@
+import os
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'engine'))
+
+import map_draw as D  # noqa: E402
+import render as R  # noqa: E402
+import sfx  # noqa: E402
+import voice  # noqa: E402
+
+
+class TestMapDocsEngine(unittest.TestCase):
+    def test_mercator_and_geojson(self):
+        wm = D.WorldMap()
+        self.assertGreater(len(wm.countries), 150)
+        codes = {c['code'] for c in wm.countries}
+        for need in ('YEM', 'DJI', 'EGY', 'SAU'):
+            self.assertIn(need, codes)
+
+    def test_sfx_and_voice(self):
+        for name in ('whoosh', 'radar', 'boom', 'tick', 'typewriter', 'pop', 'sparkle'):
+            self.assertIsNotNone(sfx.get(name))
+        self.assertEqual(voice.clean_arabic_tts('أكثر من 12% كاش اليوم.'), 'أكثر من 12 بالمئة نقداً اليوم.')
+        v = voice.voice_for('elevenlabs', {'elevenlabs': 'george'}, 0, lang='ar')
+        self.assertEqual(v['id'], 'JBFqnCBsd6RMkjVDRZzb')
+
+    def test_render_all_themes_and_endcard(self):
+        path = os.path.join(ROOT, 'examples', 'bab-el-mandeb-ar.json')
+        for th in ('dark_geo', 'vox', 'vintage'):
+            st = R.load(path, voice_override='none', theme_override=th)
+            R.timeline(st)
+            r = R.Renderer(st)
+            self.assertEqual(r.frame(6.0).size, (D.W, D.H))
+            self.assertEqual(r.frame(st['_end_beats'] + 0.6).size, (D.W, D.H))
+            self.assertGreater(len(r.audio()), 0)
+
+
+if __name__ == '__main__':
+    unittest.main()
