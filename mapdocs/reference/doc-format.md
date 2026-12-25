@@ -25,11 +25,13 @@
       "stat": {"value": 12, "suffix": "%", "label": "من تجارة العالم", "sub": "تعبر هذا الممر سنوياً", "color": "gold"},
       "sfx": ["boom", "radar"],
       "say": "نص العرض النظيف بدون تشكيل.",
-      "tts": "نَصُّ النُّطْقِ المَضْبُوطِ بِوَقْفٍ طَبِيعِي."
+      "tts": "نَصُّ النُّطْقِ المَضْبُوطِ بِوَقْفٍ طَبِيعِيٍّ."
     }
   ]
 }
 ```
+
+For Arabic narration, write the complete spoken line in `tts` with full diacritics, including names and numbers, so the voice pronounces it correctly. Keep `say` without diacritics because it supplies the on-screen captions. Keep other on-screen fields such as `tag`, `title`, `label`, `pins[].label`, `quote`, `end_tag`, and `end_text` without diacritics as well. Provide `tts` whenever the spoken Arabic needs diacritics while its on-screen caption should stay unvocalized.
 
 ## Common ISO-A3 Country Codes (`highlight`)
 - Yemen: `YEM`, Djibouti: `DJI`, Eritrea: `ERI`, Egypt: `EGY`, Saudi Arabia: `SAU`, Oman: `OMN`, Somalia: `SOM`, Sudan: `SDN`, UAE: `ARE`, Iran: `IRN`, Turkey: `TUR`, China: `CHN`, India: `IND`, Italy: `ITA`, Spain: `ESP`, United Kingdom: `GBR`.

@@ -448,7 +448,21 @@ class Renderer:
             f = D.font('black', (44 if is_ar else 46) * D.K, arabic=is_ar, family=fam)
             a = int(255 * ease(lt / 0.3))
             step = 70 if is_ar else 62
-            wrapped = wrap(cur['say'], f, 900)[:3]
+            all_lines = wrap(cur['say'], f, 900)
+            pages = [all_lines[i:i + 3] for i in range(0, len(all_lines), 3)]
+            s_dur = float(cur.get('_speech_dur') or max(0.8, cur['dur'] - 0.6))
+            all_words = [word for line in all_lines for word in line.split()]
+            prog = max(0.0, min(0.999, (lt - 0.22) / max(0.2, s_dur)))
+            active_idx = int(prog * len(all_words)) if all_words else -1
+            page_start = 0
+            page_idx = 0
+            for idx, page in enumerate(pages):
+                page_end = page_start + sum(len(line.split()) for line in page)
+                if active_idx < page_end or idx == len(pages) - 1:
+                    page_idx = idx
+                    break
+                page_start = page_end
+            wrapped = pages[page_idx] if pages else []
             sy = cur.get('say_y', 1560)
             if wrapped:
                 max_w = max(f.getlength(D.shape_text(re.sub(r'[*^_~]', '', ln), rtl=True) if is_ar else re.sub(r'[*^_~]', '', ln)) / D.K
@@ -457,11 +471,7 @@ class Renderer:
                 by0, by1 = sy - step * 0.58, sy + (len(wrapped) - 1) * step + step * 0.58
                 pen.rect([bx0, by0, bx1, by1], fill=th['pill_bg'], outline=th['pill_ol'], w=2, r=24, alpha=int(215 * a / 255))
                 if st.get('karaoke', True):
-                    all_words = [w for ln in wrapped for w in ln.split()]
-                    s_dur = float(cur.get('_speech_dur') or max(0.8, cur['dur'] - 0.6))
-                    prog = max(0.0, min(0.999, (lt - 0.22) / max(0.2, s_dur)))
-                    active_idx = int(prog * len(all_words)) if all_words else -1
-                    wc = 0
+                    wc = page_start
                     for k, ln in enumerate(wrapped):
                         marked = []
                         for wd in ln.split():

@@ -16,7 +16,7 @@ Creates vertical `1080x1920` map documentary Reels & Shorts 100% with code — z
 
 ## Workflow
 1. Pick a documentary topic + visual theme (`dark_geo`, `vox`, or `vintage`) and confirm beat plan (5–6 beats, 25–45 s).
-2. Write JSON following `reference/doc-format.md` (clean `say` + naturally paused diacritized `tts`).
+2. Write JSON following `reference/doc-format.md`. Keep `say` and all screen text clean and readable; put the fully diacritized spoken narration in `tts`.
 3. Verify layout stills & fast audio preview:
    ```bash
    python engine/render.py examples/my-doc.json --still 2.0 --out check1.png
