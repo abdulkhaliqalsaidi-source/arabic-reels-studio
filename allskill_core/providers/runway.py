@@ -74,6 +74,8 @@ class RunwayProvider(VideoProvider, ImageProvider):
 
     def generate(self, request: VideoRequest) -> ProviderTask:
         request.validate()
+        if request.last_frame_uri:
+            raise ProviderNotSupportedError("Runway adapter does not map last_frame_uri on this endpoint")
         endpoint = "/image_to_video" if request.image_uri else "/text_to_video"
         if request.image_uri:
             if not request.image_uri.startswith(("https://", "data:image/")):
@@ -83,6 +85,11 @@ class RunwayProvider(VideoProvider, ImageProvider):
         else:
             payload = {"model": request.model, "promptText": request.prompt,
                        "duration": request.duration_seconds, "ratio": request.aspect_ratio}
+        if request.reference_images:
+            payload["referenceImages"] = [
+                {"uri": item["uri"], **({"tag": item["tag"]} if item.get("tag") else {})}
+                for item in request.reference_images
+            ]
         if request.negative_prompt:
             payload["negativePrompt"] = request.negative_prompt
         if request.seed is not None:
@@ -96,6 +103,11 @@ class RunwayProvider(VideoProvider, ImageProvider):
     def generate_image(self, request: ImageRequest) -> ProviderTask:
         request.validate()
         payload = {"model": request.model, "promptText": request.prompt, "ratio": request.aspect_ratio}
+        if request.reference_images:
+            payload["referenceImages"] = [
+                {"uri": item["uri"], **({"tag": item["tag"]} if item.get("tag") else {})}
+                for item in request.reference_images
+            ]
         if request.seed is not None:
             payload["seed"] = request.seed
         task = self._task(self._request("POST", "/text_to_image", payload), request)

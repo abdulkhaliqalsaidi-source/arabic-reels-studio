@@ -1,0 +1,9 @@
+{
+  "title": "Parallel Parking in 3 Moves",
+  "method": "parallel",
+  "car": "#2f7de1",
+  "wrong": { "mistake": "early" },
+  "voice": "free",
+  "narrator": { "free": "en-US-GuyNeural", "rate": "+6%", "elevenlabs": "JBFqnCBsd6RMkjVDRZzb", "openrouter": "callum" },
+  "handle": "@yourhandle"
+}

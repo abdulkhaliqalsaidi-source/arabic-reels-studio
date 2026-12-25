@@ -124,6 +124,8 @@ class TestCoreTextAndTimeline(unittest.TestCase):
             "mapdocs": [root / "mapdocs" / "examples"],
             "ad-studio": [root / "ad-studio" / "examples"],
             "kids-stories": [root / "kids-stories" / "examples"],
+            "parking-tutorial": [root / "parking-tutorial-video-skill" / "examples"],
+            "animated-ad-2d": [root / "2d-animated-ad-creator-skill" / "examples"],
         }
         sample_path = None
         count = 0
@@ -140,7 +142,7 @@ class TestCoreTextAndTimeline(unittest.TestCase):
                         validate_skill_document(skill, document, document_path=str(path))
                         sample_path = sample_path or (skill, path)
                         count += 1
-        self.assertEqual(count, 35)
+        self.assertEqual(count, 43)
         with self.assertRaisesRegex(ValidationError, "Invalid mapdocs document"):
             validate_skill_document("mapdocs", {"beats": []})
         with self.assertRaisesRegex(ValidationError, "references a speaker missing from cast"):
@@ -465,12 +467,22 @@ class TestCoreQualityAndDirector(unittest.TestCase):
             self.assertGreater(dissolve_early[0], dissolve_early[2])
             self.assertGreater(dissolve_late[2], dissolve_late[0])
 
-            unsupported = Project("unsupported-camera", 160, 90, 10, [
+            orbit_project = Project("orbit-camera", 160, 90, 10, [
                 Track(TrackKind.IMAGE, "scene", [Clip(
                     "camera", 0, 1, camera_move=CameraMove.ORBIT,
+                )], id="orbit-track"),
+            ])
+            orbit_result = TimelineRenderer().render(
+                orbit_project, {"camera": str(camera_asset)}, str(root / "orbit.mp4")
+            )
+            self.assertEqual(orbit_result.quality.metadata["width"], 160)
+
+            unsupported = Project("unsupported-effect", 160, 90, 10, [
+                Track(TrackKind.IMAGE, "scene", [Clip(
+                    "camera", 0, 1, metadata={"effect": "nonexistent_fx"},
                 )], id="unsupported-track"),
             ])
-            with self.assertRaisesRegex(ValidationError, "does not implement camera move"):
+            with self.assertRaisesRegex(ValidationError, "does not implement effect"):
                 TimelineRenderer().render(
                     unsupported, {"camera": str(camera_asset)}, str(root / "unsupported.mp4")
                 )

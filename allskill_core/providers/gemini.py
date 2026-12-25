@@ -58,6 +58,7 @@ class GoogleGeminiDirector:
         self.transport = transport or UrlLibTransport()
         self.token_provider = token_provider
         self.timeout = timeout
+        self.last_usage: dict = {}
 
     def _token(self):
         if self.token_provider:
@@ -127,6 +128,7 @@ class GoogleGeminiDirector:
             data = json.loads(response.decode("utf-8"))
         except (AttributeError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ProviderError("Gemini director returned invalid JSON") from exc
+        self.last_usage = dict(data.get("usageMetadata") or {})
         candidates = data.get("candidates") or []
         parts = (candidates[0].get("content", {}).get("parts", []) if candidates else [])
         generated_text = "".join(part.get("text", "") for part in parts)

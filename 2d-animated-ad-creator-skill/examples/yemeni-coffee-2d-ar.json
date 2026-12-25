@@ -1,0 +1,37 @@
+{
+  "name": "yemeni-coffee-2d-ar",
+  "title": "صباحك مع البن اليمني",
+  "lang": "ar",
+  "brand_name": "محامص صنعاء",
+  "product": {
+    "name": "البن اليمني المحمّص",
+    "description": "بن يمني مختار ومحمّص يومياً برائحة غنية",
+    "mechanism": "تحضير سريع في دقيقتين يعيد لك نشاط الصباح",
+    "visual_description": "matte kraft coffee pouch with subtle gold band and clean minimal silhouette, hand-sized",
+    "label_text": "بن يمني فاخر",
+    "offer": "خصم لفترة محدودة",
+    "price": "75 ريال",
+    "old_price": "100 ريال"
+  },
+  "character": {
+    "name": "سالم",
+    "gender": "male",
+    "identity": "30-year-old Yemeni man, friendly round face, short dark beard, wearing a simple navy shirt and cream trousers",
+    "struggle": "starting sleepy rushed mornings with bitter weak instant coffee",
+    "voice_profile": "ar_ye_saleh"
+  },
+  "audience": "محبو القهوة في الصباح قبل العمل",
+  "awareness_stage": "problem-aware",
+  "pain_points": [
+    "قهوة صباحية باهتة لا تعطي نكهة حقيقية",
+    "استعجال الصباح وضيق الوقت"
+  ],
+  "desired_outcome": "كوب قهوة غني ومتوازن في دقائق",
+  "cta": "اطلب الآن",
+  "duration": 30,
+  "aspect": "9:16",
+  "style": "flat_vector",
+  "framework": "bad_day_good_day",
+  "music": "calm",
+  "voice": "none"
+}

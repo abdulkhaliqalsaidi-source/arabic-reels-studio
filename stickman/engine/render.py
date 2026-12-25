@@ -25,7 +25,10 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 from allskill_core.arabic import has_arabic, shape_text  # noqa: E402
+from allskill_core.broadcast_cli import add_broadcast_args, render_with_broadcast_args  # noqa: E402
 from allskill_core.io import load_json  # noqa: E402
+from allskill_core.rendering import TimelineRenderer  # noqa: E402
+from allskill_core.scene_adapters import stickman_to_scene_project  # noqa: E402
 from allskill_core.skill_adapter import export_rendered_skill  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -61,9 +64,12 @@ def font(size, arabic=False, family=None):
         mapped = FONT_MAP.get(family.lower(), family)
         candidates.append(mapped)
     candidates += AR_FALLBACKS if arabic else [FONT]
+    layout_engine = ImageFont.Layout.BASIC if hasattr(ImageFont, 'Layout') else None
     for path in candidates:
         if path and os.path.exists(path):
             try:
+                if layout_engine is not None:
+                    return ImageFont.truetype(path, size, layout_engine=layout_engine)
                 return ImageFont.truetype(path, size)
             except OSError:
                 continue
@@ -363,7 +369,7 @@ class Renderer:
                 idx = i
         return idx, lines[idx]
 
-    def frame(self, t):
+    def frame(self, t, include_captions=True):
         sk = self.sk
         if sk['_card'] and t >= sk['_end_lines']:
             return self.card(t - sk['_end_lines'])
@@ -398,8 +404,9 @@ class Renderer:
         frame.alpha_composite(layer.reduce(2))
         if ln.get('flash') and 0 <= t - ln['_t0'] < 0.09:
             frame.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, 170)))
-        self.caption(frame, t, idx, ln)
-        if sk.get('handle'):
+        if include_captions:
+            self.caption(frame, t, idx, ln)
+        if include_captions and sk.get('handle'):
             h_txt = sk['handle']
             h_ar = has_arabic(h_txt)
             ImageDraw.Draw(frame).text((44, H * 0.115), shape_text(h_txt) if h_ar else h_txt,
@@ -628,15 +635,55 @@ def main():
     ap.add_argument('--workers', type=int, default=0, help='parallel render workers (0 = auto, 1 = single process)')
     ap.add_argument('--shared-timeline', action='store_true',
                     help='finalize the skit through the shared allskill_core timeline')
+    ap.add_argument('--scene-timeline', action='store_true',
+                    help='export scene-level editable assets and compose directly via allskill_core (no intermediate MP4)')
+    ap.add_argument('--export-project', help='write the editable schema-v1 project JSON when using --scene-timeline')
+    add_broadcast_args(ap)
     a = ap.parse_args()
-    if a.shared_timeline and (a.audio_only or a.still is not None):
-        ap.error('--shared-timeline requires a full video render')
+    if (a.shared_timeline or a.scene_timeline) and (a.audio_only or a.still is not None):
+        ap.error('--shared-timeline / --scene-timeline requires a full video render')
     sk = load(a.skit, a.voice, a.brand)
     fps = 15 if a.fast else 30
     base = os.path.splitext(os.path.basename(a.skit))[0]
     print(f'Skit: {sk.get("title", base)} | voice: {sk["voice"]}')
     build_audio(sk, a.voice_preset)
     r = Renderer(sk, fps)
+    if a.scene_timeline:
+        out = a.out or (os.path.join('out', base, 'video.mp4') if a.pack else os.path.join('out', base + '.mp4'))
+        asset_dir = os.path.splitext(os.path.abspath(out))[0] + '-scene-assets'
+        os.makedirs(asset_dir, exist_ok=True)
+        import wave
+        scene_assets = {}
+        voice_assets = {}
+        for idx, ln in enumerate(sk['lines']):
+            sample_t = min(ln['_t1'], ln['_t0'] + max(0.05, ln['_dur'] * 0.4))
+            png_path = os.path.join(asset_dir, f'scene-{idx:02d}.png')
+            r.frame(sample_t, include_captions=False).save(png_path)
+            scene_assets[idx] = png_path
+            if ln.get('_pcm') is not None:
+                v_path = os.path.join(asset_dir, f'voice-{idx:02d}.wav')
+                pcm = (np.clip(ln['_pcm'], -1, 1) * 32767).astype('<i2')
+                with wave.open(v_path, 'wb') as wf:
+                    wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(RATE); wf.writeframes(pcm.tobytes())
+                voice_assets[idx] = v_path
+        endcard_path = None
+        if sk.get('_card', 0) > 0:
+            endcard_path = os.path.join(asset_dir, 'endcard.png')
+            r.card(0.6).save(endcard_path)
+        project, assets = stickman_to_scene_project(
+            sk, scene_assets, voice_assets=voice_assets or None, endcard_asset=endcard_path,
+            width=W, height=H, fps=fps,
+        )
+        proj_path = a.export_project or os.path.join(asset_dir, 'project.json')
+        os.makedirs(os.path.dirname(os.path.abspath(proj_path)), exist_ok=True)
+        with open(proj_path, 'w', encoding='utf-8') as fh:
+            json.dump(project.to_dict(), fh, ensure_ascii=False, indent=2)
+        result = render_with_broadcast_args(
+            project, assets, out, a, asset_dir=asset_dir,
+            accent_color=str(sk.get('end_accent', '#ffd43b')),
+        )
+        print(f'scene timeline -> {result.path} [{result.quality.status}] | project: {proj_path}')
+        return
     if a.audio_only:
         out_wav = a.out or os.path.join('out', base, 'preview-audio.wav')
         os.makedirs(os.path.dirname(os.path.abspath(out_wav)), exist_ok=True)

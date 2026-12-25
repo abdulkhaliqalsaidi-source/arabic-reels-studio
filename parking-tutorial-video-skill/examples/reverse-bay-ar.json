@@ -1,0 +1,11 @@
+{
+  "title": "الركن للخلف في الموقف",
+  "lang": "ar",
+  "method": "reverse_bay",
+  "slot": 3,
+  "car": "#f4c430",
+  "wrong": { "mistake": "early" },
+  "voice": "free",
+  "narrator": { "free": "auto", "rate": "+4%", "elevenlabs": "auto" },
+  "music": "calm"
+}

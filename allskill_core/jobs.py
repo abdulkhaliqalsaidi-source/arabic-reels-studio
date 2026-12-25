@@ -63,6 +63,9 @@ class TaskStore:
                 status TEXT NOT NULL,
                 estimated_cost_usd REAL,
                 actual_cost_usd REAL,
+                currency TEXT NOT NULL DEFAULT 'USD',
+                reconciled_at TEXT,
+                request_hash TEXT,
                 output_uris_json TEXT NOT NULL DEFAULT '[]',
                 local_path TEXT,
                 error TEXT,
@@ -70,7 +73,17 @@ class TaskStore:
                 updated_at TEXT NOT NULL,
                 metadata_json TEXT NOT NULL DEFAULT '{}'
             )""")
+            # Smoothly migrate older SQLite task databases without dropping history.
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(tasks)").fetchall()}
+            for col_name, col_def in (
+                ("currency", "TEXT NOT NULL DEFAULT 'USD'"),
+                ("reconciled_at", "TEXT"),
+                ("request_hash", "TEXT"),
+            ):
+                if col_name not in columns:
+                    db.execute("ALTER TABLE tasks ADD COLUMN %s %s" % (col_name, col_def))
             db.execute("CREATE INDEX IF NOT EXISTS ix_tasks_project_status ON tasks(project_id, status)")
+            db.execute("CREATE INDEX IF NOT EXISTS ix_tasks_request_hash ON tasks(request_hash)")
 
     @staticmethod
     def _task_id(task: ProviderTask) -> str:
@@ -82,23 +95,31 @@ class TaskStore:
         metadata = dict(task.metadata)
         metadata.pop("local_task_id", None)
         with self._connect() as db:
-            existing = db.execute("SELECT status FROM tasks WHERE id=?", (task_id,)).fetchone()
+            existing = db.execute("SELECT status, request_hash, currency, reconciled_at FROM tasks WHERE id=?", (task_id,)).fetchone()
             if existing:
                 old_status = TaskStatus(existing["status"])
                 if old_status in TERMINAL_STATUSES and task.status != old_status:
                     raise ValidationError("Cannot change a terminal task from %s to %s" % (old_status.value, task.status.value))
+                req_hash = task.request_hash or existing["request_hash"]
+                currency = task.currency or existing["currency"] or "USD"
+                reconciled_at = task.reconciled_at or existing["reconciled_at"]
                 db.execute("""UPDATE tasks SET provider=?, provider_task_id=?, status=?, estimated_cost_usd=?,
-                    actual_cost_usd=?, output_uris_json=?, local_path=?, error=?, updated_at=?, metadata_json=?
+                    actual_cost_usd=?, currency=?, reconciled_at=?, request_hash=?,
+                    output_uris_json=?, local_path=?, error=?, updated_at=?, metadata_json=?
                     WHERE id=?""", (task.provider, task.task_id, task.status.value, task.estimated_cost_usd,
-                    task.actual_cost_usd, json.dumps(task.output_uris), task.local_path, task.error, now,
+                    task.actual_cost_usd, currency, reconciled_at, req_hash,
+                    json.dumps(task.output_uris), task.local_path, task.error, now,
                     json.dumps(metadata, ensure_ascii=False), task_id))
             else:
                 db.execute("""INSERT INTO tasks(id, project_id, provider, provider_task_id, status,
-                    estimated_cost_usd, actual_cost_usd, output_uris_json, local_path, error,
-                    created_at, updated_at, metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    estimated_cost_usd, actual_cost_usd, currency, reconciled_at, request_hash,
+                    output_uris_json, local_path, error, created_at, updated_at, metadata_json)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (task_id, project_id, task.provider, task.task_id, task.status.value,
-                     task.estimated_cost_usd, task.actual_cost_usd, json.dumps(task.output_uris), task.local_path,
-                     task.error, task.created_at, now, json.dumps(metadata, ensure_ascii=False)))
+                     task.estimated_cost_usd, task.actual_cost_usd, task.currency or "USD",
+                     task.reconciled_at, task.request_hash,
+                     json.dumps(task.output_uris), task.local_path, task.error, task.created_at, now,
+                     json.dumps(metadata, ensure_ascii=False)))
         return task_id
 
     def get(self, task_id: str) -> Optional[Dict[str, object]]:
@@ -106,11 +127,94 @@ class TaskStore:
             row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
         if not row:
             return None
+        return self._row_to_dict(row)
+
+    @staticmethod
+    def _row_to_dict(row) -> Dict[str, object]:
         result = dict(row)
         result["status"] = TaskStatus(result["status"])
         result["output_uris"] = json.loads(result.pop("output_uris_json"))
         result["metadata"] = json.loads(result.pop("metadata_json"))
         return result
+
+    def find_by_request_hash(self, request_hash: str, project_id: Optional[str] = None,
+                             statuses: Optional[List[TaskStatus]] = None) -> Optional[Dict[str, object]]:
+        """Find the newest matching task for duplicate-generation protection and cache reuse."""
+        if not request_hash:
+            return None
+        allowed = statuses or [TaskStatus.COMPLETED, TaskStatus.PROCESSING, TaskStatus.SUBMITTED, TaskStatus.PENDING]
+        placeholders = ",".join("?" for _ in allowed)
+        query = "SELECT * FROM tasks WHERE request_hash=? AND status IN (%s)" % placeholders
+        args: List[object] = [request_hash] + [s.value for s in allowed]
+        if project_id is not None:
+            query += " AND project_id=?"
+            args.append(project_id)
+        query += " ORDER BY updated_at DESC LIMIT 1"
+        with self._connect() as db:
+            row = db.execute(query, args).fetchone()
+        return self._row_to_dict(row) if row else None
+
+    def reconcile_cost(self, task_id: str, actual_cost_usd: float, currency: str = "USD") -> Dict[str, object]:
+        """Record actual billed provider cost and compute reconciliation timestamp."""
+        if not math.isfinite(actual_cost_usd) or actual_cost_usd < 0:
+            raise ValidationError("actual_cost_usd must be finite and non-negative")
+        now = utc_now()
+        with self._connect() as db:
+            existing = db.execute("SELECT id FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if not existing:
+                raise ValidationError("Unknown task id for cost reconciliation: %s" % task_id)
+            db.execute("UPDATE tasks SET actual_cost_usd=?, currency=?, reconciled_at=?, updated_at=? WHERE id=?",
+                       (float(actual_cost_usd), currency, now, now, task_id))
+        return self.get(task_id)
+
+    def cost_summary(self, project_id: Optional[str] = None) -> Dict[str, object]:
+        """Return estimated vs actual spend, variance, and per-task cost breakdown."""
+        query = "SELECT * FROM tasks"
+        args: List[object] = []
+        if project_id is not None:
+            query += " WHERE project_id=?"
+            args.append(project_id)
+        query += " ORDER BY created_at"
+        with self._connect() as db:
+            rows = [self._row_to_dict(r) for r in db.execute(query, args).fetchall()]
+        estimated = 0.0
+        actual = 0.0
+        committed = 0.0
+        unreconciled = 0
+        breakdown = []
+        for row in rows:
+            est = float(row["estimated_cost_usd"] or 0.0)
+            act = row["actual_cost_usd"]
+            if row["status"] != TaskStatus.FAILED:
+                estimated += est
+                committed += float(act if act is not None else est)
+            if act is not None:
+                actual += float(act)
+            elif row["status"] != TaskStatus.FAILED and row["estimated_cost_usd"] is not None:
+                unreconciled += 1
+            breakdown.append({
+                "id": row["id"],
+                "project_id": row["project_id"],
+                "provider": row["provider"],
+                "provider_task_id": row["provider_task_id"],
+                "status": row["status"].value,
+                "request_hash": row.get("request_hash"),
+                "estimated_cost_usd": row["estimated_cost_usd"],
+                "actual_cost_usd": act,
+                "variance_usd": (round(float(act) - est, 6) if act is not None and row["estimated_cost_usd"] is not None else None),
+                "reconciled_at": row.get("reconciled_at"),
+                "currency": row.get("currency", "USD"),
+            })
+        return {
+            "project_id": project_id,
+            "task_count": len(rows),
+            "estimated_total_usd": round(estimated, 6),
+            "actual_total_usd": round(actual, 6),
+            "committed_total_usd": round(committed, 6),
+            "variance_usd": round(actual - estimated, 6),
+            "unreconciled_count": unreconciled,
+            "tasks": breakdown,
+        }
 
     def list_resumable(self, project_id: Optional[str] = None) -> List[Dict[str, object]]:
         terminal = tuple(status.value for status in TERMINAL_STATUSES)
@@ -134,7 +238,8 @@ class TaskStore:
         return str(uuid4())
 
     def reserve_pending(self, provider: str, project_id: Optional[str], estimate_usd: Optional[float],
-                        budget_limit_usd: Optional[float], metadata: Optional[Dict[str, object]] = None) -> str:
+                        budget_limit_usd: Optional[float], metadata: Optional[Dict[str, object]] = None,
+                        request_hash: Optional[str] = None, currency: str = "USD") -> str:
         """Atomically reserve estimated project spend before calling a paid provider."""
         if budget_limit_usd is not None and not project_id:
             raise BudgetError("project_id is required when a project budget is enabled")
@@ -148,8 +253,10 @@ class TaskStore:
                     FROM tasks WHERE project_id=? AND status != ?""", (project_id, TaskStatus.FAILED.value)).fetchone()
                 BudgetPolicy(budget_limit_usd).check(estimate_usd, float(row["total"]))
             db.execute("""INSERT INTO tasks(id, project_id, provider, provider_task_id, status,
-                estimated_cost_usd, actual_cost_usd, output_uris_json, local_path, error,
-                created_at, updated_at, metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                estimated_cost_usd, actual_cost_usd, currency, reconciled_at, request_hash,
+                output_uris_json, local_path, error, created_at, updated_at, metadata_json)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (local_id, project_id, provider, local_id, TaskStatus.PENDING.value, estimate_usd, None,
-                 "[]", None, None, now, now, json.dumps(metadata or {}, ensure_ascii=False)))
+                 currency, None, request_hash, "[]", None, None, now, now,
+                 json.dumps(metadata or {}, ensure_ascii=False)))
         return local_id

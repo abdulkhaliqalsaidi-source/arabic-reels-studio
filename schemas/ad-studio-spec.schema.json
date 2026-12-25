@@ -18,7 +18,24 @@
     "old_price": { "type": "string" }, "features": { "type": "array", "items": { "type": "string" } },
     "cta": { "type": "string" }, "contact": { "type": "string" }, "slogan": { "type": "string" },
     "phone": { "type": "string" }, "website": { "type": "string" }, "location": { "type": "string" },
-    "use_brand": { "type": "boolean" }
+    "use_brand": { "type": "boolean" },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": { "type": "string" },
+          "title": { "type": "string" },
+          "subtitle": { "type": "string" },
+          "image": { "type": "string" },
+          "duration": { "type": "number", "exclusiveMinimum": 0 },
+          "camera": { "type": "string" },
+          "transition": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    }
   },
   "additionalProperties": true
 }

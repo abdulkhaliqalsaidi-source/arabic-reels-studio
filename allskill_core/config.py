@@ -27,6 +27,9 @@ class CoreConfig:
     google_cloud_location: str = "us-central1"
     google_gemini_model: Optional[str] = None
     google_veo_model: str = "veo-3.1-fast-generate-001"
+    kling_api_key: Optional[str] = None
+    kling_video_model: str = "kling-v2-6"
+    kling_base_url: str = "https://api-singapore.klingai.com"
 
     @classmethod
     def from_env(cls) -> "CoreConfig":
@@ -42,4 +45,7 @@ class CoreConfig:
             google_cloud_location=os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1"),
             google_gemini_model=os.environ.get("GOOGLE_GEMINI_MODEL"),
             google_veo_model=os.environ.get("GOOGLE_VEO_MODEL", "veo-3.1-fast-generate-001"),
+            kling_api_key=os.environ.get("KLING_API_KEY"),
+            kling_video_model=os.environ.get("KLING_VIDEO_MODEL", "kling-v2-6"),
+            kling_base_url=os.environ.get("KLING_API_BASE_URL", "https://api-singapore.klingai.com"),
         )

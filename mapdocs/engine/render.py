@@ -27,7 +27,10 @@ import voice  # noqa: E402
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
+from allskill_core.broadcast_cli import add_broadcast_args, render_with_broadcast_args  # noqa: E402
 from allskill_core.io import deep_merge, load_json  # noqa: E402
+from allskill_core.rendering import TimelineRenderer  # noqa: E402
+from allskill_core.scene_adapters import mapdocs_to_scene_project  # noqa: E402
 from allskill_core.skill_adapter import export_rendered_skill  # noqa: E402
 
 W, H = D.W, D.H
@@ -326,7 +329,7 @@ class Renderer:
         img.paste(ov, (0, 0), ov)
         return img
 
-    def frame(self, t):
+    def frame(self, t, include_text=True):
         st, th = self.st, self.th
         if st.get('_card', 0) > 0 and t >= st['_end_beats']:
             return self._end_card(t - st['_end_beats'])
@@ -384,8 +387,9 @@ class Renderer:
             sa = int(255 * ease((lt - 0.1) / 0.4))
             D.draw_stat_card(pen, cur['stat'], su, th, fam, sa)
 
-        # Top documentary title / tag / location label + bottom karaoke captions
-        self._draw_text(pen, i, cur, prev, lt)
+        if include_text:
+            # Top documentary title / tag / location label + bottom karaoke captions
+            self._draw_text(pen, i, cur, prev, lt)
         ov = pen.done()
         img.paste(ov, (0, 0), ov)
         return img
@@ -598,9 +602,13 @@ def main():
     ap.add_argument('--workers', type=int, default=0)
     ap.add_argument('--shared-timeline', action='store_true',
                     help='finalize the rendered documentary through the shared allskill_core timeline')
+    ap.add_argument('--scene-timeline', action='store_true',
+                    help='export scene-level editable assets and compose directly via allskill_core (no intermediate MP4)')
+    ap.add_argument('--export-project', help='write the editable schema-v1 project JSON when using --scene-timeline')
+    add_broadcast_args(ap)
     a = ap.parse_args()
-    if a.shared_timeline and (a.audio_only or a.still is not None):
-        ap.error('--shared-timeline requires a full video render')
+    if (a.shared_timeline or a.scene_timeline) and (a.audio_only or a.still is not None):
+        ap.error('--shared-timeline / --scene-timeline requires a full video render')
 
     st = load(a.story, a.voice, a.music, a.brand, a.theme)
     if a.still is None:
@@ -609,6 +617,46 @@ def main():
     r = Renderer(st)
     base = os.path.splitext(os.path.abspath(a.story))[0]
     name = os.path.splitext(os.path.basename(a.story))[0]
+    if a.scene_timeline:
+        out = a.out or (os.path.join('out', name, 'video.mp4') if a.pack else base + '.mp4')
+        asset_dir = os.path.splitext(os.path.abspath(out))[0] + '-scene-assets'
+        os.makedirs(asset_dir, exist_ok=True)
+        size = (540, 960) if a.fast else (W, H)
+        scene_assets = {}
+        voice_assets = {}
+        for idx, b in enumerate(st['_states']):
+            sample_t = b['t0'] + min(b['dur'] * 0.65, max(0.2, b['dur'] - 0.1))
+            im = r.frame(sample_t, include_text=False)
+            if a.fast:
+                im = im.resize(size, Image.BILINEAR)
+            png_path = os.path.join(asset_dir, f'beat-{idx:02d}.png')
+            im.save(png_path)
+            scene_assets[idx] = png_path
+            if b.get('_pcm') is not None:
+                v_path = os.path.join(asset_dir, f'voice-{idx:02d}.wav')
+                write_wav(v_path, b['_pcm'])
+                voice_assets[idx] = v_path
+        endcard_path = None
+        if st.get('_card', 0) > 0:
+            ec = r._end_card(0.6)
+            if a.fast:
+                ec = ec.resize(size, Image.BILINEAR)
+            endcard_path = os.path.join(asset_dir, 'endcard.png')
+            ec.save(endcard_path)
+        project, assets = mapdocs_to_scene_project(
+            st, scene_assets, voice_assets=voice_assets or None, endcard_asset=endcard_path,
+            width=size[0], height=size[1], fps=a.fps,
+        )
+        proj_path = a.export_project or os.path.join(asset_dir, 'project.json')
+        os.makedirs(os.path.dirname(os.path.abspath(proj_path)), exist_ok=True)
+        with open(proj_path, 'w', encoding='utf-8') as fh:
+            json.dump(project.to_dict(), fh, ensure_ascii=False, indent=2)
+        result = render_with_broadcast_args(
+            project, assets, out, a, asset_dir=asset_dir,
+            accent_color=str(st.get('end_accent', '#f4c430')),
+        )
+        print(f'scene timeline -> {result.path} [{result.quality.status}] | project: {proj_path}')
+        return
 
     if a.audio_only:
         out_wav = a.out or os.path.join('out', name, 'preview-audio.wav')

@@ -20,9 +20,11 @@ REPO_ROOT = os.path.dirname(SKILL_ROOT)
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 from allskill_core.arabic import has_arabic, shape_text  # noqa: E402
+from allskill_core.broadcast_cli import add_broadcast_args, render_with_broadcast_args  # noqa: E402
 from allskill_core.errors import ValidationError  # noqa: E402
 from allskill_core.io import load_json  # noqa: E402
 from allskill_core.rendering import TimelineRenderer  # noqa: E402
+from allskill_core.scene_adapters import ad_studio_commercial_project  # noqa: E402
 from allskill_core.timeline import CameraMove, Clip, Project, Track, TrackKind  # noqa: E402
 FONTS = os.path.join(SKILL_ROOT, 'fonts')
 
@@ -95,6 +97,7 @@ def font(name, size, arabic=False, family=None):
     size = max(12, int(round(size)))
     key = (name, size, bool(arabic), family)
     if key not in _FC:
+        layout_engine = ImageFont.Layout.BASIC if hasattr(ImageFont, 'Layout') else None
         if arabic or family:
             cands = []
             if family:
@@ -104,13 +107,20 @@ def font(name, size, arabic=False, family=None):
             for p in cands:
                 if p and os.path.exists(p):
                     try:
-                        _FC[key] = ImageFont.truetype(p, size)
+                        if layout_engine is not None:
+                            _FC[key] = ImageFont.truetype(p, size, layout_engine=layout_engine)
+                        else:
+                            _FC[key] = ImageFont.truetype(p, size)
                         return _FC[key]
                     except OSError:
                         continue
         files = {'black': 'Inter-Black.otf', 'bold': 'Inter-Bold.otf',
                  'italic': 'Inter-ExtraBoldItalic.otf', 'mono': 'DejaVuSansMono-Bold.ttf'}
-        _FC[key] = ImageFont.truetype(os.path.join(FONTS, files.get(name, 'Inter-Bold.otf')), size)
+        fpath = os.path.join(FONTS, files.get(name, 'Inter-Bold.otf'))
+        if layout_engine is not None:
+            _FC[key] = ImageFont.truetype(fpath, size, layout_engine=layout_engine)
+        else:
+            _FC[key] = ImageFont.truetype(fpath, size)
     return _FC[key]
 
 
@@ -744,7 +754,8 @@ def render_poster(ad, size_name='square'):
 
 
 def render_video_ad(ad, size_name='story', duration=8.0, output_path=None,
-                    motion=CameraMove.PUSH_IN, music_path=None, voice_path=None):
+                    motion=CameraMove.PUSH_IN, music_path=None, voice_path=None,
+                    broadcast_args=None):
     """Export the existing poster design as a locally rendered motion-ad MP4.
 
     This preserves the poster's original art direction and uses the shared timeline
@@ -786,7 +797,53 @@ def render_video_ad(ad, size_name='story', duration=8.0, output_path=None,
                 asset_paths[asset_id] = absolute_path
         project = Project('Ad video: %s' % name, width, height, 30, tracks,
                           metadata={'skill': 'ad-studio', 'render_mode': 'motion-poster'})
+        if broadcast_args is not None:
+            return render_with_broadcast_args(
+                project, asset_paths, output_path, broadcast_args,
+                accent_color=str(ad.get('accent') or '#F4C430'),
+            )
         return TimelineRenderer().render(project, asset_paths, output_path)
+
+
+def render_commercial_ad(ad, size_name='story', scene_duration=2.4, output_path=None,
+                         music_path=None, voice_path=None, export_project_path=None,
+                         broadcast_args=None):
+    """Render a 7-scene commercial (hook/product/details/benefits/offer/cta/brand_end).
+
+    Uses native Arabic/Latin text layers, exact prices/badges/CTA, and logo layers
+    inside the shared allskill_core multi-track timeline.
+    """
+    profile_map = {'story': '9:16', 'banner': '16:9', 'square': '1:1', 'portrait': '4:5'}
+    profile_name = profile_map.get(size_name, size_name)
+    name = ad.get('name', 'ad')
+    safe_name = re.sub(r'[^\w.-]+', '_', str(name)).strip('._') or 'ad'
+    if not output_path:
+        output_path = os.path.join(ad.get('_dir', os.getcwd()), '%s-%s-commercial.mp4' % (safe_name, size_name))
+    with tempfile.TemporaryDirectory(prefix='allskill-ad-comm-') as temporary:
+        bg_path = None
+        if not ad.get('image'):
+            # Generate a clean text-free branded backdrop matching the ad theme.
+            th = THEMES.get(ad.get('theme', 'dark_gold'), THEMES['dark_gold'])
+            W, H = SIZES.get(size_name, (1080, 1920))
+            backdrop = Image.new('RGB', (W, H), th['bg'])
+            if not th['light']:
+                backdrop = add_glow(backdrop, W * 0.5, H * 0.38, min(W, H) * 0.65, ad.get('accent') or th['accent'], 0.28)
+            bg_path = os.path.join(temporary, 'backdrop.png')
+            backdrop.save(bg_path)
+        project, assets = ad_studio_commercial_project(
+            ad, profile_name=profile_name, background_image=bg_path,
+            voice_path=voice_path, music_path=music_path, scene_duration=scene_duration,
+        )
+        if export_project_path:
+            os.makedirs(os.path.dirname(os.path.abspath(export_project_path)), exist_ok=True)
+            with open(export_project_path, 'w', encoding='utf-8') as fh:
+                json.dump(project.to_dict(), fh, ensure_ascii=False, indent=2)
+        if broadcast_args is not None:
+            return render_with_broadcast_args(
+                project, assets, output_path, broadcast_args,
+                accent_color=str(ad.get('accent') or '#F4C430'),
+            )
+        return TimelineRenderer().render(project, assets, output_path)
 
 
 def main():
@@ -800,23 +857,35 @@ def main():
     ap.add_argument('--layout', choices=['luxury_dark', 'hero_product', 'flash_sale', 'split_promo', 'service_card', 'medical_clean', 'split_scene'])
     ap.add_argument('--brand')
     ap.add_argument('--video', action='store_true', help='export a motion-poster MP4 through allskill_core')
+    ap.add_argument('--commercial', action='store_true', help='export a 7-scene editable commercial MP4 through allskill_core')
+    ap.add_argument('--scene-duration', type=float, default=2.4, help='default duration per commercial scene in seconds')
+    ap.add_argument('--export-project', help='write editable schema-v1 project JSON alongside --commercial')
     ap.add_argument('--duration', type=float, default=8.0, help='motion-poster duration in seconds')
-    ap.add_argument('--motion', choices=[
-        CameraMove.STATIC.value, CameraMove.PUSH_IN.value, CameraMove.PULL_OUT.value,
-        CameraMove.PAN_LEFT.value, CameraMove.PAN_RIGHT.value,
-        CameraMove.TILT_UP.value, CameraMove.TILT_DOWN.value,
-    ],
-                    default=CameraMove.PUSH_IN.value)
+    ap.add_argument('--motion', choices=[move.value for move in CameraMove], default=CameraMove.PUSH_IN.value)
     ap.add_argument('--music', help='optional local music or ambience file')
     ap.add_argument('--voice', help='optional local narration file')
+    add_broadcast_args(ap)
     a = ap.parse_args()
 
     ad = load_spec(a.spec, a.brand, a.theme, a.layout)
     name = os.path.splitext(os.path.basename(a.spec))[0]
     targets = list(SIZES) if a.all_sizes else [a.size]
-    if a.video and a.out and a.all_sizes:
-        ap.error('--out can be used with --video only when exporting one size')
+    if (a.video or a.commercial) and a.out and a.all_sizes:
+        ap.error('--out can be used with --video/--commercial only when exporting one size')
     for sz in targets:
+        if a.commercial:
+            if a.out:
+                out_p = a.out
+            elif a.pack:
+                out_p = os.path.join('out', name, '%s-commercial.mp4' % sz)
+            else:
+                out_p = os.path.join(ad['_dir'], '%s-%s-commercial.mp4' % (name, sz))
+            result = render_commercial_ad(
+                ad, sz, a.scene_duration, out_p, a.music, a.voice, a.export_project, broadcast_args=a
+            )
+            print('commercial ad (%s %sx%s) -> %s [%s]' %
+                  (sz, SIZES[sz][0], SIZES[sz][1], result.path, result.quality.status))
+            continue
         if a.video:
             if a.out:
                 out_p = a.out
@@ -824,7 +893,7 @@ def main():
                 out_p = os.path.join('out', name, '%s-video.mp4' % sz)
             else:
                 out_p = os.path.join(ad['_dir'], '%s-%s-video.mp4' % (name, sz))
-            result = render_video_ad(ad, sz, a.duration, out_p, a.motion, a.music, a.voice)
+            result = render_video_ad(ad, sz, a.duration, out_p, a.motion, a.music, a.voice, broadcast_args=a)
             print('motion ad (%s %sx%s, %ss, %s) -> %s [%s]' %
                   (sz, SIZES[sz][0], SIZES[sz][1], a.duration, a.motion, result.path, result.quality.status))
             continue

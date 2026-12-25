@@ -123,7 +123,11 @@ class Clip:
                     previous = frame.at
                 if isinstance(frame.value, (int, float)) and not math.isfinite(frame.value):
                     errors.append("keyframe %s value must be finite" % prop)
-                if frame.interpolation not in ("linear", "hold", "ease_in_out"):
+                if frame.interpolation not in (
+                    "linear", "hold", "ease_in_out",
+                    "ease_in_cubic", "ease_out_cubic", "ease_out_expo",
+                    "ease_out_back", "spring",
+                ):
                     errors.append("unsupported keyframe interpolation: %s" % frame.interpolation)
         return errors
 

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://allskill.local/schemas/parking-lesson.schema.json",
+  "title": "Parking Tutorial Lesson input",
+  "type": "object",
+  "required": ["method"],
+  "properties": {
+    "title": { "type": "string" },
+    "lang": { "enum": ["ar", "en"] },
+    "font": { "type": "string" },
+    "method": { "enum": ["reverse_bay", "forward_bay", "parallel"] },
+    "slot": { "type": "integer", "minimum": 0, "maximum": 6 },
+    "target_x": { "type": "number", "minimum": 250, "maximum": 820 },
+    "car": { "type": "string" },
+    "parked": { "type": "array", "items": { "type": "string" } },
+    "seed": { "type": "integer" },
+    "speed": { "type": "number", "exclusiveMinimum": 0 },
+    "wrong": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "mistake": { "enum": ["early", "late"] },
+            "error": { "type": "number" },
+            "say": { "type": "string" }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "tips": { "type": "object", "additionalProperties": { "type": "string" } },
+    "voice": { "enum": ["free", "elevenlabs", "openrouter", "files", "none"] },
+    "music": { "type": "string" },
+    "narrator": { "type": "object", "additionalProperties": true },
+    "handle": { "type": "string" },
+    "caption_box": { "type": "boolean" },
+    "endcard": { "type": "boolean" },
+    "end_tag": { "type": "string" },
+    "end_text": { "type": "string" },
+    "end_accent": { "type": "string" },
+    "use_brand": { "type": "boolean" }
+  },
+  "additionalProperties": true
+}

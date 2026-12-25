@@ -64,6 +64,7 @@ _FC = {}
 def font(name, size, arabic=False, family=None):
     key = (name, size, bool(arabic), family)
     if key not in _FC:
+        layout_engine = ImageFont.Layout.BASIC if hasattr(ImageFont, 'Layout') else None
         if arabic or family:
             cands = []
             if family:
@@ -73,13 +74,20 @@ def font(name, size, arabic=False, family=None):
             for p in cands:
                 if p and os.path.exists(p):
                     try:
-                        _FC[key] = ImageFont.truetype(p, size)
+                        if layout_engine is not None:
+                            _FC[key] = ImageFont.truetype(p, size, layout_engine=layout_engine)
+                        else:
+                            _FC[key] = ImageFont.truetype(p, size)
                         return _FC[key]
                     except OSError:
                         continue
         files = {'black': 'Inter-Black.otf', 'bold': 'Inter-Bold.otf',
                  'italic': 'Inter-ExtraBoldItalic.otf', 'mono': 'DejaVuSansMono-Bold.ttf'}
-        _FC[key] = ImageFont.truetype(os.path.join(FONTS, files.get(name, 'Inter-Bold.otf')), size)
+        fpath = os.path.join(FONTS, files.get(name, 'Inter-Bold.otf'))
+        if layout_engine is not None:
+            _FC[key] = ImageFont.truetype(fpath, size, layout_engine=layout_engine)
+        else:
+            _FC[key] = ImageFont.truetype(fpath, size)
     return _FC[key]
 
 

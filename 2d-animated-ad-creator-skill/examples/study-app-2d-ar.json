@@ -1,0 +1,33 @@
+{
+  "name": "study-app-2d-ar",
+  "title": "نظّم مذاكرتك بهدوء",
+  "lang": "ar",
+  "brand_name": "مسار",
+  "product": {
+    "name": "تطبيق مسار",
+    "description": "تطبيق عربي لتقسيم المهام الدراسية والتنبيه الذكي",
+    "mechanism": "يحوّل قائمة المذاكرة المزدحمة إلى خطة يومية من 3 خطوات",
+    "visual_description": "clean rounded smartphone frame displaying a minimalist 3-block checklist card in warm amber and green",
+    "label_text": "مسار"
+  },
+  "character": {
+    "name": "ليلى",
+    "gender": "female",
+    "identity": "20-year-old Arab university student, warm expressive eyes, neat dark hijab in dusty teal, wearing a cozy cream sweater",
+    "struggle": "feeling overwhelmed at a desk covered with scattered notebooks before exams",
+    "voice_profile": "ar_ae_fatima"
+  },
+  "audience": "طلاب الجامعات والثانوية",
+  "awareness_stage": "problem-aware",
+  "pain_points": [
+    "تراكم الدروس وتشتت التركيز قبل الامتحان"
+  ],
+  "desired_outcome": "خطة هادئة واضحة تنجزها بدون ضغط",
+  "cta": "جرّب التطبيق مجاناً",
+  "duration": 15,
+  "aspect": "9:16",
+  "style": "painted_storybook",
+  "framework": "visible_problem",
+  "music": "calm",
+  "voice": "none"
+}

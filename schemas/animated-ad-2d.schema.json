@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://allskill.local/schemas/animated-ad-2d.schema.json",
+  "title": "2D Animated Ad Creator brief input",
+  "type": "object",
+  "required": ["product", "character"],
+  "properties": {
+    "name": { "type": "string" },
+    "title": { "type": "string" },
+    "lang": { "enum": ["ar", "en"] },
+    "font": { "type": "string" },
+    "brand_name": { "type": "string" },
+    "product": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "mechanism": { "type": "string" },
+        "visual_description": { "type": "string" },
+        "label_text": { "type": "string" },
+        "price": { "type": "string" },
+        "old_price": { "type": "string" },
+        "offer": { "type": "string" },
+        "proof": { "type": "string" },
+        "image": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "character": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "gender": { "enum": ["male", "female"] },
+        "identity": { "type": "string" },
+        "struggle": { "type": "string" },
+        "voice_profile": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "audience": { "type": "string" },
+    "awareness_stage": { "enum": ["unaware", "problem-aware", "solution-aware", "product-aware", "most-aware"] },
+    "pain_points": { "type": "array", "items": { "type": "string" } },
+    "desired_outcome": { "type": "string" },
+    "cta": { "type": "string" },
+    "contact": { "type": "string" },
+    "logo": { "type": "string" },
+    "duration": { "enum": [15, 30, 45, 60] },
+    "aspect": { "enum": ["9:16", "16:9", "1:1", "4:5"] },
+    "style": { "enum": ["flat_vector", "painted_storybook"] },
+    "framework": {
+      "enum": [
+        "bad_day_good_day",
+        "visible_problem",
+        "fourth_wall",
+        "two_worlds",
+        "little_helper",
+        "countdown_day",
+        "tiny_story",
+        "how_it_works"
+      ]
+    },
+    "tone": { "type": "string" },
+    "music": { "type": "string" },
+    "restrictions": { "type": "array", "items": { "type": "string" } },
+    "voice": { "enum": ["none", "free", "elevenlabs", "openrouter", "files"] },
+    "narrator": { "type": "object", "additionalProperties": true },
+    "palette": { "type": "object", "additionalProperties": { "type": "string" } },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": { "type": "string" },
+          "title": { "type": "string" },
+          "say": { "type": "string" },
+          "tts": { "type": "string" },
+          "on_screen": { "type": "string" },
+          "action": { "type": "string" },
+          "setting": { "type": "string" },
+          "camera": { "type": "string" },
+          "image": { "type": "string" },
+          "duration": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "additionalProperties": true
+      }
+    },
+    "handle": { "type": "string" },
+    "endcard": { "type": "boolean" },
+    "end_tag": { "type": "string" },
+    "end_text": { "type": "string" },
+    "use_brand": { "type": "boolean" }
+  },
+  "additionalProperties": true
+}

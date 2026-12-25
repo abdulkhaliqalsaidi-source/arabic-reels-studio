@@ -1,0 +1,10 @@
+{
+  "title": "الركن الموازي في 3 حركات",
+  "lang": "ar",
+  "method": "parallel",
+  "car": "#2f7de1",
+  "wrong": { "mistake": "early" },
+  "voice": "free",
+  "narrator": { "free": "auto", "rate": "+4%", "elevenlabs": "auto" },
+  "music": "calm"
+}

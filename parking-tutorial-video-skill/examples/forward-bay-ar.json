@@ -1,0 +1,11 @@
+{
+  "title": "الركن للأمام في الموقف",
+  "lang": "ar",
+  "method": "forward_bay",
+  "slot": 4,
+  "car": "#e8413c",
+  "wrong": { "mistake": "early" },
+  "voice": "free",
+  "narrator": { "free": "auto", "rate": "+4%", "elevenlabs": "auto" },
+  "music": "calm"
+}

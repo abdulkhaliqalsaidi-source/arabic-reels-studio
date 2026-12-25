@@ -66,16 +66,45 @@ class GoogleVeoProvider(VideoProvider):
         except (AttributeError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ProviderError("Google Veo returned invalid JSON") from exc
 
+    @staticmethod
+    def _image_object(uri: str) -> dict:
+        if uri.startswith("data:image/"):
+            header, _, encoded = uri.partition(",")
+            mime_type = header.split(";", 1)[0].split(":", 1)[1] or "image/png"
+            return {"bytesBase64Encoded": encoded, "mimeType": mime_type}
+        if uri.startswith("gs://"):
+            lower = uri.lower()
+            mime_type = "image/jpeg" if lower.endswith((".jpg", ".jpeg")) else "image/png"
+            return {"gcsUri": uri, "mimeType": mime_type}
+        raise ValidationError("Veo image conditioning requires a data:image/* or gs:// URI")
+
     def generate(self, request: VideoRequest) -> ProviderTask:
         request.validate()
         if request.model != self.model:
             raise ValidationError("Request model must match the configured Veo model %r" % self.model)
-        if request.image_uri:
-            raise ProviderNotSupportedError("Use Runway image-to-video for reference-frame input in this adapter")
+        if request.reference_images and request.last_frame_uri:
+            raise ValidationError("Veo 3.1 does not combine referenceImages with lastFrame in one request")
+        if len(request.reference_images) > 3:
+            raise ValidationError("Veo 3.1 supports at most 3 referenceImages per request")
+        if request.reference_images and request.duration_seconds != 8:
+            raise ValidationError("Veo 3.1 reference-to-video requires duration_seconds=8")
         if request.duration_seconds not in (4, 6, 8):
             raise ValidationError("Veo 3.1 accepts 4, 6, or 8 second clips")
         if request.aspect_ratio not in ("16:9", "9:16"):
             raise ValidationError("Veo 3.1 supports 16:9 and 9:16 output")
+        instance = {"prompt": request.prompt}
+        if request.image_uri:
+            instance["image"] = self._image_object(request.image_uri)
+        if request.last_frame_uri:
+            instance["lastFrame"] = self._image_object(request.last_frame_uri)
+        if request.reference_images:
+            instance["referenceImages"] = [
+                {
+                    "image": self._image_object(item["uri"]),
+                    "referenceType": item.get("reference_type", "asset"),
+                }
+                for item in request.reference_images
+            ]
         parameters = {
             "durationSeconds": request.duration_seconds,
             "aspectRatio": request.aspect_ratio,
@@ -86,7 +115,7 @@ class GoogleVeoProvider(VideoProvider):
         if request.seed is not None:
             parameters["seed"] = request.seed
         response = self._request(self._endpoint("predictLongRunning"), {
-            "instances": [{"prompt": request.prompt}],
+            "instances": [instance],
             "parameters": parameters,
         })
         operation_name = response.get("name")

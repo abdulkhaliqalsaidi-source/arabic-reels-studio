@@ -17,6 +17,10 @@ _SCHEMAS = {
     "mapdocs": _REPOSITORY_ROOT / "schemas" / "mapdocs-story.schema.json",
     "ad-studio": _REPOSITORY_ROOT / "schemas" / "ad-studio-spec.schema.json",
     "kids-stories": _REPOSITORY_ROOT / "kids-stories" / "schemas" / "story.schema.json",
+    "parking-tutorial": _REPOSITORY_ROOT / "schemas" / "parking-lesson.schema.json",
+    "parking-tutorial-video-skill": _REPOSITORY_ROOT / "schemas" / "parking-lesson.schema.json",
+    "animated-ad-2d": _REPOSITORY_ROOT / "schemas" / "animated-ad-2d.schema.json",
+    "2d-animated-ad-creator-skill": _REPOSITORY_ROOT / "schemas" / "animated-ad-2d.schema.json",
 }
 
 
@@ -54,16 +58,25 @@ def _preflight_errors(skill: str, document: Any, document_path: Optional[str]) -
                 if isinstance(line, dict) and line.get("who") not in cast:
                     errors.append("lines.%d.who references a speaker missing from cast" % index)
 
-    if skill == "ad-studio":
+    if skill in ("ad-studio", "animated-ad-2d", "2d-animated-ad-creator-skill"):
+        skill_root = _REPOSITORY_ROOT / ("2d-animated-ad-creator-skill" if skill != "ad-studio" else "ad-studio")
         for field in ("image", "logo"):
             value = document.get(field)
             if isinstance(value, str) and value and not _local_path_exists(value, base_dir, skill_root):
                 errors.append("%s references a missing local asset: %s" % (field, value))
+        prod = document.get("product")
+        if isinstance(prod, dict) and isinstance(prod.get("image"), str) and prod["image"]:
+            if not _local_path_exists(prod["image"], base_dir, skill_root):
+                errors.append("product.image references a missing local asset: %s" % prod["image"])
 
     builtin_music = {
         "stickman": {"comedy", "none"},
         "mony": {"calm", "hopeful", "tense", "none"},
         "mapdocs": {"documentary", "tension", "epic", "none"},
+        "parking-tutorial": {"calm", "upbeat", "none"},
+        "parking-tutorial-video-skill": {"calm", "upbeat", "none"},
+        "animated-ad-2d": {"calm", "upbeat", "documentary", "tense", "none"},
+        "2d-animated-ad-creator-skill": {"calm", "upbeat", "documentary", "tense", "none"},
     }
     music = document.get("music")
     if skill in builtin_music and isinstance(music, str) and music and \

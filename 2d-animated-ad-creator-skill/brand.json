@@ -1,0 +1,16 @@
+{
+  "lang": "ar",
+  "font": "cairo",
+  "handle": "Abdulkhaliq Ali Al-Saidi",
+  "accent": "gold",
+  "style": "flat_vector",
+  "narrator": {
+    "free": "auto",
+    "elevenlabs": "auto",
+    "speed": 1.0
+  },
+  "endcard": true,
+  "end_tag": "إعلان كرتوني ثنائي الأبعاد",
+  "end_text": "اطلب الآن",
+  "contact": "771523243"
+}

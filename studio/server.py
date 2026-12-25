@@ -31,14 +31,22 @@ def _save_posts(posts: dict[str, str]) -> None:
     POSTS_FILE.write_text(json.dumps(posts, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _skill_out_dirs(skill: dict[str, Any]) -> list[Path]:
+    dirs = skill.get("out_dirs")
+    if dirs:
+        return list(dirs)
+    return [skill["out_dir"]]
+
+
 def _resolve_facebook_post(skill: dict[str, Any], slug: str, title: str, posts_map: dict[str, str]) -> str:
     key = f"{skill['id']}/{slug}"
     if key in posts_map and posts_map[key].strip():
         return posts_map[key].strip()
     # Check optional post.txt inside the project output folder
-    post_txt = skill["out_dir"] / slug / "post.txt"
-    if post_txt.exists():
-        return post_txt.read_text(encoding="utf-8", errors="ignore").strip()
+    for out_dir in _skill_out_dirs(skill):
+        post_txt = out_dir / slug / "post.txt"
+        if post_txt.exists():
+            return post_txt.read_text(encoding="utf-8", errors="ignore").strip()
     return f"{title}\n\nشاهد العمل كاملاً وشاركنا رأيك في التعليقات!"
 
 SKILLS: list[dict[str, Any]] = [
@@ -87,6 +95,28 @@ SKILLS: list[dict[str, Any]] = [
         "spec_dirs": [ROOT_DIR / "kids-stories" / "examples"],
         "kind": "video",
     },
+    {
+        "id": "parking-tutorial",
+        "name": "دروس ركن السيارة",
+        "short": "تعليم الركن",
+        "subtitle": "فيديوهات تعليمية عربية بمنظور علوي للخطأ الشائع والطريقة الصحيحة",
+        "out_dir": ROOT_DIR / "out",
+        "out_dirs": [ROOT_DIR / "parking-tutorial-video-skill" / "out", ROOT_DIR / "out"],
+        "shared_out": True,
+        "spec_dirs": [ROOT_DIR / "parking-tutorial-video-skill" / "examples"],
+        "kind": "video",
+    },
+    {
+        "id": "animated-ad-2d",
+        "name": "الإعلانات الكرتونية ثنائية الأبعاد",
+        "short": "إعلانات 2D",
+        "subtitle": "حزم إنتاج إعلانات 2D عربية وأفلام Storyboard/Animatic متسقة",
+        "out_dir": ROOT_DIR / "out",
+        "out_dirs": [ROOT_DIR / "2d-animated-ad-creator-skill" / "out", ROOT_DIR / "out"],
+        "shared_out": True,
+        "spec_dirs": [ROOT_DIR / "2d-animated-ad-creator-skill" / "examples"],
+        "kind": "video",
+    },
 ]
 
 SKILL_MAP = {s["id"]: s for s in SKILLS}
@@ -126,6 +156,11 @@ FALLBACK_TITLES = {
     "arnoub-learns-sharing": "الأرنب الذي تعلّم المشاركة",
     "arnoub-learns-sharing-shorts": "الأرنب الذي تعلّم المشاركة (شورتس)",
     "mishmish-beach-treasure": "مشمش وكنز الشاطئ",
+    "reverse-bay-ar": "الركن للخلف في الموقف",
+    "forward-bay-ar": "الركن للأمام في الموقف",
+    "parallel-park-ar": "الركن الموازي بين سيارتين",
+    "yemeni-coffee-2d-ar": "صباحك مع البن اليمني (إعلان 2D)",
+    "study-app-2d-ar": "نظّم مذاكرتك بهدوء — تطبيق مسار (إعلان 2D)",
 }
 
 
@@ -214,112 +249,145 @@ def _format_size(num_bytes: int) -> str:
     return f"{max(1, round(num_bytes / 1024))} KB"
 
 
+def _belongs_to_skill_shared_out(skill: dict[str, Any], folder: Path) -> bool:
+    if not skill.get("shared_out"):
+        return True
+    slug = folder.stem if folder.is_file() else folder.name
+    if folder.is_dir():
+        pack_file = folder / "production-pack.json"
+        if pack_file.is_file():
+            try:
+                meta = json.loads(pack_file.read_text(encoding="utf-8"))
+                if meta.get("skill") == skill["id"]:
+                    return True
+                if meta.get("skill"):
+                    return False
+            except Exception:
+                pass
+    for sdir in skill["spec_dirs"]:
+        if (sdir / f"{slug}.json").is_file():
+            return True
+    return False
+
+
 def _scan_skill_projects(skill: dict[str, Any], posts_map: dict[str, str]) -> list[dict[str, Any]]:
-    out_dir: Path = skill["out_dir"]
-    if not out_dir.exists():
-        return []
-
     projects: list[dict[str, Any]] = []
+    seen_slugs: set[str] = set()
 
-    # 1) Subfolder projects (standard --pack / folder output)
-    for child in sorted(out_dir.iterdir()):
-        if child.is_dir():
-            if child.name in SKIP_DIRS or child.name.startswith("."):
-                continue
-            videos: list[dict[str, Any]] = []
-            images: list[dict[str, Any]] = []
-            audios: list[dict[str, Any]] = []
-            latest_mtime = 0.0
+    for out_dir in _skill_out_dirs(skill):
+        if not out_dir.exists():
+            continue
+        is_shared_root = bool(skill.get("shared_out")) and out_dir == ROOT_DIR / "out"
 
-            for f in sorted(child.iterdir()):
-                if not f.is_file():
+        # 1) Subfolder projects (standard --pack / folder output)
+        for child in sorted(out_dir.iterdir()):
+            if child.is_dir():
+                if child.name in SKIP_DIRS or child.name.startswith("."):
                     continue
-                ext = f.suffix.lower()
-                if ext not in VIDEO_EXTS | IMAGE_EXTS | AUDIO_EXTS:
+                if is_shared_root and not _belongs_to_skill_shared_out(skill, child):
                     continue
-                # Skip temporary debug stills if a final video exists
-                if f.name.startswith("check") and ext in IMAGE_EXTS:
+                if child.name in seen_slugs:
                     continue
-                stat = f.stat()
-                latest_mtime = max(latest_mtime, stat.st_mtime)
-                rel = f.relative_to(out_dir).as_posix()
-                item = {
-                    "name": f.name,
-                    "label": _arabic_asset_label(f.name, ext),
+                videos: list[dict[str, Any]] = []
+                images: list[dict[str, Any]] = []
+                audios: list[dict[str, Any]] = []
+                latest_mtime = 0.0
+
+                for f in sorted(child.iterdir()):
+                    if not f.is_file():
+                        continue
+                    ext = f.suffix.lower()
+                    if ext not in VIDEO_EXTS | IMAGE_EXTS | AUDIO_EXTS:
+                        continue
+                    # Skip temporary debug stills if a final video exists
+                    if f.name.startswith("check") and ext in IMAGE_EXTS:
+                        continue
+                    stat = f.stat()
+                    latest_mtime = max(latest_mtime, stat.st_mtime)
+                    rel = f.relative_to(out_dir).as_posix()
+                    item = {
+                        "name": f.name,
+                        "label": _arabic_asset_label(f.name, ext),
+                        "url": _media_url(skill["id"], rel),
+                        "size": _format_size(stat.st_size),
+                        "bytes": stat.st_size,
+                    }
+                    if ext in VIDEO_EXTS:
+                        videos.append(item)
+                    elif ext in IMAGE_EXTS:
+                        images.append(item)
+                    elif ext in AUDIO_EXTS:
+                        audios.append(item)
+
+                if not (videos or images):
+                    continue
+
+                seen_slugs.add(child.name)
+                # Pick best primary asset & thumbnail
+                primary_type = "video" if videos else "image"
+                # For ad-studio, prefer square -> portrait -> first image
+                images.sort(key=lambda x: {"square": 0, "portrait": 1, "story": 2, "banner": 3}.get(Path(x["name"]).stem.lower(), 9))
+                thumb_url = ""
+                for img in images:
+                    if "thumbnail" in img["name"].lower() or Path(img["name"]).stem.lower() == "sheet":
+                        thumb_url = img["url"]
+                        break
+                if not thumb_url and images:
+                    thumb_url = images[0]["url"]
+
+                title = _resolve_title(skill, child.name)
+                projects.append(
+                    {
+                        "id": f"{skill['id']}/{child.name}",
+                        "slug": child.name,
+                        "skill_id": skill["id"],
+                        "title": title,
+                        "facebook_post": _resolve_facebook_post(skill, child.name, title, posts_map),
+                        "type": primary_type,
+                        "thumbnail": thumb_url,
+                        "primary_url": videos[0]["url"] if videos else images[0]["url"],
+                        "videos": videos,
+                        "images": images,
+                        "audios": audios,
+                        "updated_at": datetime.fromtimestamp(latest_mtime).strftime("%Y-%m-%d"),
+                        "mtime": latest_mtime,
+                    }
+                )
+
+            # 2) Loose finished MP4 files directly inside out/ (e.g. stickman/out/cafe-wifi-ar.mp4)
+            elif child.is_file() and child.suffix.lower() in VIDEO_EXTS:
+                if is_shared_root and not _belongs_to_skill_shared_out(skill, child):
+                    continue
+                if child.stem in seen_slugs:
+                    continue
+                seen_slugs.add(child.stem)
+                stat = child.stat()
+                rel = child.relative_to(out_dir).as_posix()
+                vid = {
+                    "name": child.name,
+                    "label": "الفيديو النهائي",
                     "url": _media_url(skill["id"], rel),
                     "size": _format_size(stat.st_size),
                     "bytes": stat.st_size,
                 }
-                if ext in VIDEO_EXTS:
-                    videos.append(item)
-                elif ext in IMAGE_EXTS:
-                    images.append(item)
-                elif ext in AUDIO_EXTS:
-                    audios.append(item)
-
-            if not (videos or images):
-                continue
-
-            # Pick best primary asset & thumbnail
-            primary_type = "video" if videos else "image"
-            # For ad-studio, prefer square -> portrait -> first image
-            images.sort(key=lambda x: {"square": 0, "portrait": 1, "story": 2, "banner": 3}.get(Path(x["name"]).stem.lower(), 9))
-            thumb_url = ""
-            for img in images:
-                if "thumbnail" in img["name"].lower():
-                    thumb_url = img["url"]
-                    break
-            if not thumb_url and images:
-                thumb_url = images[0]["url"]
-
-            title = _resolve_title(skill, child.name)
-            projects.append(
-                {
-                    "id": f"{skill['id']}/{child.name}",
-                    "slug": child.name,
-                    "skill_id": skill["id"],
-                    "title": title,
-                    "facebook_post": _resolve_facebook_post(skill, child.name, title, posts_map),
-                    "type": primary_type,
-                    "thumbnail": thumb_url,
-                    "primary_url": videos[0]["url"] if videos else images[0]["url"],
-                    "videos": videos,
-                    "images": images,
-                    "audios": audios,
-                    "updated_at": datetime.fromtimestamp(latest_mtime).strftime("%Y-%m-%d"),
-                    "mtime": latest_mtime,
-                }
-            )
-
-        # 2) Loose finished MP4 files directly inside out/ (e.g. stickman/out/cafe-wifi-ar.mp4)
-        elif child.is_file() and child.suffix.lower() in VIDEO_EXTS:
-            stat = child.stat()
-            rel = child.relative_to(out_dir).as_posix()
-            vid = {
-                "name": child.name,
-                "label": "الفيديو النهائي",
-                "url": _media_url(skill["id"], rel),
-                "size": _format_size(stat.st_size),
-                "bytes": stat.st_size,
-            }
-            title = _resolve_title(skill, child.stem)
-            projects.append(
-                {
-                    "id": f"{skill['id']}/{child.stem}",
-                    "slug": child.stem,
-                    "skill_id": skill["id"],
-                    "title": title,
-                    "facebook_post": _resolve_facebook_post(skill, child.stem, title, posts_map),
-                    "type": "video",
-                    "thumbnail": "",
-                    "primary_url": vid["url"],
-                    "videos": [vid],
-                    "images": [],
-                    "audios": [],
-                    "updated_at": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d"),
-                    "mtime": stat.st_mtime,
-                }
-            )
+                title = _resolve_title(skill, child.stem)
+                projects.append(
+                    {
+                        "id": f"{skill['id']}/{child.stem}",
+                        "slug": child.stem,
+                        "skill_id": skill["id"],
+                        "title": title,
+                        "facebook_post": _resolve_facebook_post(skill, child.stem, title, posts_map),
+                        "type": "video",
+                        "thumbnail": "",
+                        "primary_url": vid["url"],
+                        "videos": [vid],
+                        "images": [],
+                        "audios": [],
+                        "updated_at": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d"),
+                        "mtime": stat.st_mtime,
+                    }
+                )
 
     projects.sort(key=lambda p: p["mtime"], reverse=True)
     return projects
@@ -369,11 +437,16 @@ def serve_media(skill_id: str, file_path: str) -> FileResponse:
     skill = SKILL_MAP.get(skill_id)
     if not skill:
         raise HTTPException(status_code=404, detail="Skill not found")
-    base = skill["out_dir"].resolve()
-    target = (base / file_path).resolve()
-    if not str(target).startswith(str(base)) or not target.is_file():
-        raise HTTPException(status_code=404, detail="File not found")
-    return FileResponse(str(target))
+    for out_dir in _skill_out_dirs(skill):
+        base = out_dir.resolve()
+        target = (base / file_path).resolve()
+        if str(target).startswith(str(base)) and target.is_file():
+            if skill.get("shared_out") and out_dir == ROOT_DIR / "out":
+                top = Path(file_path).parts[0] if Path(file_path).parts else ""
+                if not top or not _belongs_to_skill_shared_out(skill, base / top):
+                    continue
+            return FileResponse(str(target))
+    raise HTTPException(status_code=404, detail="File not found")
 
 
 @app.get("/", response_class=HTMLResponse)

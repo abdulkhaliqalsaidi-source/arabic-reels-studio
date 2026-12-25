@@ -1,0 +1,15 @@
+{
+  "lang": "ar",
+  "font": "cairo",
+  "handle": "Abdulkhaliq Ali Al-Saidi",
+  "caption_box": true,
+  "narrator": {
+    "free": "auto",
+    "elevenlabs": "auto",
+    "speed": 1.0
+  },
+  "endcard": true,
+  "end_tag": "تعليم القيادة",
+  "end_text": "تابع للمزيد من دروس الركن",
+  "end_accent": "#f4c430"
+}
