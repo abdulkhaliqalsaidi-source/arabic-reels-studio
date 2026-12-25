@@ -17,7 +17,7 @@ Files in this skill:
 - `engine/draw.py`, `engine/voice.py`, `engine/sfx.py`: drawing, voice and sound code.
 - `reference/script-formula.md`: how to write a 10-15 s skit that lands. **Read it before writing a script.**
 - `reference/skit-format.md`: every JSON field (faces, poses, shots, marks, sfx, voices).
-- `examples/*.json`: three working skits (jail, office, park).
+- `examples/*.json`: reusable working skit examples. `skits/*.json` contains additional user-ready stories and cached voice previews.
 - `fonts/Inter-Black.otf`: the caption font for Latin text (SIL Open Font License, see `fonts/OFL.txt`).
 - `fonts/Cairo-Black.ttf` & `fonts/Tajawal-Black.ttf`: Arabic RTL caption fonts (SIL Open Font License).
 
