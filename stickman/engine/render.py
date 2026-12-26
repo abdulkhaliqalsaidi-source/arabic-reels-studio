@@ -16,9 +16,17 @@ import random
 import re
 import subprocess
 import sys
+import tempfile
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+from allskill_core.arabic import has_arabic, shape_text  # noqa: E402
+from allskill_core.io import load_json  # noqa: E402
+from allskill_core.skill_adapter import export_rendered_skill  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import draw  # noqa: E402
@@ -43,34 +51,6 @@ AR_FALLBACKS = [
     '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
 ]
 HILITE = ['#ff3b6b', '#27e0c4', '#ffd43b']
-ARABIC_RE = re.compile(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]')
-
-
-def has_arabic(text):
-    return bool(ARABIC_RE.search(text or ''))
-
-
-_AR_RESHAPER = None
-
-
-def shape_text(text, rtl=None):
-    global _AR_RESHAPER
-    if not text:
-        return text
-    is_ar = has_arabic(text)
-    if not is_ar and not rtl:
-        return text
-    try:
-        import arabic_reshaper
-        from bidi.algorithm import get_display
-    except ImportError:
-        raise SystemExit('Arabic text needs: pip install arabic-reshaper python-bidi')
-    if _AR_RESHAPER is None:
-        _AR_RESHAPER = arabic_reshaper.ArabicReshaper({'use_unshaped_instead_of_isolated': True})
-    reshaped = _AR_RESHAPER.reshape(text) if is_ar else text
-    return get_display(reshaped, base_dir='R' if (rtl or is_ar) else None)
-
-
 import functools
 
 
@@ -100,14 +80,12 @@ def load_brand(skit_dir, brand_path=None):
     ]
     for p in candidates:
         if p and os.path.exists(p):
-            with open(p, encoding='utf8') as fh:
-                return json.load(fh)
+            return load_json(p)
     return {}
 
 
 def load(path, voice_override=None, brand_path=None):
-    with open(path, encoding='utf8') as fh:
-        sk = json.load(fh)
+    sk = load_json(path)
     sk['_path'] = os.path.abspath(path)
     sk['_dir'] = os.path.dirname(sk['_path'])
     if sk.get('use_brand', True) and brand_path != 'none':
@@ -121,6 +99,10 @@ def load(path, voice_override=None, brand_path=None):
     xs = {1: [540], 2: [300, 780], 3: [210, 540, 870]}.get(len(names), [200 + i * 680 / max(1, len(names) - 1) for i in range(len(names))])
     for i, n in enumerate(names):
         c = cast[n]
+        # Older examples used `color` to mean the character's shirt color.
+        # Keep that spelling readable while the documented fields stay explicit.
+        if c.get('color') and not c.get('shirt'):
+            c['shirt'] = c['color']
         c.setdefault('x', xs[i])
         c.setdefault('scale', 1.3)
         c.setdefault('facing', 1 if c['x'] < 540 else -1)
@@ -644,7 +626,11 @@ def main():
     ap.add_argument('--still', type=float, help='save one PNG frame at this second')
     ap.add_argument('--music', help='optional royalty-free music file, or "comedy" for built-in comedy loop')
     ap.add_argument('--workers', type=int, default=0, help='parallel render workers (0 = auto, 1 = single process)')
+    ap.add_argument('--shared-timeline', action='store_true',
+                    help='finalize the skit through the shared allskill_core timeline')
     a = ap.parse_args()
+    if a.shared_timeline and (a.audio_only or a.still is not None):
+        ap.error('--shared-timeline requires a full video render')
     sk = load(a.skit, a.voice, a.brand)
     fps = 15 if a.fast else 30
     base = os.path.splitext(os.path.basename(a.skit))[0]
@@ -687,10 +673,15 @@ def main():
     n = int(sk['_total'] * fps)
     workers = a.workers if a.workers > 0 else min(os.cpu_count() or 2, 6)
     print(f'Rendering {n} frames ({sk["_total"]:.1f}s at {fps} fps, {workers} workers)...')
+    render_out = out
+    temporary_dir = None
+    if a.shared_timeline:
+        temporary_dir = tempfile.TemporaryDirectory(prefix='allskill-stickman-source-')
+        render_out = os.path.join(temporary_dir.name, 'stickman-render.mp4')
     ff = subprocess.Popen([voice.ffmpeg_bin(), '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
                            '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-i', wav, '-c:v', 'libx264',
                            '-preset', 'veryfast' if a.fast else 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
-                           '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out],
+                           '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', render_out],
                           stdin=subprocess.PIPE)
     if workers > 1 and n >= 30:
         from concurrent.futures import ProcessPoolExecutor
@@ -710,9 +701,20 @@ def main():
     ff.wait()
     os.remove(wav)
     if ff.returncode:
+        if temporary_dir:
+            temporary_dir.cleanup()
         raise SystemExit('ffmpeg failed')
-    print(f'\nDone: {out}')
-    verify_video(out)
+    print(f'\nDone: {render_out}')
+    verify_video(render_out)
+    if a.shared_timeline:
+        try:
+            export_rendered_skill(
+                'stickman', str(sk.get('title', base)), render_out, out,
+                n / fps, W, H, fps,
+            )
+            print(f'shared timeline -> {out}')
+        finally:
+            temporary_dir.cleanup()
 
 
 if __name__ == '__main__':

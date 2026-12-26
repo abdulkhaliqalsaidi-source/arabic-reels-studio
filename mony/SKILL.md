@@ -60,6 +60,7 @@ python3 engine/render.py my-story.json --pack          # outputs to out/<name>/v
 python3 engine/render.py my-story.json --fast          # 540x960 quick preview
 python3 engine/render.py my-story.json --voice free    # add the free voice to the "say"/"tts" lines
 python3 engine/render.py my-story.json --workers 4     # override parallel worker count (1 = single process)
+python3 engine/render.py my-story.json --shared-timeline # optional shared timeline finalization
 ```
 A 20 s video takes about 1-2 minutes on a normal laptop.
 

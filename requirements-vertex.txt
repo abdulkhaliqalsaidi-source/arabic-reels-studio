@@ -1,0 +1,2 @@
+# Optional provider dependency. Authenticate using Google Cloud Application Default Credentials.
+google-auth>=2.29

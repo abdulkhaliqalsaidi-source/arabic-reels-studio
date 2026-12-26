@@ -4,6 +4,11 @@ import json
 import os
 import sys
 
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
+if hasattr(sys.stderr, 'reconfigure'):
+    sys.stderr.reconfigure(encoding='utf-8')
+
 SKILL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SKILL_ROOT)
 sys.path.insert(0, os.path.join(SKILL_ROOT, 'characters', 'character-bible'))
@@ -35,9 +40,15 @@ from series_manager import load_series_db, validate_series_db, get_continuity_co
 from edu_generator import build_educational_story  # noqa: E402
 
 REPORT_SCHEMA = os.path.join(SKILL_ROOT, 'schemas', 'stage-report.schema.json')
-REPORTS_DIR = os.path.join(SKILL_ROOT, 'output', 'reports')
-STAGE_EXAMPLES_DIR = os.path.join(SKILL_ROOT, 'examples', 'stages')
-STAGE_OUT_DIR = os.path.join(SKILL_ROOT, 'output', 'stages')
+TEST_ROOT = os.environ.get('KIDS_STORIES_TEST_ROOT')
+if TEST_ROOT:
+    REPORTS_DIR = os.path.join(TEST_ROOT, 'reports')
+    STAGE_EXAMPLES_DIR = os.path.join(TEST_ROOT, 'examples', 'stages')
+    STAGE_OUT_DIR = os.path.join(TEST_ROOT, 'output', 'stages')
+else:
+    REPORTS_DIR = os.path.join(SKILL_ROOT, 'output', 'reports')
+    STAGE_EXAMPLES_DIR = os.path.join(SKILL_ROOT, 'examples', 'stages')
+    STAGE_OUT_DIR = os.path.join(SKILL_ROOT, 'output', 'stages')
 
 
 def _write_stage_story(filename, obj):
@@ -254,7 +265,8 @@ def run_stage_5():
 def run_stage_6():
     """Stage 6: Flagship Story ('الأرنب الذي تعلّم المشاركة') + Adaptive Dual-Format + Thumbnail + YouTube & License Delivery."""
     checks = []
-    out_flagship = os.path.join(SKILL_ROOT, 'examples', 'arnoub-learns-sharing')
+    flagship_root = TEST_ROOT if TEST_ROOT else SKILL_ROOT
+    out_flagship = os.path.join(flagship_root, 'examples', 'arnoub-learns-sharing')
     os.makedirs(out_flagship, exist_ok=True)
     full_story = build_arnoub_sharing_full_story(age_group='3-6')
     shorts_story = make_shorts_cut(full_story)
@@ -270,7 +282,7 @@ def run_stage_6():
     # Use ElevenLabs automatically if ELEVENLABS_API_KEY exists in env, else generate timing-calibrated preview!
     el_key_present = bool(os.environ.get('ELEVENLABS_API_KEY'))
     v_prov = 'elevenlabs' if el_key_present else 'none'
-    flagship_out = os.path.join(SKILL_ROOT, 'output', 'arnoub-learns-sharing')
+    flagship_out = os.path.join(flagship_root, 'output', 'arnoub-learns-sharing')
     aud_full = render_story(full_path, fmt='horizontal', voice_provider=v_prov, audio_only=True, out_dir=flagship_out)
     aud_short = render_story(shorts_path, fmt='vertical', voice_provider=v_prov, audio_only=True, out_dir=flagship_out)
     checks.append({
@@ -340,24 +352,53 @@ def run_stage_6():
     )
 
 
+def _restore_bytes(path, original):
+    if original is None:
+        if os.path.exists(path):
+            os.remove(path)
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temp_path = path + '.restore-tmp'
+    with open(temp_path, 'wb') as fh:
+        fh.write(original)
+    os.replace(temp_path, path)
+
+
+def _read_bytes(path):
+    with open(path, 'rb') as fh:
+        return fh.read()
+
+
 def main():
-    reports = [
-        run_stage_1(),
-        run_stage_2(),
-        run_stage_3(),
-        run_stage_4(),
-        run_stage_5(),
-        run_stage_6(),
+    remotion_root = os.path.join(SKILL_ROOT, 'engine', 'remotion')
+    mutable_paths = [
+        os.path.join(remotion_root, 'src', 'active-story.json'),
+        os.path.join(remotion_root, 'public', 'audio', 'active-mix.wav'),
     ]
-    summary = {
-        'total_stages': len(reports),
-        'all_passed': all(r['status'] == 'PASS' for r in reports),
-        'stages': [{'stage': r['stage'], 'name': r['name'], 'status': r['status'], 'checks': len(r['checks'])} for r in reports],
-    }
-    os.makedirs(REPORTS_DIR, exist_ok=True)
-    with open(os.path.join(REPORTS_DIR, 'all-stages-summary.json'), 'w', encoding='utf8') as fh:
-        json.dump(summary, fh, ensure_ascii=False, indent=2)
-    print('\nALL 6 STAGES SUMMARY:', json.dumps(summary, ensure_ascii=False, indent=2))
+    snapshots = {}
+    for path in mutable_paths:
+        snapshots[path] = _read_bytes(path) if os.path.isfile(path) else None
+    try:
+        reports = [
+            run_stage_1(),
+            run_stage_2(),
+            run_stage_3(),
+            run_stage_4(),
+            run_stage_5(),
+            run_stage_6(),
+        ]
+        summary = {
+            'total_stages': len(reports),
+            'all_passed': all(r['status'] == 'PASS' for r in reports),
+            'stages': [{'stage': r['stage'], 'name': r['name'], 'status': r['status'], 'checks': len(r['checks'])} for r in reports],
+        }
+        os.makedirs(REPORTS_DIR, exist_ok=True)
+        with open(os.path.join(REPORTS_DIR, 'all-stages-summary.json'), 'w', encoding='utf8') as fh:
+            json.dump(summary, fh, ensure_ascii=False, indent=2)
+        print('\nALL 6 STAGES SUMMARY:', json.dumps(summary, ensure_ascii=False, indent=2))
+    finally:
+        for path, original in snapshots.items():
+            _restore_bytes(path, original)
 
 
 if __name__ == '__main__':

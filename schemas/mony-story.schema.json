@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://allskill.local/schemas/mony-story.schema.json",
+  "title": "Mony story input",
+  "type": "object",
+  "required": ["beats"],
+  "properties": {
+    "lang": { "enum": ["ar", "en"] },
+    "font": { "type": "string" },
+    "stage": { "enum": ["street", "houses", "plain", "office", "bank", "split"] },
+    "theme": { "enum": ["dark", "paper", "blueprint", "emerald"] },
+    "music": { "type": "string" },
+    "voice": { "enum": ["none", "free", "elevenlabs", "openrouter", "files"] },
+    "captions": { "type": "boolean" },
+    "karaoke": { "type": "boolean" },
+    "handle": { "type": "string" },
+    "endcard": { "type": "boolean" },
+    "narrator": { "type": "object", "additionalProperties": true },
+    "cast": {
+      "type": "object",
+      "properties": { "left": { "$ref": "#/$defs/side" }, "right": { "$ref": "#/$defs/side" } },
+      "additionalProperties": { "$ref": "#/$defs/side" }
+    },
+    "beats": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["dur"],
+        "properties": {
+          "dur": { "type": "number", "exclusiveMinimum": 0 },
+          "label": { "type": "string" }, "tag": { "type": "string" },
+          "title": { "type": ["string", "array"] }, "quote": { "type": "string" },
+          "say": { "type": "string" }, "tts": { "type": "string" },
+          "quote_y": { "type": "number" }, "say_y": { "type": "number" },
+          "badge": { "type": ["string", "number"] }, "badge_col": { "type": "string" },
+          "lights": { "type": "object", "additionalProperties": { "type": "number" } },
+          "cam": { "type": "object", "additionalProperties": true },
+          "left": { "$ref": "#/$defs/side" }, "right": { "$ref": "#/$defs/side" },
+          "sfx": { "type": ["string", "array"], "items": { "type": "string" } },
+          "crowd": { "type": "integer", "minimum": 0 },
+          "storm": { "type": "number", "minimum": 0, "maximum": 1 },
+          "lightning": { "type": "boolean" }, "shake": { "type": ["boolean", "number"] },
+          "ease": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "$defs": {
+    "side": {
+      "type": "object",
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1080 },
+        "face": { "enum": [-1, 1] }, "pose": { "type": "string" }, "expr": { "type": "string" },
+        "tone": { "type": "string" }, "show": { "type": "boolean" }, "flow": { "type": "string" },
+        "rate": { "type": "number", "exclusiveMinimum": 0 }, "sign": { "type": "string" },
+        "signc": { "type": "string" }, "props": { "type": "object", "additionalProperties": { "type": ["number", "string", "boolean"] } },
+        "at": { "type": "object", "additionalProperties": { "type": "number" } }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

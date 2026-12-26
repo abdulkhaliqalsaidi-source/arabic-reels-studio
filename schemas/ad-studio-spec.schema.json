@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://allskill.local/schemas/ad-studio-spec.schema.json",
+  "title": "Ad Studio poster input",
+  "type": "object",
+  "anyOf": [
+    { "required": ["headline"] },
+    { "required": ["title"] },
+    { "required": ["name"] }
+  ],
+  "properties": {
+    "name": { "type": "string" }, "lang": { "enum": ["ar", "en"] },
+    "font": { "type": "string" }, "layout": { "type": "string" }, "theme": { "type": "string" },
+    "image": { "type": "string" }, "logo": { "type": "string" },
+    "brand_name": { "type": "string" }, "brand_en": { "type": "string" }, "designer": { "type": "string" },
+    "eyebrow": { "type": "string" }, "headline": { "type": ["string", "array"] },
+    "subheadline": { "type": "string" }, "badge": { "type": "string" }, "price": { "type": "string" },
+    "old_price": { "type": "string" }, "features": { "type": "array", "items": { "type": "string" } },
+    "cta": { "type": "string" }, "contact": { "type": "string" }, "slogan": { "type": "string" },
+    "phone": { "type": "string" }, "website": { "type": "string" }, "location": { "type": "string" },
+    "use_brand": { "type": "boolean" }
+  },
+  "additionalProperties": true
+}

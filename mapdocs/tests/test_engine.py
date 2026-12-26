@@ -36,6 +36,17 @@ class TestMapDocsEngine(unittest.TestCase):
             self.assertEqual(r.frame(st['_end_beats'] + 0.6).size, (D.W, D.H))
             self.assertGreater(len(r.audio()), 0)
 
+    def test_every_example_loads_and_renders_a_frame(self):
+        examples = os.path.join(ROOT, 'examples')
+        for filename in sorted(os.listdir(examples)):
+            if not filename.endswith('.json'):
+                continue
+            with self.subTest(example=filename):
+                st = R.load(os.path.join(examples, filename), voice_override='none')
+                R.timeline(st)
+                renderer = R.Renderer(st)
+                self.assertEqual(renderer.frame(0.7).size, (D.W, D.H))
+
 
 if __name__ == '__main__':
     unittest.main()

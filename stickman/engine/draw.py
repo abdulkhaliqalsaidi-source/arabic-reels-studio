@@ -310,6 +310,8 @@ POSES = {
     'facepalm': (((70, 10), (-5, -150)), ((-22, 95), (-30, 185))),
     'think': (((75, 60), (-18, -42)), ((-22, 95), (-30, 185))),
     'wave': (((70, -40), (120, -160)), ((-22, 95), (-30, 185))),
+    # Backwards-compatible name used by older skit JSON files.
+    'hands_up': (((70, -60), (95, -175)), ((-70, -60), (-95, -175))),
 }
 
 FACES = ('normal', 'happy', 'angry', 'shock', 'smug', 'sad', 'scared', 'think')

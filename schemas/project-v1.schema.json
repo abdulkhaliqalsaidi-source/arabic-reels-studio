@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://allskill.local/schemas/project-v1.schema.json",
+  "title": "allSkill Project",
+  "type": "object",
+  "required": ["schema_version", "id", "name", "width", "height", "fps", "tracks"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "id": {"type": "string", "minLength": 1},
+    "name": {"type": "string", "minLength": 1},
+    "width": {"type": "integer", "minimum": 1},
+    "height": {"type": "integer", "minimum": 1},
+    "fps": {"type": "number", "exclusiveMinimum": 0},
+    "metadata": {"type": "object"},
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "name", "clips"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["video", "background", "character", "image", "text", "logo", "motion_graphics", "effects", "voice", "music", "sound_effects"]},
+          "name": {"type": "string", "minLength": 1},
+          "enabled": {"type": "boolean"},
+          "gain_db": {"type": "number"},
+          "metadata": {"type": "object"},
+          "clips": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "asset_id", "start", "duration"],
+              "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "asset_id": {"type": "string"},
+                "start": {"type": "number", "minimum": 0},
+                "duration": {"type": "number", "exclusiveMinimum": 0},
+                "source_in": {"type": "number", "minimum": 0},
+                "x": {"type": "number"},
+                "y": {"type": "number"},
+                "width": {"type": ["number", "null"], "exclusiveMinimum": 0},
+                "height": {"type": ["number", "null"], "exclusiveMinimum": 0},
+                "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+                "z_index": {"type": "integer"},
+                "transition_in": {"enum": ["none", "fade", "cross_dissolve", "match_cut", "whip_transition", "light_sweep", "mask_reveal", "parallax_transition", "motion_blur", "focus_transition", "seamless_zoom"]},
+                "transition_out": {"enum": ["none", "fade", "cross_dissolve", "match_cut", "whip_transition", "light_sweep", "mask_reveal", "parallax_transition", "motion_blur", "focus_transition", "seamless_zoom"]},
+                "camera_move": {"enum": ["static", "slow_push_in", "pull_out", "pan_left", "pan_right", "tilt_up", "tilt_down", "orbit", "parallax", "whip_pan", "rack_focus", "tracking_shot", "dolly_zoom"]},
+                "gain_db": {"type": "number"},
+                "keyframes": {"type": "object"},
+                "metadata": {"type": "object"}
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "required": ["metadata"],
+                    "properties": {
+                      "metadata": {
+                        "type": "object",
+                        "required": ["text"],
+                        "properties": {"text": {"type": "string", "minLength": 1}}
+                      }
+                    }
+                  },
+                  "then": {},
+                  "else": {"properties": {"asset_id": {"minLength": 1}}}
+                }
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

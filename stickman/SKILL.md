@@ -82,6 +82,7 @@ Notes:
 - `--fast` makes a 15 fps draft.
 - `--music comedy` adds the built-in royalty-free comedy music loop with automatic speech ducking (or `--music song.mp3` for your own royalty-free track).
 - `--workers N` controls parallel frame rendering (default auto multi-core).
+- `--shared-timeline` optionally passes the rendered MP4 and its mixed audio through the shared allskill_core exporter for final output.
 - Voices are cached in `skits/.voice-cache/`, so re-renders cost nothing.
 
 ## Step 6: Verify before you say "done"

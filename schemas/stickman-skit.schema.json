@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://allskill.local/schemas/stickman-skit.schema.json",
+  "title": "Stickman skit input",
+  "type": "object",
+  "required": ["cast", "lines"],
+  "properties": {
+    "title": { "type": "string" },
+    "scene": { "enum": ["jail", "office", "home", "park", "cafe", "school", "clinic", "restaurant", "plain"] },
+    "props": { "type": "array", "items": { "type": "string" } },
+    "sign": { "type": "string" },
+    "voice": { "enum": ["free", "elevenlabs", "openrouter", "files", "none"] },
+    "music": { "type": "string" },
+    "handle": { "type": "string" },
+    "endcard": { "type": "boolean" },
+    "end_text": { "type": "string" },
+    "lang": { "enum": ["ar", "en"] },
+    "end_shot": { "enum": ["wide", "medium", "close"] },
+    "lead": { "type": "number", "minimum": 0 },
+    "tail": { "type": "number", "minimum": 0 },
+    "caption_y": { "type": "number", "minimum": 0, "maximum": 1 },
+    "caption_box": { "type": "boolean" },
+    "karaoke": { "type": "boolean" },
+    "font": { "type": "string" },
+    "cast": {
+      "type": "object", "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/character" }
+    },
+    "lines": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["who", "say"],
+        "properties": {
+          "who": { "type": "string", "minLength": 1 },
+          "say": { "type": "string", "minLength": 1 },
+          "tts": { "type": "string" },
+          "face": { "enum": ["normal", "happy", "angry", "shock", "smug", "sad", "scared", "think"] },
+          "pose": { "enum": ["idle", "point", "shrug", "up", "hands_up", "hips", "facepalm", "think", "wave"] },
+          "prop": { "type": ["string", "null"] },
+          "shot": { "enum": ["wide", "medium", "close"] },
+          "focus": { "type": "string" },
+          "mark": { "enum": ["?", "؟", "!", "sweat", "anger", "sparkle"] },
+          "react": {},
+          "sfx": { "type": ["string", "array"], "items": { "type": "string" } },
+          "after_sfx": { "type": ["string", "array"], "items": { "type": "string" } },
+          "shake": { "type": "boolean" },
+          "flash": { "type": "boolean" },
+          "pause": { "type": "number", "minimum": 0 },
+          "rate": { "type": "string" },
+          "pitch": { "type": "string" },
+          "speed": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "$defs": {
+    "character": {
+      "type": "object",
+      "properties": {
+        "outfit": { "type": "string" },
+        "shirt": { "type": "string" },
+        "pants": { "type": "string" },
+        "color": { "type": "string" },
+        "head": { "type": "string" },
+        "x": { "type": "number", "minimum": 0, "maximum": 1080 },
+        "facing": { "enum": [-1, 1] },
+        "scale": { "type": "number", "exclusiveMinimum": 0 },
+        "face": { "type": "string" },
+        "pose": { "type": "string" },
+        "prop": { "type": ["string", "null"] },
+        "voice": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

@@ -19,18 +19,29 @@ class TestStickmanComedyEngine(unittest.TestCase):
         self.assertTrue(v_ar['id'].startswith('ar-'))
 
     def test_all_examples_and_pro_endcard(self):
-        ex_dir = os.path.join(ROOT, 'examples')
-        for fn in os.listdir(ex_dir):
-            if not fn.endswith('.json'):
-                continue
-            sk = R.load(os.path.join(ex_dir, fn), voice_override='none')
-            R.build_audio(sk)
-            r = R.Renderer(sk, 15)
-            im = r.frame(1.0)
-            self.assertEqual(im.size, (D.W, D.H))
-            if sk.get('_card', 0) > 0:
-                ec = r.frame(sk['_end_lines'] + 0.6)
-                self.assertEqual(ec.size, (D.W, D.H))
+        for folder in ('examples', 'skits'):
+            ex_dir = os.path.join(ROOT, folder)
+            for fn in os.listdir(ex_dir):
+                if not fn.endswith('.json'):
+                    continue
+                with self.subTest(folder=folder, filename=fn):
+                    sk = R.load(os.path.join(ex_dir, fn), voice_override='none')
+                    R.build_audio(sk)
+                    r = R.Renderer(sk, 15)
+                    im = r.frame(1.0)
+                    self.assertEqual(im.size, (D.W, D.H))
+                    if sk.get('_card', 0) > 0:
+                        ec = r.frame(sk['_end_lines'] + 0.6)
+                        self.assertEqual(ec.size, (D.W, D.H))
+                    for character in sk['cast'].values():
+                        if character.get('color'):
+                            self.assertEqual(character.get('shirt'), character['color'])
+                    for line in sk['lines']:
+                        if line.get('pose'):
+                            self.assertIn(line['pose'], D.POSES)
+                        for reaction in line.get('react', {}).values() if isinstance(line.get('react'), dict) else []:
+                            if isinstance(reaction, dict) and reaction.get('pose'):
+                                self.assertIn(reaction['pose'], D.POSES)
 
 
 if __name__ == '__main__':

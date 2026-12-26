@@ -13,6 +13,7 @@ Creates vertical `1080x1920` map documentary Reels & Shorts 100% with code — z
 - **Interactive Map Overlays:** Country highlights with glow, animated trade/shipping routes with moving beacon arrowheads, pulsing radar pins with Arabic/English labels, distance measurement brackets, and animated count-up stat cards.
 - **Audio & Voice:** Procedural documentary soundtracks (`documentary`, `tension`, `epic`) with smooth auto-ducking, documentary SFX (`whoosh`, `radar`, `boom`, `typewriter`, `tick`, `sparkle`), Arabic TTS cleaner (`clean_arabic_tts`), ElevenLabs `george`/`charlie` presets, and fast `--audio-only` preview.
 - **Brand & Delivery:** `brand.json` defaults, pro documentary End Card, multi-core `--workers`, `--pack`, and post-render `verify_video`.
+- **Shared Timeline:** optional `--shared-timeline` finalization imports the map documentary's rendered frames and original mixed audio into allskill_core for standardized MP4 export and QC.
 
 ## Workflow
 1. Pick a documentary topic + visual theme (`dark_geo`, `vox`, or `vintage`) and confirm beat plan (5–6 beats, 25–45 s).
@@ -25,4 +26,6 @@ Creates vertical `1080x1920` map documentary Reels & Shorts 100% with code — z
 4. Render full video:
    ```bash
    python engine/render.py examples/my-doc.json --pack --voice elevenlabs
+   # Optional shared-timeline finalization (keeps the MapDocs renderer and its mixed audio):
+   python engine/render.py examples/my-doc.json --pack --voice none --shared-timeline
    ```

@@ -7,7 +7,10 @@ SKILL_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__f
 sys.path.insert(0, SKILL_ROOT)
 from schemas.validator import validate_file  # noqa: E402
 
-SERIES_DB_PATH = os.path.join(SKILL_ROOT, 'storytelling', 'series-manager', 'series_db.json')
+SERIES_DB_PATH = os.environ.get(
+    'KIDS_STORIES_SERIES_DB_PATH',
+    os.path.join(SKILL_ROOT, 'storytelling', 'series-manager', 'series_db.json'),
+)
 SERIES_SCHEMA = os.path.join(SKILL_ROOT, 'schemas', 'series-db.schema.json')
 
 DEFAULT_SERIES_DB = {

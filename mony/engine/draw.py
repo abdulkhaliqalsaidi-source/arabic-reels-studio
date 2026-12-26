@@ -8,6 +8,7 @@ import math
 import os
 import random
 import re
+import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
 
 W, H = 1080, 1920
@@ -15,6 +16,10 @@ GROUND = 1240
 K = 2  # supersampling for the moving layer
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(HERE, '..', 'fonts')
+REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+from allskill_core.arabic import has_arabic, shape_text  # noqa: E402
 
 COL = {
     'bg': (10, 10, 12), 'floor': (20, 20, 23), 'line': (58, 58, 64),
@@ -51,7 +56,6 @@ THEMES = {
 }
 TOK = {'*': 'red', '^': 'gold', '_': 'green', '~': 'blue'}
 
-ARABIC_RE = re.compile(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]')
 AR_FONT_MAP = {
     'cairo': os.path.join(FONTS, 'Cairo-Black.ttf'),
     'tajawal': os.path.join(FONTS, 'Tajawal-Black.ttf'),
@@ -63,31 +67,6 @@ AR_FALLBACKS = [
     r'C:\Windows\Fonts\tahomabd.ttf',
     '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
 ]
-_AR_RESHAPER = None
-
-
-def has_arabic(text):
-    return bool(ARABIC_RE.search(text or ''))
-
-
-def shape_text(text, rtl=None):
-    global _AR_RESHAPER
-    if not text:
-        return text
-    is_ar = has_arabic(text)
-    if not is_ar and not rtl:
-        return text
-    try:
-        import arabic_reshaper
-        from bidi.algorithm import get_display
-    except ImportError:
-        raise SystemExit('Arabic text needs: pip install arabic-reshaper python-bidi')
-    if _AR_RESHAPER is None:
-        _AR_RESHAPER = arabic_reshaper.ArabicReshaper({'use_unshaped_instead_of_isolated': True})
-    reshaped = _AR_RESHAPER.reshape(text) if is_ar else text
-    return get_display(reshaped, base_dir='R' if (rtl or is_ar) else None)
-
-
 _fc = {}
 
 

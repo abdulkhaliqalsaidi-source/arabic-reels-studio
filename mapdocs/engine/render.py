@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import wave
 
 import numpy as np
@@ -23,6 +24,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import map_draw as D  # noqa: E402
 import sfx  # noqa: E402
 import voice  # noqa: E402
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+from allskill_core.io import deep_merge, load_json  # noqa: E402
+from allskill_core.skill_adapter import export_rendered_skill  # noqa: E402
 
 W, H = D.W, D.H
 RATE = sfx.RATE
@@ -34,13 +40,7 @@ def ease(u):
 
 
 def merge(base, new):
-    out = copy.deepcopy(base)
-    for k, v in (new or {}).items():
-        if isinstance(v, dict) and isinstance(out.get(k), dict):
-            out[k] = merge(out[k], v)
-        else:
-            out[k] = v
-    return out
+    return deep_merge(base, new)
 
 
 # ------------------------------------------------------------------ load
@@ -52,14 +52,12 @@ def load_brand(story_dir, brand_path=None):
     ]
     for p in cands:
         if p and os.path.exists(p):
-            with open(p, encoding='utf8') as fh:
-                return json.load(fh)
+            return load_json(p)
     return {}
 
 
 def load(path, voice_override=None, music_override=None, brand_path=None, theme_override=None):
-    with open(path, encoding='utf8') as fh:
-        st = json.load(fh)
+    st = load_json(path)
     st['_path'] = os.path.abspath(path)
     st['_dir'] = os.path.dirname(st['_path'])
     if st.get('use_brand', True) and brand_path != 'none':
@@ -598,7 +596,11 @@ def main():
     ap.add_argument('--brand')
     ap.add_argument('--fps', type=int, default=30)
     ap.add_argument('--workers', type=int, default=0)
+    ap.add_argument('--shared-timeline', action='store_true',
+                    help='finalize the rendered documentary through the shared allskill_core timeline')
     a = ap.parse_args()
+    if a.shared_timeline and (a.audio_only or a.still is not None):
+        ap.error('--shared-timeline requires a full video render')
 
     st = load(a.story, a.voice, a.music, a.brand, a.theme)
     if a.still is None:
@@ -630,10 +632,15 @@ def main():
     total = int(st['_len'] * a.fps)
     workers = a.workers if a.workers > 0 else min(os.cpu_count() or 2, 6)
     print(f'rendering {total} frames ({st["_len"]:.1f}s at {a.fps} fps, {workers} workers)...')
+    render_out = out
+    temporary_dir = None
+    if a.shared_timeline:
+        temporary_dir = tempfile.TemporaryDirectory(prefix='allskill-mapdocs-source-')
+        render_out = os.path.join(temporary_dir.name, 'mapdocs-render.mp4')
     ff = subprocess.Popen([voice.ffmpeg_bin(), '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
                            '-s', f'{size[0]}x{size[1]}', '-r', str(a.fps), '-i', '-', '-i', wav, '-c:v', 'libx264',
                            '-preset', 'veryfast' if a.fast else 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
-                           '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out],
+                           '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', render_out],
                           stdin=subprocess.PIPE)
     if workers > 1 and total >= 30:
         from concurrent.futures import ProcessPoolExecutor
@@ -656,9 +663,22 @@ def main():
     ff.wait()
     os.remove(wav)
     if ff.returncode:
+        if temporary_dir:
+            temporary_dir.cleanup()
         raise SystemExit('ffmpeg failed')
-    print(f'\nvideo -> {out} ({st["_len"]:.1f}s)')
-    verify_video(out)
+    print(f'\nvideo -> {render_out} ({st["_len"]:.1f}s)')
+    verify_video(render_out)
+    if a.shared_timeline:
+        try:
+            width, height = size
+            frame_count = int(st['_len'] * a.fps)
+            export_rendered_skill(
+                'mapdocs', name,
+                render_out, out, frame_count / a.fps, width, height, a.fps,
+            )
+            print(f'shared timeline -> {out}')
+        finally:
+            temporary_dir.cleanup()
 
 
 if __name__ == '__main__':

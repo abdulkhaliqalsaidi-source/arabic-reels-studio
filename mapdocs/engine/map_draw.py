@@ -3,6 +3,7 @@ import json
 import math
 import os
 import re
+import sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1080, 1920
@@ -10,6 +11,10 @@ K = 2  # supersampling for crisp overlays, routes, pins, and text
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(HERE, '..', 'fonts')
 DATA = os.path.join(HERE, '..', 'data', 'world.geojson')
+REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+from allskill_core.arabic import has_arabic, shape_text  # noqa: E402
 
 COL = {
     'white': (242, 244, 248), 'ink': (24, 26, 34), 'gray': (130, 140, 156),
@@ -43,7 +48,6 @@ THEMES = {
     },
 }
 
-ARABIC_RE = re.compile(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]')
 AR_FONT_MAP = {
     'cairo': os.path.join(FONTS, 'Cairo-Black.ttf'),
     'tajawal': os.path.join(FONTS, 'Tajawal-Black.ttf'),
@@ -54,30 +58,7 @@ AR_FALLBACKS = [
     r'C:\Windows\Fonts\arialbd.ttf',
     r'C:\Windows\Fonts\tahomabd.ttf',
 ]
-_AR_RESHAPER = None
 _FC = {}
-
-
-def has_arabic(text):
-    return bool(ARABIC_RE.search(text or ''))
-
-
-def shape_text(text, rtl=None):
-    global _AR_RESHAPER
-    if not text:
-        return text
-    is_ar = has_arabic(text)
-    if not is_ar and not rtl:
-        return text
-    try:
-        import arabic_reshaper
-        from bidi.algorithm import get_display
-    except ImportError:
-        raise SystemExit('Arabic text needs: pip install arabic-reshaper python-bidi')
-    if _AR_RESHAPER is None:
-        _AR_RESHAPER = arabic_reshaper.ArabicReshaper({'use_unshaped_instead_of_isolated': True})
-    reshaped = _AR_RESHAPER.reshape(text) if is_ar else text
-    return get_display(reshaped, base_dir='R' if (rtl or is_ar) else None)
 
 
 def font(name, size, arabic=False, family=None):

@@ -9,11 +9,21 @@ import json
 import math
 import os
 import re
+import sys
+import tempfile
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 K = 2  # 2x supersampling for crisp edges and typography
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL_ROOT = os.path.dirname(HERE)
+REPO_ROOT = os.path.dirname(SKILL_ROOT)
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+from allskill_core.arabic import has_arabic, shape_text  # noqa: E402
+from allskill_core.errors import ValidationError  # noqa: E402
+from allskill_core.io import load_json  # noqa: E402
+from allskill_core.rendering import TimelineRenderer  # noqa: E402
+from allskill_core.timeline import CameraMove, Clip, Project, Track, TrackKind  # noqa: E402
 FONTS = os.path.join(SKILL_ROOT, 'fonts')
 
 SIZES = {
@@ -73,36 +83,12 @@ THEMES = {
     },
 }
 
-ARABIC_RE = re.compile(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]')
 AR_FONT_MAP = {
     'cairo': os.path.join(FONTS, 'Cairo-Black.ttf'),
     'tajawal': os.path.join(FONTS, 'Tajawal-Black.ttf'),
 }
 AR_FALLBACKS = [AR_FONT_MAP['cairo'], AR_FONT_MAP['tajawal'], r'C:\Windows\Fonts\arialbd.ttf']
-_AR_RESHAPER = None
 _FC = {}
-
-
-def has_arabic(text):
-    return bool(ARABIC_RE.search(text or ''))
-
-
-def shape_text(text, rtl=None):
-    global _AR_RESHAPER
-    if not text:
-        return text
-    is_ar = has_arabic(text)
-    if not is_ar and not rtl:
-        return text
-    try:
-        import arabic_reshaper
-        from bidi.algorithm import get_display
-    except ImportError:
-        raise SystemExit('Arabic text needs: pip install arabic-reshaper python-bidi')
-    if _AR_RESHAPER is None:
-        _AR_RESHAPER = arabic_reshaper.ArabicReshaper({'use_unshaped_instead_of_isolated': True})
-    reshaped = _AR_RESHAPER.reshape(text) if is_ar else text
-    return get_display(reshaped, base_dir='R' if (rtl or is_ar) else None)
 
 
 def font(name, size, arabic=False, family=None):
@@ -252,14 +238,12 @@ def load_brand(spec_dir, brand_path=None):
     ]
     for p in cands:
         if p and os.path.exists(p):
-            with open(p, encoding='utf8') as fh:
-                return json.load(fh)
+            return load_json(p)
     return {}
 
 
 def load_spec(path, brand_path=None, theme_override=None, layout_override=None):
-    with open(path, encoding='utf8') as fh:
-        ad = json.load(fh)
+    ad = load_json(path)
     ad['_dir'] = os.path.dirname(os.path.abspath(path))
     if ad.get('use_brand', True) and brand_path != 'none':
         br = load_brand(ad['_dir'], None if brand_path in (None, 'auto') else brand_path)
@@ -759,6 +743,52 @@ def render_poster(ad, size_name='square'):
     return base
 
 
+def render_video_ad(ad, size_name='story', duration=8.0, output_path=None,
+                    motion=CameraMove.PUSH_IN, music_path=None, voice_path=None):
+    """Export the existing poster design as a locally rendered motion-ad MP4.
+
+    This preserves the poster's original art direction and uses the shared timeline
+    renderer for camera motion and optional local audio. It is not AI video generation.
+    """
+    if size_name not in SIZES:
+        raise ValidationError('Unknown ad video size: %s' % size_name)
+    if not isinstance(duration, (int, float)) or isinstance(duration, bool) or \
+            not math.isfinite(duration) or duration <= 0:
+        raise ValidationError('Ad video duration must be a finite number greater than zero')
+    try:
+        motion = motion if isinstance(motion, CameraMove) else CameraMove(motion)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError('Unsupported ad video motion: %s' % motion) from exc
+
+    width, height = SIZES[size_name]
+    name = ad.get('name', 'ad')
+    safe_name = re.sub(r'[^\w.-]+', '_', str(name)).strip('._') or 'ad'
+    if not output_path:
+        output_path = os.path.join(ad.get('_dir', os.getcwd()), '%s-%s-video.mp4' % (safe_name, size_name))
+
+    with tempfile.TemporaryDirectory(prefix='allskill-ad-video-') as temporary:
+        poster_path = os.path.join(temporary, 'poster.png')
+        render_poster(ad, size_name).save(poster_path)
+        tracks = [Track(TrackKind.IMAGE, 'Ad design', [Clip(
+            'ad-poster', 0, float(duration), camera_move=motion,
+        )], id='ad-design-track')]
+        asset_paths = {'ad-poster': poster_path}
+        for asset_id, track_kind, track_name, path in (
+            ('ad-voice', TrackKind.VOICE, 'Voice', voice_path),
+            ('ad-music', TrackKind.MUSIC, 'Music', music_path),
+        ):
+            if path:
+                absolute_path = os.path.abspath(os.fspath(path))
+                if not os.path.isfile(absolute_path):
+                    raise ValidationError('Ad video audio asset does not exist: %s' % absolute_path)
+                tracks.append(Track(track_kind, track_name, [Clip(asset_id, 0, float(duration))],
+                                    id='ad-%s-track' % asset_id))
+                asset_paths[asset_id] = absolute_path
+        project = Project('Ad video: %s' % name, width, height, 30, tracks,
+                          metadata={'skill': 'ad-studio', 'render_mode': 'motion-poster'})
+        return TimelineRenderer().render(project, asset_paths, output_path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('spec')
@@ -769,12 +799,35 @@ def main():
     ap.add_argument('--theme', choices=list(THEMES))
     ap.add_argument('--layout', choices=['luxury_dark', 'hero_product', 'flash_sale', 'split_promo', 'service_card', 'medical_clean', 'split_scene'])
     ap.add_argument('--brand')
+    ap.add_argument('--video', action='store_true', help='export a motion-poster MP4 through allskill_core')
+    ap.add_argument('--duration', type=float, default=8.0, help='motion-poster duration in seconds')
+    ap.add_argument('--motion', choices=[
+        CameraMove.STATIC.value, CameraMove.PUSH_IN.value, CameraMove.PULL_OUT.value,
+        CameraMove.PAN_LEFT.value, CameraMove.PAN_RIGHT.value,
+        CameraMove.TILT_UP.value, CameraMove.TILT_DOWN.value,
+    ],
+                    default=CameraMove.PUSH_IN.value)
+    ap.add_argument('--music', help='optional local music or ambience file')
+    ap.add_argument('--voice', help='optional local narration file')
     a = ap.parse_args()
 
     ad = load_spec(a.spec, a.brand, a.theme, a.layout)
     name = os.path.splitext(os.path.basename(a.spec))[0]
     targets = list(SIZES) if a.all_sizes else [a.size]
+    if a.video and a.out and a.all_sizes:
+        ap.error('--out can be used with --video only when exporting one size')
     for sz in targets:
+        if a.video:
+            if a.out:
+                out_p = a.out
+            elif a.pack:
+                out_p = os.path.join('out', name, '%s-video.mp4' % sz)
+            else:
+                out_p = os.path.join(ad['_dir'], '%s-%s-video.mp4' % (name, sz))
+            result = render_video_ad(ad, sz, a.duration, out_p, a.motion, a.music, a.voice)
+            print('motion ad (%s %sx%s, %ss, %s) -> %s [%s]' %
+                  (sz, SIZES[sz][0], SIZES[sz][1], a.duration, a.motion, result.path, result.quality.status))
+            continue
         img = render_poster(ad, sz)
         if a.out and not a.all_sizes:
             out_p = a.out
