@@ -53,15 +53,21 @@ export const PropsAndFxLayer: React.FC<{
           return (
             <g key={`pr_${idx}`} transform={`translate(${px}, ${py}) scale(${s * popIn})`}>
               <ellipse cx={0} cy={14} rx={110} ry={22} fill="#6D4C41" opacity={0.45} />
-              {Array.from({ length: count }).map((_, ci) => (
-                <CarrotSvg
-                  key={`cp_${ci}`}
-                  x={(ci - (count - 1) / 2) * 36}
-                  y={Math.sin(frame * 0.1 + ci) * 3}
-                  scale={0.82}
-                  rot={(ci % 2 === 0 ? -1 : 1) * 8}
-                />
-              ))}
+              {Array.from({ length: count }).map((_, ci) => {
+                const varyScale = 0.72 + ((ci * 37) % 5) * 0.065;
+                const varyRot = ((ci % 2 === 0 ? -1 : 1) * (5 + (ci * 13) % 10));
+                const varyY = Math.sin(frame * 0.1 + ci) * 3 + ((ci % 3) - 1) * 5;
+                const varyX = (ci - (count - 1) / 2) * 38 + ((ci % 2 === 0 ? -3 : 3));
+                return (
+                  <CarrotSvg
+                    key={`cp_${ci}`}
+                    x={varyX}
+                    y={varyY}
+                    scale={varyScale}
+                    rot={varyRot}
+                  />
+                );
+              })}
             </g>
           );
         }

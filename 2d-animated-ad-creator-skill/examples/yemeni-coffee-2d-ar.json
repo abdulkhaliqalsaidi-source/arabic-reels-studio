@@ -33,5 +33,51 @@
   "style": "flat_vector",
   "framework": "bad_day_good_day",
   "music": "calm",
-  "voice": "none"
+  "voice": "none",
+  "scenes": [
+    {
+      "role": "hook",
+      "title": "الهوك",
+      "say": "هذا سالم… كل صباح نفس القصة مع قهوة باهتة ما تصحّيك.",
+      "on_screen": "سالم… كل صباح نفس القصة!",
+      "action": "Salem sleepy at a minimalist morning kitchen counter rubbing his eyes beside a weak watery mug of instant coffee",
+      "setting": "cool early-morning blue-grey kitchen light with warm amber accents",
+      "camera": "medium shot, slow gentle push-in",
+      "image": "assets/yemeni-coffee-2d-ar/scene-00.jpg",
+      "duration": 6.0
+    },
+    {
+      "role": "problem",
+      "title": "المشكلة",
+      "say": "استعجال الصباح وضيق الوقت مع قهوة بدون نكهة حقيقية.",
+      "on_screen": "قهوة صباحية باهتة؟",
+      "action": "Salem checking his wristwatch in a rush looking disappointed at a blank instant coffee jar and pale cup",
+      "setting": "angled modern morning kitchen in cool muted blue-grey tones",
+      "camera": "angled medium shot, subtle drift",
+      "image": "assets/yemeni-coffee-2d-ar/scene-01.jpg",
+      "duration": 7.0
+    },
+    {
+      "role": "product",
+      "title": "المنتج والتحول",
+      "say": "الحل البسيط: البن اليمني المحمّص يومياً. تحضير سريع في دقيقتين برائحة غنية تعيد نشاط صباحك.",
+      "on_screen": "البن اليمني المحمّص يومياً",
+      "action": "Salem smiling warmly holding a steaming ceramic cup beside a blank gold-banded kraft coffee pouch and golden aroma ribbons",
+      "setting": "warm golden morning sunlight streaming through the kitchen window over a walnut counter",
+      "camera": "medium hero shot, warm push-in",
+      "image": "assets/yemeni-coffee-2d-ar/scene-02.jpg",
+      "duration": 9.0
+    },
+    {
+      "role": "cta",
+      "title": "الدعوة لاتخاذ إجراء",
+      "say": "خصم لفترة محدودة — 75 ريال بدلاً من 100 ريال. اطلب الآن من محامص صنعاء.",
+      "on_screen": "اطلب الآن — 75 ريال",
+      "action": "wide product hero showcase of the kraft coffee pouch and steaming espresso cup with clean space for price and CTA",
+      "setting": "warm sunlit walnut tabletop against deep espresso-navy backdrop",
+      "camera": "hero pullback shot",
+      "image": "assets/yemeni-coffee-2d-ar/scene-03.jpg",
+      "duration": 8.0
+    }
+  ]
 }

@@ -17,3 +17,9 @@
 .\studio\start.ps1
 ```
 ثم افتح المتصفح على: `http://127.0.0.1:8000`
+
+## التجهيز السريع والباقة التجارية
+- **[START_HERE_AR.md](START_HERE_AR.md)** — دليل التشغيل والتثبيت السريع للمشترين (`install.ps1` / `install.sh`).
+- **[setup_brand.py](setup_brand.py)** — تخصيص اسم العلامة التجارية وحساب السوشيال والخط في جميع المهارات بضغطة واحدة.
+- **[EULA_AR.md](EULA_AR.md)** و**[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)** — اتفاقية الاستخدام وإشعارات التراخيص.
+- **`scripts/build_release_bundle.py`** — بناء نسخة البيع النظيفة (`White-Label ZIP`) داخل `dist/` مع فحص عدم تسرّب أي بيانات شخصية أو شعارات عملاء.

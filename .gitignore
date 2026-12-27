@@ -23,6 +23,7 @@ kids-stories/output/stages/
 # Audio caches & temp files
 .voice-cache/
 *.tmp
+dist/
 
 # Environment & secrets
 .env

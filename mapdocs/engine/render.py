@@ -371,15 +371,35 @@ class Renderer:
                 p1 = to_scr(*meas['to'])
                 D.draw_measure(pen, p0, p1, meas.get('label', ''), meas.get('color', 'red'), th, fam, ma)
 
-        # Pulsing radar pins + labels
+        # Pulsing radar pins + labels with automatic vertical collision avoidance
+        placed_boxes = []
         for pin in cur.get('pins') or []:
             pa = int(255 * ease((lt - float(pin.get('delay', 0.1))) / 0.4))
             if pa <= 5:
                 continue
             sx, sy = to_scr(pin['lon'], pin['lat'])
-            off = tuple(pin.get('offset', (0, -56)))
-            D.draw_pin(pen, sx, sy, pin.get('label', ''), pin.get('color', 'gold'), t, th, fam,
-                       offset=off, pulse=bool(pin.get('pulse', True)), alpha=pa)
+            ox, oy = tuple(pin.get('offset', (0, -56)))
+            lbl = pin.get('label', '')
+            if lbl:
+                is_ar_l = D.has_arabic(lbl)
+                f_chk = D.font('bold', (26 if is_ar_l else 24) * D.K, arabic=is_ar_l, family=fam)
+                disp_l = D.shape_text(lbl, rtl=True) if is_ar_l else lbl
+                pw = f_chk.getlength(disp_l) / D.K + 36
+                lx = max(pw / 2 + 24, min(W - pw / 2 - 24, sx + ox))
+                for _attempt in range(6):
+                    ly = sy + oy
+                    bx = (lx - pw / 2 - 6, ly - 28, lx + pw / 2 + 6, ly + 28)
+                    clash = any(
+                        not (bx[2] < ob[0] or bx[0] > ob[2] or bx[3] < ob[1] or bx[1] > ob[3])
+                        for ob in placed_boxes
+                    )
+                    if not clash:
+                        placed_boxes.append(bx)
+                        break
+                    oy += -64 if oy <= 0 else 64
+                ox = lx - sx
+            D.draw_pin(pen, sx, sy, lbl, pin.get('color', 'gold'), t, th, fam,
+                       offset=(ox, oy), pulse=bool(pin.get('pulse', True)), alpha=pa)
 
         # Animated stat counter card
         if cur.get('stat'):

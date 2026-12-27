@@ -9,6 +9,7 @@ import os
 import random
 import re
 import sys
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
 
 W, H = 1080, 1920
@@ -159,7 +160,15 @@ def stage_base(kind, seed=1, theme='dark'):
         _stage_bank(d, th)
     elif kind == 'split':
         _stage_split(d, th)
-    return img
+    # Subtle atmospheric vignette & micro-grain so dark/editorial stages feel filmic, not flat
+    arr = np.asarray(img, dtype=np.float32)
+    yy = np.linspace(-1.0, 1.0, H)[:, None]
+    xx = np.linspace(-1.0, 1.0, W)[None, :]
+    vig_s = 0.16 if th['light'] else 0.34
+    vig = np.clip(1.0 - vig_s * np.maximum(0.0, (xx * xx * 0.9 + yy * yy * 0.65) - 0.30), 0.60, 1.0)[:, :, None]
+    rng = np.random.default_rng(100 + int(seed))
+    grain = rng.normal(0.0, 2.0 if th['light'] else 2.6, (H, W, 1)).astype(np.float32)
+    return Image.fromarray(np.clip(arr * vig + grain, 0, 255).astype(np.uint8), mode='RGB')
 
 
 def _stage_office(d, th):
@@ -467,12 +476,16 @@ def lying(pen, x, y, tone='white', face=1):
 def coin_icon(pen, x, y, r=13, alpha=255, spin=0.0):
     sx = max(0.18, abs(math.cos(spin)))
     pen.ellipse([x - r * sx, y - r, x + r * sx, y + r], fill='gold', outline='gold2', w=3, alpha=alpha)
-    if sx > 0.5:
-        pen.ellipse([x - r * sx * 0.45, y - r * 0.45, x + r * sx * 0.45, y + r * 0.45], outline='gold2', w=2, alpha=alpha)
+    if sx > 0.45:
+        pen.ellipse([x - r * sx * 0.56, y - r * 0.56, x + r * sx * 0.56, y + r * 0.56], outline=(255, 232, 132), w=2, alpha=int(alpha * 0.85))
+        pen.ellipse([x - r * sx * 0.36, y - r * 0.52, x - r * sx * 0.08, y - r * 0.24], fill=(255, 248, 200), alpha=int(alpha * 0.78))
 
 
 def pot(pen, x):
+    # Grounded contact shadow beneath pot
+    pen.ellipse([x - 52, GROUND - 7, x + 52, GROUND + 9], fill=(0, 0, 0), alpha=125)
     pen.poly([(x - 46, GROUND - 70), (x + 46, GROUND - 70), (x + 34, GROUND), (x - 34, GROUND)], fill='pot', outline=(110, 52, 32), w=3)
+    pen.poly([(x - 42, GROUND - 68), (x - 16, GROUND - 68), (x - 14, GROUND - 2), (x - 30, GROUND - 2)], fill=(208, 118, 82), alpha=110)
     pen.rect([x - 52, GROUND - 82, x + 52, GROUND - 66], fill=(186, 96, 60), r=4)
 
 
@@ -487,6 +500,7 @@ def tree(pen, x, s, fruit=0, t=0.0):
         return
     h = 90 + 400 * s
     pen.line([(x, top), (x, top - h)], (92, 62, 40), 10 + 8 * s)
+    pen.line([(x - 2, top), (x - 2, top - h)], (124, 88, 58), max(2, (3 + 2 * s)))
     R = 60 + 115 * s
     cy = top - h - R * 0.35
     sway = math.sin(t * 1.3) * 4
@@ -495,6 +509,9 @@ def tree(pen, x, s, fruit=0, t=0.0):
         pen.circle(x + bx * R + sway, cy + by * R, br * R + 5, fill='green2')
     for bx, by, br in blobs:
         pen.circle(x + bx * R + sway, cy + by * R, br * R, fill='green')
+    # Sunlit canopy rim clusters for 2D volume
+    for bx, by, br in ((-0.32, -0.32, 0.42), (0.14, -0.44, 0.38), (-0.52, -0.02, 0.30)):
+        pen.circle(x + bx * R + sway, cy + by * R, br * R, fill=(96, 184, 118), alpha=115)
     rnd = random.Random(42)
     for i in range(int(fruit)):
         a = rnd.uniform(0, 2 * math.pi)
@@ -569,12 +586,22 @@ def tv(pen, x, t=0.0):
 def car(pen, x, tone='gray'):
     c = rgb(tone)
     y = GROUND - 30
-    pen.poly([(x - 120, y), (x - 112, y - 48), (x - 60, y - 52), (x - 32, y - 92), (x + 50, y - 92), (x + 84, y - 52), (x + 124, y - 44), (x + 126, y)], fill=c)
-    pen.poly([(x - 22, y - 84), (x + 10, y - 84), (x + 10, y - 56), (x - 46, y - 56)], fill=(40, 46, 56))
-    pen.poly([(x + 18, y - 84), (x + 44, y - 84), (x + 70, y - 56), (x + 18, y - 56)], fill=(40, 46, 56))
+    # Grounded contact shadow + soft headlight cone
+    pen.ellipse([x - 134, GROUND - 8, x + 138, GROUND + 10], fill=(0, 0, 0), alpha=130)
+    pen.poly([(x + 124, y - 24), (x + 215, y - 54), (x + 215, y + 6), (x + 124, y - 10)], fill=(255, 240, 185), alpha=42)
+    pen.poly([(x - 120, y), (x - 112, y - 48), (x - 60, y - 52), (x - 32, y - 92), (x + 50, y - 92), (x + 84, y - 52), (x + 124, y - 44), (x + 126, y)], fill=c, outline=tuple(max(0, v - 36) for v in c), w=2)
+    # Metallic top highlight streak
+    pen.line([(x - 30, y - 87), (x + 48, y - 87)], tuple(min(255, v + 52) for v in c), 4, alpha=165)
+    pen.poly([(x - 22, y - 84), (x + 10, y - 84), (x + 10, y - 56), (x - 46, y - 56)], fill=(36, 48, 66))
+    pen.poly([(x + 18, y - 84), (x + 44, y - 84), (x + 70, y - 56), (x + 18, y - 56)], fill=(36, 48, 66))
+    pen.poly([(x + 22, y - 82), (x + 36, y - 82), (x + 44, y - 58), (x + 22, y - 58)], fill=(120, 152, 188), alpha=95)
+    # Headlight + taillight specks
+    pen.rect([x + 114, y - 34, x + 126, y - 20], fill=(255, 248, 200), r=3)
+    pen.rect([x - 122, y - 34, x - 112, y - 20], fill=(230, 56, 56), r=3)
     for wx in (x - 70, x + 74):
-        pen.circle(wx, y + 2, 26, fill=(30, 30, 34))
-        pen.circle(wx, y + 2, 11, fill=(120, 120, 128))
+        pen.circle(wx, y + 2, 26, fill=(26, 26, 30))
+        pen.circle(wx, y + 2, 13, fill=(138, 144, 156))
+        pen.circle(wx, y + 2, 5, fill=(48, 52, 60))
 
 
 def bills(pen, x, n, font_fn, arabic=False, family=None):

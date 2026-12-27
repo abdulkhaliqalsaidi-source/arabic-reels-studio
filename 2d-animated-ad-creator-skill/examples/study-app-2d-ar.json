@@ -29,5 +29,51 @@
   "style": "painted_storybook",
   "framework": "visible_problem",
   "music": "calm",
-  "voice": "none"
+  "voice": "none",
+  "scenes": [
+    {
+      "role": "hook",
+      "title": "الهوك",
+      "say": "هذه ليلى… كل يوم نفس المعاناة مع تراكم الدروس قبل الامتحان.",
+      "on_screen": "ليلى… كل يوم نفس القصة!",
+      "action": "Layla stressed at a wooden desk late at night surrounded by messy blank notebooks under a warm desk lamp",
+      "setting": "cozy dark bedroom study corner at night with bokeh city lights outside the window",
+      "camera": "medium shot, slow gentle push-in",
+      "image": "assets/study-app-2d-ar/scene-00.jpg",
+      "duration": 3.5
+    },
+    {
+      "role": "problem",
+      "title": "المشكلة",
+      "say": "تراكم الدروس وتشتت التركيز يسرق وقتك وطاقتك قبل الاختبار.",
+      "on_screen": "متى تنتهي هذه المشكلة؟",
+      "action": "close-up angled view of Layla's cluttered desk with tangled headphones, open blank notebooks, and coffee mug",
+      "setting": "moody warm amber lamp light against deep navy shadows",
+      "camera": "high-angle close-up, subtle drift",
+      "image": "assets/study-app-2d-ar/scene-01.jpg",
+      "duration": 3.5
+    },
+    {
+      "role": "product",
+      "title": "المنتج والتحول",
+      "say": "تطبيق مسار يحوّل قائمة المذاكرة المزدحمة إلى خطة يومية هادئة من 3 خطوات.",
+      "on_screen": "تطبيق مسار — 3 خطوات واضحة",
+      "action": "Layla smiling calmly in morning golden sunlight holding a smartphone with 3 minimalist blank amber and sage-green bars",
+      "setting": "tidy bright sunlit study desk beside a window and small potted plant",
+      "camera": "medium close-up, warm push-in",
+      "image": "assets/study-app-2d-ar/scene-02.jpg",
+      "duration": 4.5
+    },
+    {
+      "role": "cta",
+      "title": "الدعوة لاتخاذ إجراء",
+      "say": "جرّب تطبيق مسار مجاناً وابدأ خطة مذاكرتك بهدوء.",
+      "on_screen": "جرّب التطبيق مجاناً",
+      "action": "serene hero smartphone resting upright on a sunlit wooden desk with steaming tea and potted plant",
+      "setting": "golden morning sunrise rays across a calm navy-amber desk backdrop",
+      "camera": "hero shot, gentle slow zoom",
+      "image": "assets/study-app-2d-ar/scene-03.jpg",
+      "duration": 3.5
+    }
+  ]
 }

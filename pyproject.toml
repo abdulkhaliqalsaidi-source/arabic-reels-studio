@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=65.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arabic-reels-studio"
+version = "0.2.0"
+description = "Unified Arabic reels, ads, map documentaries, kids stories, and tutorials studio powered by allskill_core"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "Pillow>=9.5",
+    "numpy>=1.24",
+    "arabic-reshaper>=3.0",
+    "python-bidi>=0.4",
+    "edge-tts>=6.1",
+    "imageio-ffmpeg>=0.4",
+    "jsonschema>=4.18",
+]
+
+[project.optional-dependencies]
+studio = [
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "pydantic>=2.0",
+]
+vertex = [
+    "google-auth>=2.29",
+]
+ocr = [
+    "rapidocr-onnxruntime>=1.3",
+]
+dev = [
+    "pytest>=7.4",
+    "ruff>=0.6",
+]
+all = [
+    "arabic-reels-studio[studio,vertex,dev]",
+]
+
+[project.scripts]
+allskill = "allskill_core.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["allskill_core*", "studio*"]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
+    "stickman/tests",
+    "mony/tests",
+    "mapdocs/tests",
+    "ad-studio/tests",
+    "parking-tutorial-video-skill/tests",
+    "2d-animated-ad-creator-skill/tests",
+]
+addopts = "-v"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+exclude = [
+    ".venv",
+    "node_modules",
+    "out",
+    "__pycache__",
+]

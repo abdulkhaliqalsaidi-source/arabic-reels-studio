@@ -203,8 +203,31 @@ def render_storyboard_plate(spec, pack, sc, width, height, include_text=True):
     if scene_img_path:
         with Image.open(scene_img_path) as src:
             img = ImageOps.fit(src.convert('RGB'), (width, height), method=Image.LANCZOS)
-        ov = Image.new('RGBA', (width, height), (bg[0], bg[1], bg[2], 125))
-        img = Image.alpha_composite(img.convert('RGBA'), ov).convert('RGB')
+        # Preserve vivid painted artwork in the middle; apply gentle top/bottom scrims only for crisp Arabic text.
+        scrim = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(scrim)
+        top_h = int(height * 0.28)
+        bot_h = int(height * 0.30)
+        for y in range(0, top_h, 4):
+            a = int(172 * ((1.0 - y / max(1, top_h)) ** 1.45))
+            sd.rectangle([0, y, width, y + 4], fill=(bg[0], bg[1], bg[2], a))
+        for y in range(height - bot_h, height, 4):
+            u = (y - (height - bot_h)) / max(1, bot_h)
+            a = int(205 * (u ** 1.32))
+            sd.rectangle([0, y, width, y + 4], fill=(bg[0], bg[1], bg[2], a))
+        img = Image.alpha_composite(img.convert('RGBA'), scrim).convert('RGB')
+        # Subtle warm sunlit dust motes / bokeh shimmer over painted or vector art plates
+        mote_layer = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+        md = ImageDraw.Draw(mote_layer)
+        m_rng = np.random.default_rng(303 + int(sc.get('index', 0)) * 17)
+        for _ in range(18):
+            mx = int(m_rng.uniform(0.06, 0.94) * width)
+            my = int(m_rng.uniform(0.18, 0.80) * height)
+            mr = int(m_rng.uniform(2, 7) * scale)
+            md.ellipse([mx - mr, my - mr, mx + mr, my + mr],
+                       fill=(255, 240, 195, int(m_rng.uniform(34, 88))))
+        mote_layer = mote_layer.filter(ImageFilter.GaussianBlur(radius=max(1, int(2 * scale))))
+        img = Image.alpha_composite(img.convert('RGBA'), mote_layer).convert('RGB')
     else:
         img = _make_gradient_bg(width, height, top_c, bot_c, glow_c, (0.5, 0.45))
 
@@ -396,7 +419,24 @@ def render_endcard(spec, pack, width, height):
     bg = hex_rgb(palette.get('bg'), (12, 16, 26))
     accent = hex_rgb(palette.get('accent'), (244, 196, 48))
     scale = min(width, height) / 1080.0
-    img = _make_gradient_bg(width, height, _mix_rgb(bg, accent, 0.16), _mix_rgb(bg, (4, 6, 12), 0.72), accent, (0.5, 0.5))
+    # Use soft blurred backdrop from final scene artwork (or product image) when available.
+    bg_art = None
+    scenes = pack.get('scenes') or []
+    for cand_sc in reversed(scenes):
+        rp = _resolve_asset(cand_sc.get('image'), spec.get('_dir', ''))
+        if rp:
+            bg_art = rp
+            break
+    if not bg_art:
+        bg_art = _resolve_asset((spec.get('product') or {}).get('image'), spec.get('_dir', ''))
+    if bg_art:
+        with Image.open(bg_art) as src:
+            img = ImageOps.fit(src.convert('RGB'), (width, height), method=Image.LANCZOS)
+        img = img.filter(ImageFilter.GaussianBlur(radius=max(6, int(18 * scale))))
+        veil = Image.new('RGBA', (width, height), (bg[0], bg[1], bg[2], 148))
+        img = Image.alpha_composite(img.convert('RGBA'), veil).convert('RGB')
+    else:
+        img = _make_gradient_bg(width, height, _mix_rgb(bg, accent, 0.16), _mix_rgb(bg, (4, 6, 12), 0.72), accent, (0.5, 0.5))
 
     ss = 2
     cw, ch = int(width * 0.82), int(height * 0.42)

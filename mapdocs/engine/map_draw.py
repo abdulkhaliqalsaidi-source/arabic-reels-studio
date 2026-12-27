@@ -4,6 +4,7 @@ import math
 import os
 import re
 import sys
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1080, 1920
@@ -158,6 +159,16 @@ class WorldMap:
         vy0, vy1 = cy - half_my, cy + half_my
 
         img = Image.new('RGB', (W, H), th['ocean'])
+        # Subtle ocean bathymetry radial gradient so seas feel dimensional
+        yy = np.linspace(-1.0, 1.0, H)[:, None]
+        xx = np.linspace(-1.0, 1.0, W)[None, :]
+        rad = np.clip(1.0 - (xx * xx * 0.72 + yy * yy * 0.58), 0.0, 1.0)[:, :, None]
+        oc1 = np.array(th['ocean'], dtype=np.float32)
+        oc2 = np.array(th['ocean2'], dtype=np.float32)
+        ocean_arr = oc1 + (oc2 - oc1) * (1.0 - rad)
+        if not th['light']:
+            ocean_arr += rad * np.array([10.0, 16.0, 26.0], dtype=np.float32)
+        img = Image.fromarray(np.clip(ocean_arr, 0, 255).astype(np.uint8), mode='RGB')
         d = ImageDraw.Draw(img)
 
         # Subtle lat/lon graticule grid
@@ -175,7 +186,8 @@ class WorldMap:
             if 0 <= sy <= H:
                 d.line([(0, sy), (W, sy)], fill=th['grid'], width=1)
 
-        # Draw non-highlighted land first, then highlighted countries with glow
+        # Collect visible polygons once for coastal shelf halo + crisp land shading
+        base_polys = []
         hl_draw = []
         for c in self.countries:
             hcol = highlights.get(c['code']) or highlights.get(c['name'])
@@ -186,7 +198,52 @@ class WorldMap:
                 if hcol:
                     hl_draw.append((pts, hcol))
                 else:
-                    d.polygon(pts, fill=th['land'], outline=th['border'])
+                    base_polys.append(pts)
+
+        # Coastal bathymetry shadow / elevation halo so continents pop off the water
+        if base_polys or hl_draw:
+            coast_mask = Image.new('L', (W // 2, H // 2), 0)
+            cmd = ImageDraw.Draw(coast_mask)
+            for pts in base_polys:
+                cmd.polygon([(px / 2.0, py / 2.0) for px, py in pts], fill=255)
+            for pts, _ in hl_draw:
+                cmd.polygon([(px / 2.0, py / 2.0) for px, py in pts], fill=255)
+            halo = coast_mask.filter(ImageFilter.GaussianBlur(7 if th['light'] else 9)).resize((W, H), Image.BILINEAR)
+            if th['light']:
+                shelf_col = mix(th['ocean'], th['border'], 0.24)
+                shelf = Image.new('RGBA', (W, H), shelf_col + (0,))
+                shelf.putalpha(halo.point(lambda v: int(v * 0.42)))
+                img = Image.alpha_composite(img.convert('RGBA'), shelf).convert('RGB')
+            else:
+                # Subtle luminous shoreline rim on dark geopolitical maps
+                glow_col = (44, 96, 148)
+                rim = Image.new('RGB', (W, H), glow_col)
+                rim_mask = halo.point(lambda v: int(v * 0.45))
+                img = Image.composite(ImageChops.add(img, rim), img, rim_mask)
+            d = ImageDraw.Draw(img)
+
+        for pts in base_polys:
+            d.polygon(pts, fill=th['land'], outline=th['border'])
+
+        # Tactile subtle relief shading texture on landmasses (non-flat editorial paper/geo feel)
+        rng = np.random.default_rng(19 if theme == 'dark_geo' else (29 if theme == 'vox' else 43))
+        if base_polys:
+            land_mask = Image.new('L', (W, H), 0)
+            lmd = ImageDraw.Draw(land_mask)
+            for pts in base_polys:
+                lmd.polygon(pts, fill=255)
+            # Subtle paper/terrain micro-noise inside land only
+            noise = rng.normal(0.0, 3.8 if th['light'] else 2.8, (H, W, 1)).astype(np.float32)
+            # Broad relief tone variation
+            coarse = Image.fromarray(
+                np.clip(128.0 + rng.normal(0.0, 28.0, (H // 24, W // 24)), 0, 255).astype(np.uint8),
+                mode='L',
+            ).resize((W, H), Image.BILINEAR)
+            relief = ((np.asarray(coarse, dtype=np.float32) - 128.0) * 0.22)[:, :, None]
+            arr = np.asarray(img, dtype=np.float32)
+            lm = (np.asarray(land_mask, dtype=np.float32) / 255.0)[:, :, None]
+            img = Image.fromarray(np.clip(arr + (noise + relief) * lm, 0, 255).astype(np.uint8), mode='RGB')
+            d = ImageDraw.Draw(img)
 
         if hl_draw:
             if not th['light']:
@@ -195,26 +252,32 @@ class WorldMap:
                 for pts, hcol in hl_draw:
                     col = rgb(hcol)
                     gpts = [(px / 2.0, py / 2.0) for px, py in pts]
-                    gd.polygon(gpts, fill=tuple(int(v * 0.42) for v in col))
-                glow = glow.filter(ImageFilter.GaussianBlur(14)).resize((W, H), Image.BILINEAR)
+                    gd.polygon(gpts, fill=tuple(int(v * 0.50) for v in col))
+                glow = glow.filter(ImageFilter.GaussianBlur(16)).resize((W, H), Image.BILINEAR)
                 img = ImageChops.add(img, glow)
                 d = ImageDraw.Draw(img)
             for pts, hcol in hl_draw:
                 col = rgb(hcol)
-                fill_c = mix(th['land'], col, 0.58 if not th['light'] else 0.45)
+                fill_c = mix(th['land'], col, 0.62 if not th['light'] else 0.48)
                 d.polygon(pts, fill=fill_c)
-                d.line(pts + [pts[0]], fill=col, width=3)
+                d.line(pts + [pts[0]], fill=mix(col, (255, 255, 255), 0.22), width=3)
+
+        # Subtle vintage / editorial grain + soft vignette across final map plate
+        arr = np.asarray(img, dtype=np.float32)
+        vig = np.clip(1.0 - (0.20 if th['light'] else 0.30) * np.maximum(0.0, (xx * xx * 0.9 + yy * yy * 0.62) - 0.32), 0.65, 1.0)[:, :, None]
+        p_noise = rng.normal(0.0, 2.2 if th['light'] else 1.5, (H, W, 1)).astype(np.float32)
+        img = Image.fromarray(np.clip(arr * vig + p_noise, 0, 255).astype(np.uint8), mode='RGB')
 
         # Soft top & bottom gradient scrims for guaranteed title & caption contrast
         sc = th['scrim']
         scrim = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         sd = ImageDraw.Draw(scrim)
         for y in range(0, 440, 4):
-            a = int(210 * ((1.0 - y / 440.0) ** 1.5))
+            a = int(214 * ((1.0 - y / 440.0) ** 1.45))
             sd.rectangle([0, y, W, y + 4], fill=sc + (a,))
         for y in range(H - 540, H, 4):
             u = (y - (H - 540)) / 540.0
-            a = int(225 * (u ** 1.4))
+            a = int(228 * (u ** 1.38))
             sd.rectangle([0, y, W, y + 4], fill=sc + (a,))
         img = Image.alpha_composite(img.convert('RGBA'), scrim).convert('RGB')
         return img, cx, cy, scale

@@ -83,191 +83,278 @@ def limb(pen, pts, color, width=30):
 # ---------------------------------------------------------------- backgrounds
 
 def bg_jail(pen, props):
-    pen.rect(-600, -400, W + 600, FLOOR - 260, '#cfd5df')
+    for i in range(10):
+        pen.rect(-600, -400 + i * 170, W + 600, -230 + i * 170, mix('#d5dbe5', '#bcc4d2', i / 9))
     for row in range(0, 40):                         # brick lines
         y = 300 + row * 46
         if y > FLOOR - 260:
             break
-        pen.line([(-600, y), (W + 600, y)], 2, '#b9c0cc', caps=False)
+        pen.line([(-600, y), (W + 600, y)], 2, '#b0b8c5', caps=False)
         off = 0 if row % 2 else 55
         for x in range(-600 + off, W + 600, 110):
-            pen.line([(x, y), (x, y + 46)], 2, '#b9c0cc', caps=False)
-    pen.rect(-600, -400, W + 600, 330, '#aeb6c4')    # upper tier
-    pen.rect(-600, 300, W + 600, 330, '#8c95a6')
+            pen.line([(x, y), (x, y + 46)], 2, '#b0b8c5', caps=False)
+    pen.rect(-600, -400, W + 600, 330, '#a3acb9')    # upper tier
+    pen.rect(-600, 300, W + 600, 334, '#7d8797')
     for x in range(-600, W + 600, 70):
-        pen.line([(x, 120), (x, 300)], 8, '#7b8496', caps=False)
-    pen.line([(-600, 120), (W + 600, 120)], 12, '#7b8496', caps=False)
-    for lx in (250, 830):                            # hanging lamps
+        pen.line([(x, 120), (x, 300)], 8, '#6e7788', caps=False)
+    pen.line([(-600, 120), (W + 600, 120)], 12, '#6e7788', caps=False)
+    for lx in (250, 830):                            # hanging lamps with warm glow halo
+        pen.ell(lx, 540, 165, 115, '#e8e2c9')
         pen.line([(lx, 330), (lx, 420)], 5, '#444')
-        pen.poly([(lx - 70, 470), (lx + 70, 470), (lx + 30, 420), (lx - 30, 420)], '#3d4250', INK, 4)
-        pen.ell(lx, 478, 40, 12, '#ffe9a6')
-    pen.rect(40, 1000, 420, 1080, '#2f6fd6', INK, 5)  # bunk
-    pen.rect(40, 1080, 420, 1100, '#6b7385')
-    pen.rect(40, 1100, 60, FLOOR - 120, '#6b7385')
-    pen.rect(400, 1100, 420, FLOOR - 120, '#6b7385')
-    pen.rect(40, 1120, 420, 1200, '#2f6fd6', INK, 5)
+        pen.poly([(lx - 70, 470), (lx + 70, 470), (lx + 30, 420), (lx - 30, 420)], '#333845', INK, 4)
+        pen.ell(lx, 478, 40, 12, '#fff0b2')
+    pen.ell(230, FLOOR - 110, 200, 24, '#bfc5d0')    # bunk shadow
+    pen.rect(40, 1000, 420, 1080, '#2b67c7', '#1c2433', 5)  # bunk
+    pen.line([(46, 1006), (414, 1006)], 5, '#598fe6', caps=False)
+    pen.rect(40, 1080, 420, 1100, '#5f6778')
+    pen.rect(40, 1100, 60, FLOOR - 120, '#5f6778')
+    pen.rect(400, 1100, 420, FLOOR - 120, '#5f6778')
+    pen.rect(40, 1120, 420, 1200, '#2b67c7', '#1c2433', 5)
+    pen.line([(46, 1126), (414, 1126)], 5, '#598fe6', caps=False)
     for x in range(640, 1040, 52):                    # cell bars right
-        pen.line([(x, 560), (x, FLOOR - 250)], 14, '#7c8597', caps=False)
-    pen.line([(620, 560), (1060, 560)], 18, '#6d7688', caps=False)
-    pen.rect(820, 640, 930, 700, '#8fe0ff', INK, 4)  # window
-    pen.rect(-600, FLOOR - 260, W + 600, H + 800, '#dfe2ea')
+        pen.line([(x + 5, 560), (x + 5, FLOOR - 250)], 14, '#a2aaba', caps=False)
+        pen.line([(x, 560), (x, FLOOR - 250)], 14, '#6d7788', caps=False)
+        pen.line([(x - 3, 560), (x - 3, FLOOR - 250)], 3, '#97a2b5', caps=False)
+    pen.line([(620, 560), (1060, 560)], 18, '#5f687a', caps=False)
+    pen.rect(820, 640, 930, 700, '#8fe0ff', '#3b4250', 5)  # window
+    pen.rect(-600, FLOOR - 260, W + 600, FLOOR - 246, '#b6bcc8')
+    for i in range(6):
+        pen.rect(-600, FLOOR - 246 + i * 165, W + 600, FLOOR - 81 + i * 165, mix('#e1e4ec', '#c9cedb', i / 5))
     pen.line([(-600, FLOOR - 120), (W + 600, FLOOR - 120)], 10, '#f2c230', caps=False)
     for x in (180, 520, 880):
-        pen.ell(x, FLOOR + 120, 120, 18, '#eef0f5')
+        pen.ell(x, FLOOR + 120, 120, 18, '#edf0f5')
     if 'hole' in props:
         hp = [(470, 1130), (520, 1060), (620, 1050), (680, 1100), (690, 1200), (620, 1235), (500, 1228)]
-        pen.poly(hp, '#2b2b33', INK, 6)
+        pen.poly(hp, '#23242b', INK, 6)
         for (x, y) in ((480, 1265), (545, 1278), (650, 1272), (700, 1255)):
-            pen.ell(x, y, 22, 12, '#9aa1ad', INK, 3)
+            pen.ell(x, y, 22, 12, '#8d94a0', '#393d47', 3)
 
 
 def bg_office(pen, props):
-    pen.rect(-600, -400, W + 600, FLOOR - 250, '#efe3cf')
-    pen.rect(-600, FLOOR - 330, W + 600, FLOOR - 250, '#d7c3a3')
-    pen.rect(120, 420, 620, 900, '#8fd3ff', INK, 8)                    # window
-    pen.ell(250, 520, 55, 55, '#fff6c8')
-    pen.ell(470, 840, 170, 110, '#5cbf6a')
-    pen.line([(370, 420), (370, 900)], 8)
-    pen.line([(120, 660), (620, 660)], 8)
-    pen.rect(720, 380, 1000, 1000, '#9b6a3f', INK, 7)                  # shelf
+    # Warm shaded wall gradient
+    for i in range(10):
+        pen.rect(-600, -400 + i * 170, W + 600, -230 + i * 170, mix('#f6ecda', '#e5d5bc', i / 9))
+    pen.rect(-600, FLOOR - 330, W + 600, FLOOR - 250, '#d0b996')
+    pen.line([(-600, FLOOR - 330), (W + 600, FLOOR - 330)], 5, '#b89f78', caps=False)
+    pen.rect(-600, FLOOR - 254, W + 600, FLOOR - 242, '#8b6844')       # floor baseboard shadow
+    # Window with sky gradient + clipped hillside foliage (never leaks outside frame!)
+    for i in range(6):
+        pen.rect(120, 420 + i * 80, 620, 500 + i * 80, mix('#7bc8ff', '#cfeeff', i / 5))
+    pen.ell(250, 520, 66, 66, '#fff8d6')
+    pen.ell(250, 520, 48, 48, '#fff2b0')
+    pen.poly([(120, 900), (120, 770), (260, 742), (420, 795), (560, 735), (620, 760), (620, 900)], '#64bd6e')
+    pen.poly([(240, 900), (350, 815), (490, 835), (620, 805), (620, 900)], '#48a458')
+    pen.line([(370, 420), (370, 900)], 9, '#5c4b3a')
+    pen.line([(120, 660), (620, 660)], 9, '#5c4b3a')
+    pen.rect(120, 420, 620, 900, None, '#4a3b2c', 12)
+    pen.rect(108, 896, 632, 918, '#d9c5a7', '#4a3b2c', 6)               # windowsill
+    # Bookshelf with soft recessed depth & varied book spines
+    pen.rect(726, 386, 1008, 1006, '#ccb798')                           # wall cast shadow
+    pen.rect(720, 380, 1000, 1000, '#8d5d36', '#3a2a1d', 8)
+    pen.rect(734, 394, 986, 986, '#6e4526')
     for i, y in enumerate((520, 680, 840)):
-        pen.line([(720, y), (1000, y)], 7)
+        pen.rect(724, y - 4, 996, y + 10, '#a36e42', '#3a2a1d', 4)
         for j in range(5):
-            pen.rect(745 + j * 48, y - 120 + (j % 2) * 15, 780 + j * 48, y - 4,
-                     ('#d94a4a', '#3b7dd8', '#f0b429', '#43a35c', '#8e5bd8')[(i + j) % 5], INK, 3)
-    pen.rect(-600, FLOOR - 250, W + 600, H + 800, '#b98552')
+            bx0 = 745 + j * 48
+            by0 = y - 120 + (j % 2) * 16
+            bc = ('#d44b4b', '#3b7dd8', '#e8a829', '#3f9d5a', '#8656cf')[(i + j) % 5]
+            pen.rect(bx0, by0, bx0 + 36, y - 4, bc, '#2d221c', 3)
+            pen.line([(bx0 + 7, by0 + 18), (bx0 + 29, by0 + 18)], 3, mix(bc, '#ffffff', 0.45), caps=False)
+    # Wood floor planks with subtle depth gradient
+    for i in range(6):
+        pen.rect(-600, FLOOR - 250 + i * 165, W + 600, FLOOR - 85 + i * 165, mix('#aa7847', '#c49360', i / 5))
     for x in range(-600, W + 600, 160):
-        pen.line([(x, FLOOR - 250), (x - 60, H + 800)], 3, '#a67444', caps=False)
-    pen.rect(560, 1170, 1060, 1230, '#7a4a26', INK, 6)                 # desk
-    pen.rect(590, 1230, 1030, 1420, '#8d5a30', INK, 6)
-    pen.rect(700, 1080, 860, 1170, '#2c2f3a', INK, 5)                  # laptop
-    pen.ell(140, 1330, 70, 30, '#7a4a26', INK, 5)
-    pen.poly([(90, 1330), (190, 1330), (170, 1440), (110, 1440)], '#d1704a', INK, 5)
-    for a in (-60, -20, 20, 60):
-        pen.ell(140 + a, 1250 - abs(a) * 0.4, 32, 70, '#43a35c', INK, 4)
+        pen.line([(x, FLOOR - 250), (x - 60, H + 800)], 3, '#94663a', caps=False)
+    # Desk with top bevel & subtle drop shadow
+    pen.ell(815, 1428, 225, 22, '#8b6036')
+    pen.rect(560, 1170, 1060, 1230, '#6e4222', '#2f1f14', 6)
+    pen.line([(566, 1176), (1054, 1176)], 5, '#9b653c', caps=False)
+    pen.rect(590, 1230, 1030, 1420, '#85532c', '#2f1f14', 6)
+    pen.rect(620, 1260, 995, 1345, '#7a4b27', '#4a2e1a', 3)             # drawer face
+    pen.ell(808, 1302, 12, 6, '#d9b56b', '#4a2e1a', 2)
+    # Modern slim monitor/laptop with soft screen sheen
+    pen.rect(700, 1076, 864, 1170, '#232833', '#151821', 5)
+    pen.rect(710, 1086, 854, 1158, '#3d506b')
+    pen.poly([(712, 1088), (776, 1088), (722, 1156), (712, 1156)], '#6382ab')
+    # Potted plant with floor shadow & layered leaves
+    pen.ell(146, 1446, 78, 18, '#8a5f36')
+    pen.poly([(90, 1330), (190, 1330), (170, 1442), (110, 1442)], '#c76842', '#3a2218', 5)
+    pen.rect(82, 1320, 198, 1342, '#d97a54', '#3a2218', 4)
+    for a, c in ((-58, '#378c4b'), (-22, '#43a35c'), (22, '#3b9651'), (58, '#53ba6c')):
+        pen.ell(140 + a, 1248 - abs(a) * 0.4, 30, 68, c, '#204728', 4)
 
 
 def bg_home(pen, props):
-    pen.rect(-600, -400, W + 600, FLOOR - 250, '#f6dcb8')
-    pen.rect(150, 450, 520, 820, '#1f2b55', INK, 8)                    # night window
-    pen.ell(420, 540, 45, 45, '#fff3c4')
-    pen.line([(335, 450), (335, 820)], 7)
-    pen.rect(640, 480, 920, 700, '#7fc4e8', INK, 8)                    # picture
-    pen.poly([(650, 690), (760, 560), (860, 690)], '#4aa564')
-    pen.rect(-600, FLOOR - 250, W + 600, H + 800, '#c99a6b')
-    pen.rect(60, 1080, 620, 1300, '#3b67c9', INK, 8)                   # sofa
-    pen.rect(40, 1000, 640, 1100, '#3158ad', INK, 8)
-    pen.rect(60, 1300, 100, 1360, '#5a3a1f')
-    pen.rect(580, 1300, 620, 1360, '#5a3a1f')
-    pen.line([(880, 1000), (880, 1300)], 8)                            # lamp
-    pen.poly([(820, 1000), (940, 1000), (910, 900), (850, 900)], '#ffd36b', INK, 6)
-    pen.ell(880, 1300, 60, 14, '#5a3a1f')
+    for i in range(10):
+        pen.rect(-600, -400 + i * 170, W + 600, -230 + i * 170, mix('#fbe6c7', '#e9caa0', i / 9))
+    pen.rect(-600, FLOOR - 256, W + 600, FLOOR - 244, '#9b744c')
+    pen.rect(150, 450, 520, 820, '#182348', '#423127', 10)
+    pen.ell(420, 540, 62, 62, '#3a4978')
+    pen.ell(420, 540, 42, 42, '#fff5cc')
+    for sx, sy, sr in ((215, 520, 5), (290, 595, 4), (470, 650, 5), (235, 725, 4), (390, 740, 3)):
+        pen.ell(sx, sy, sr, sr, '#fff9db')
+    pen.line([(335, 450), (335, 820)], 8, '#423127')
+    pen.rect(140, 816, 530, 836, '#caa77d', '#423127', 5)
+    pen.rect(648, 488, 928, 708, '#cfa97a')
+    pen.rect(640, 480, 920, 700, '#7cc2e8', '#4a3324', 8)
+    pen.poly([(648, 692), (760, 560), (866, 692)], '#459e5f')
+    pen.poly([(772, 692), (848, 598), (912, 692)], '#327c4a')
+    for i in range(6):
+        pen.rect(-600, FLOOR - 244 + i * 165, W + 600, FLOOR - 79 + i * 165, mix('#bc8d5e', '#d1a473', i / 5))
+    for x in range(-600, W + 600, 160):
+        pen.line([(x, FLOOR - 244), (x - 60, H + 800)], 3, '#a4784a', caps=False)
+    pen.ell(342, 1368, 305, 24, '#8f653d')
+    pen.rect(40, 1000, 640, 1106, '#2b4f9c', '#1c2333', 8)
+    pen.rect(60, 1080, 620, 1300, '#3865c7', '#1c2333', 8)
+    pen.line([(72, 1090), (608, 1090)], 6, '#5c88e0', caps=False)
+    pen.rect(60, 1300, 100, 1362, '#5a3a1f', '#2e1d0f', 4)
+    pen.rect(580, 1300, 620, 1362, '#5a3a1f', '#2e1d0f', 4)
+    pen.ell(880, 960, 145, 135, '#f2d9aa')
+    pen.line([(880, 1000), (880, 1300)], 8, '#3f2c1f')
+    pen.poly([(820, 1000), (940, 1000), (910, 900), (850, 900)], '#ffd873', '#422e1f', 6)
+    pen.ell(880, 1300, 60, 14, '#5a3a1f', '#2e1d0f', 4)
 
 
 def bg_park(pen, props):
     for i in range(12):
-        pen.rect(-600, -400 + i * 140, W + 600, -260 + i * 140, mix('#5ab8ff', '#cdeeff', i / 11))
-    for (x, y) in ((200, 380), (760, 260), (520, 600)):
+        pen.rect(-600, -400 + i * 140, W + 600, -260 + i * 140, mix('#4cb0f5', '#d6f1ff', i / 11))
+    pen.ell(830, 320, 110, 110, '#fff2c2')
+    pen.ell(830, 320, 66, 66, '#ffe585')
+    for (x, y, s) in ((200, 380, 1.0), (720, 240, 0.85), (500, 560, 0.9)):
         for dx, r in ((-50, 50), (0, 70), (55, 48)):
-            pen.ell(x + dx, y, r, r * 0.8, '#ffffff')
-    pen.rect(-600, FLOOR - 420, W + 600, H + 800, '#79c95a')
-    for x in (60, 980):
-        pen.rect(x - 22, 900, x + 22, FLOOR - 300, '#7a4a26', INK, 5)
-        pen.ell(x, 840, 150, 140, '#3f9b45', INK, 6)
-    pen.poly([(300, FLOOR - 420), (780, FLOOR - 420), (1300, H + 800), (-200, H + 800)], '#e9d6a8')
-    pen.rect(640, 1090, 980, 1120, '#a0662f', INK, 5)                   # bench
-    pen.rect(640, 1150, 980, 1180, '#a0662f', INK, 5)
-    pen.line([(670, 1180), (670, 1260)], 10)
-    pen.line([(950, 1180), (950, 1260)], 10)
+            pen.ell(x + dx * s, y, r * s, r * 0.78 * s, '#ffffff')
+    pen.poly([(-600, FLOOR - 410), (140, FLOOR - 560), (560, FLOOR - 455), (960, FLOOR - 540), (W + 600, FLOOR - 410), (W + 600, FLOOR - 340), (-600, FLOOR - 340)], '#64b84d')
+    for i in range(6):
+        pen.rect(-600, FLOOR - 420 + i * 195, W + 600, FLOOR - 225 + i * 195, mix('#72c456', '#56a83c', i / 5))
+    for x, tr, c1, c2 in ((60, 152, '#348c3e', '#4ab352'), (980, 168, '#2d7d37', '#42a64b')):
+        pen.ell(x + 22, FLOOR - 300, 125, 24, '#478f33')
+        pen.rect(x - 22, 890, x + 22, FLOOR - 300, '#734524', '#382010', 5)
+        pen.ell(x, 835, tr, tr * 0.92, c1, '#204a22', 6)
+        pen.ell(x - 32, 790, tr * 0.65, tr * 0.56, c2)
+    pen.poly([(300, FLOOR - 420), (780, FLOOR - 420), (1300, H + 800), (-200, H + 800)], '#e8d4a2')
+    pen.poly([(340, FLOOR - 420), (740, FLOOR - 420), (1200, H + 800), (-100, H + 800)], '#f0dfb4')
+    pen.ell(812, 1268, 178, 18, '#66aa4c')
+    pen.rect(640, 1090, 980, 1122, '#995f2b', '#38210f', 5)
+    pen.rect(640, 1150, 980, 1182, '#995f2b', '#38210f', 5)
+    pen.line([(670, 1180), (670, 1260)], 10, '#3a2c22')
+    pen.line([(950, 1180), (950, 1260)], 10, '#3a2c22')
 
 
 def bg_plain(pen, props):
     for i in range(16):
-        pen.rect(-600, -400 + i * 190, W + 600, -210 + i * 190, mix('#ffe6a8', '#ff9fb8', i / 15))
-    pen.rect(-600, FLOOR - 40, W + 600, H + 800, '#f0c987')
+        pen.rect(-600, -400 + i * 190, W + 600, -210 + i * 190, mix('#ffdf9c', '#ff9bb4', i / 15))
+    pen.ell(540, 760, 420, 420, '#ffecd1')
+    for i in range(6):
+        pen.rect(-600, FLOOR - 40 + i * 110, W + 600, FLOOR + 70 + i * 110, mix('#e8bf7b', '#c99c58', i / 5))
 
 
 def bg_cafe(pen, props):
-    pen.rect(-600, -400, W + 600, FLOOR - 260, '#f5e6d3')              # warm cream wall
-    pen.rect(-600, FLOOR - 520, W + 600, FLOOR - 260, '#a66d46')       # wood wainscot
-    pen.line([(-600, FLOOR - 520), (W + 600, FLOOR - 520)], 8, '#6e4226', caps=False)
-    for lx in (260, 820):                                               # hanging pendant lamps
+    for i in range(10):
+        pen.rect(-600, -400 + i * 170, W + 600, -230 + i * 170, mix('#faf0e2', '#e8d4bc', i / 9))
+    pen.rect(-600, FLOOR - 520, W + 600, FLOOR - 260, '#9c643e')
+    pen.line([(-600, FLOOR - 520), (W + 600, FLOOR - 520)], 8, '#663c21', caps=False)
+    for lx in (260, 820):
+        pen.ell(lx, 560, 175, 130, '#f3dfc0')
         pen.line([(lx, -400), (lx, 410)], 5, '#3b2b22')
-        pen.poly([(lx - 65, 470), (lx + 65, 470), (lx + 26, 410), (lx - 26, 410)], '#2f2926', INK, 5)
-        pen.ell(lx, 476, 36, 12, '#ffe49e')
-    pen.rect(140, 460, 560, 820, '#2a2d34', INK, 8)                    # menu chalkboard
+        pen.poly([(lx - 65, 470), (lx + 65, 470), (lx + 26, 410), (lx - 26, 410)], '#292320', INK, 5)
+        pen.ell(lx, 476, 36, 12, '#ffe89c')
+    pen.rect(148, 468, 568, 828, '#cfbc9f')
+    pen.rect(140, 460, 560, 820, '#262930', '#4a3020', 8)
     for y in (530, 595, 660, 725):
         pen.line([(200, y), (460 if y != 725 else 380, y)], 8, '#e8e2d5')
-    pen.rect(650, 520, 960, 790, '#d99a6c', INK, 7)                    # framed coffee poster
-    pen.rect(690, 560, 920, 750, '#fff7ec', INK, 4)
+    pen.rect(658, 528, 968, 798, '#cfbc9f')
+    pen.rect(650, 520, 960, 790, '#d69362', '#4a3020', 7)
+    pen.rect(690, 560, 920, 750, '#fff7ec', '#5e3c24', 4)
     pen.ell(805, 660, 52, 42, '#6b3e26', INK, 5)
-    pen.rect(-600, FLOOR - 260, W + 600, H + 800, '#c89b6e')           # wood floor
+    for i in range(6):
+        pen.rect(-600, FLOOR - 260 + i * 165, W + 600, FLOOR - 95 + i * 165, mix('#be8f61', '#d4a678', i / 5))
     for x in range(-600, W + 600, 150):
-        pen.line([(x, FLOOR - 260), (x - 50, H + 800)], 3, '#b5875c', caps=False)
-    pen.rect(580, 1130, 1080, 1190, '#6e4226', INK, 6)                 # espresso counter
-    pen.rect(600, 1190, 1060, 1410, '#8b5734', INK, 6)
-    pen.rect(740, 1010, 920, 1130, '#cfd6df', INK, 6)                  # espresso machine
-    pen.rect(770, 1045, 890, 1090, '#2b2f38', INK, 4)
-    pen.rect(70, 1170, 420, 1215, '#7a4a26', INK, 6)                   # cafe table
-    pen.rect(225, 1215, 265, 1420, '#3a322d', INK, 5)
+        pen.line([(x, FLOOR - 260), (x - 50, H + 800)], 3, '#a87b50', caps=False)
+    pen.ell(835, 1418, 240, 22, '#9a6e45')
+    pen.rect(580, 1130, 1080, 1190, '#663c21', '#2f1c10', 6)
+    pen.line([(586, 1136), (1074, 1136)], 5, '#965e39', caps=False)
+    pen.rect(600, 1190, 1060, 1410, '#855230', '#2f1c10', 6)
+    pen.rect(740, 1010, 920, 1130, '#cfd6df', '#323842', 6)
+    pen.rect(770, 1045, 890, 1090, '#262a33', INK, 4)
+    pen.ell(245, 1428, 130, 18, '#9a6e45')
+    pen.rect(70, 1170, 420, 1215, '#734423', '#2f1c10', 6)
+    pen.rect(225, 1215, 265, 1420, '#362e29', INK, 5)
 
 
 def bg_school(pen, props):
-    pen.rect(-600, -400, W + 600, FLOOR - 250, '#e8f1e6')              # classroom wall
-    pen.rect(-600, FLOOR - 340, W + 600, FLOOR - 250, '#c9d9c5')
-    pen.rect(120, 430, 960, 930, '#23593a', INK, 10)                   # chalkboard
-    pen.rect(100, 930, 980, 965, '#8c5a32', INK, 6)                    # chalk tray
-    pen.rect(760, 905, 860, 930, '#e2b76b', INK, 4)                    # eraser
-    pen.rect(240, 916, 310, 930, '#ffffff', INK, 3)                    # chalk
-    pen.line([(200, 560), (560, 560)], 7, '#dce8df')                   # chalk lines
+    for i in range(10):
+        pen.rect(-600, -400 + i * 170, W + 600, -230 + i * 170, mix('#eef6ec', '#d5e4d2', i / 9))
+    pen.rect(-600, FLOOR - 340, W + 600, FLOOR - 250, '#bfd2ba')
+    pen.rect(-600, FLOOR - 254, W + 600, FLOOR - 242, '#8b9d86')
+    pen.rect(128, 438, 968, 938, '#b8ccb3')
+    pen.rect(120, 430, 960, 930, '#205235', '#422c1a', 10)
+    pen.rect(100, 930, 980, 965, '#8c5a32', '#3a2614', 6)
+    pen.rect(760, 905, 860, 930, '#e2b76b', '#4a3518', 4)
+    pen.rect(240, 916, 310, 930, '#ffffff', '#6d7870', 3)
+    pen.line([(200, 560), (560, 560)], 7, '#dce8df')
     pen.line([(200, 640), (460, 640)], 7, '#dce8df')
-    pen.ell(540, 290, 72, 72, '#ffffff', INK, 7)                       # wall clock
+    pen.ell(546, 296, 76, 76, '#c8d6c4')
+    pen.ell(540, 290, 72, 72, '#ffffff', '#3d4540', 7)
     pen.line([(540, 290), (540, 245)], 7, INK)
     pen.line([(540, 290), (575, 295)], 6, '#d93a3a')
-    pen.rect(-600, FLOOR - 250, W + 600, H + 800, '#d2b48c')           # floor
+    for i in range(6):
+        pen.rect(-600, FLOOR - 242 + i * 165, W + 600, FLOOR - 77 + i * 165, mix('#c6a77e', '#dabf98', i / 5))
     for x in range(-600, W + 600, 160):
-        pen.line([(x, FLOOR - 250), (x - 40, H + 800)], 3, '#bfa179', caps=False)
-    pen.rect(580, 1180, 1020, 1225, '#a8703b', INK, 6)                 # teacher desk
-    pen.rect(610, 1225, 990, 1410, '#be844b', INK, 6)
+        pen.line([(x, FLOOR - 242), (x - 40, H + 800)], 3, '#b5966d', caps=False)
+    pen.ell(800, 1418, 210, 20, '#9e825a')
+    pen.rect(580, 1180, 1020, 1225, '#9d6634', '#382412', 6)
+    pen.rect(610, 1225, 990, 1410, '#b87f47', '#382412', 6)
 
 
 def bg_clinic(pen, props):
-    pen.rect(-600, -400, W + 600, FLOOR - 250, '#eef7fb')              # clinical wall
-    pen.rect(-600, FLOOR - 430, W + 600, FLOOR - 250, '#cfe7f3')
-    pen.line([(-600, FLOOR - 430), (W + 600, FLOOR - 430)], 6, '#9ec9df', caps=False)
-    pen.rect(150, 430, 450, 820, '#ffffff', INK, 7)                    # eye chart poster
+    for i in range(10):
+        pen.rect(-600, -400 + i * 170, W + 600, -230 + i * 170, mix('#f4fbfe', '#dceef7', i / 9))
+    pen.rect(-600, FLOOR - 430, W + 600, FLOOR - 250, '#c8e3f0')
+    pen.line([(-600, FLOOR - 430), (W + 600, FLOOR - 430)], 6, '#90c2da', caps=False)
+    pen.rect(158, 438, 458, 828, '#bdd3df')
+    pen.rect(150, 430, 450, 820, '#ffffff', '#516a7a', 7)
     for i, y in enumerate((500, 570, 635, 700, 755)):
         pen.line([(210 + i * 12, y), (390 - i * 12, y)], max(4, 11 - i * 2), '#2b303a')
-    pen.ell(790, 560, 95, 95, '#ffffff', INK, 7)                       # medical cross emblem
+    pen.ell(796, 566, 98, 98, '#bdd3df')
+    pen.ell(790, 560, 95, 95, '#ffffff', '#516a7a', 7)
     pen.rect(768, 500, 812, 620, '#e03131')
     pen.rect(730, 538, 850, 582, '#e03131')
-    pen.rect(-600, FLOOR - 250, W + 600, H + 800, '#dfe9ef')           # tiled floor
+    for i in range(6):
+        pen.rect(-600, FLOOR - 250 + i * 165, W + 600, FLOOR - 85 + i * 165, mix('#e4edf2', '#cedbe3', i / 5))
     for x in range(-600, W + 600, 160):
-        pen.line([(x, FLOOR - 250), (x - 40, H + 800)], 3, '#c8d6df', caps=False)
-    pen.rect(560, 1140, 1060, 1210, '#62b6e6', INK, 6)                 # exam bed
-    pen.rect(580, 1210, 610, 1410, '#8a96a3', INK, 5)
-    pen.rect(1010, 1210, 1040, 1410, '#8a96a3', INK, 5)
+        pen.line([(x, FLOOR - 250), (x - 40, H + 800)], 3, '#c0d0da', caps=False)
+    pen.ell(810, 1418, 250, 20, '#b3c3cd')
+    pen.rect(560, 1140, 1060, 1210, '#58aedf', '#2b4759', 6)
+    pen.line([(566, 1146), (1054, 1146)], 5, '#89cff5', caps=False)
+    pen.rect(580, 1210, 610, 1410, '#8a96a3', '#36414c', 5)
+    pen.rect(1010, 1210, 1040, 1410, '#8a96a3', '#36414c', 5)
 
 
 def bg_restaurant(pen, props):
-    pen.rect(-600, -400, W + 600, FLOOR - 250, '#5c1f2c')              # rich burgundy wall
-    pen.rect(-600, FLOOR - 460, W + 600, FLOOR - 250, '#3d161e')
-    pen.line([(-600, FLOOR - 460), (W + 600, FLOOR - 460)], 8, '#d4a64a', caps=False)
-    pen.rect(240, 410, 840, 860, '#16213e', INK, 9)                    # night window
-    pen.ell(700, 510, 44, 44, '#fff2b2')                               # moon
+    for i in range(10):
+        pen.rect(-600, -400 + i * 170, W + 600, -230 + i * 170, mix('#662331', '#421520', i / 9))
+    pen.rect(-600, FLOOR - 460, W + 600, FLOOR - 250, '#38121a')
+    pen.line([(-600, FLOOR - 460), (W + 600, FLOOR - 460)], 8, '#d9ab4c', caps=False)
+    pen.rect(240, 410, 840, 860, '#131d38', '#261418', 9)
+    pen.ell(700, 510, 62, 62, '#2d3b66')
+    pen.ell(700, 510, 42, 42, '#fff2b2')
     for sx, sy in ((340, 520), (470, 480), (560, 610), (380, 680)):
         pen.ell(sx, sy, 6, 6, '#ffffff')
-    pen.line([(540, 410), (540, 860)], 8, '#2b1f24')
-    for lx in (130, 950):                                               # warm wall sconces
-        pen.poly([(lx - 35, 560), (lx + 35, 560), (lx + 22, 480), (lx - 22, 480)], '#ffe29a', INK, 5)
-        pen.rect(lx - 10, 560, lx + 10, 620, '#d4a64a', INK, 4)
-    pen.rect(-600, FLOOR - 250, W + 600, H + 800, '#78482c')           # dark wood floor
+    pen.line([(540, 410), (540, 860)], 8, '#261418')
+    for lx in (130, 950):
+        pen.ell(lx, 520, 96, 110, '#78363a')
+        pen.poly([(lx - 35, 560), (lx + 35, 560), (lx + 22, 480), (lx - 22, 480)], '#ffe29a', '#3b1f1c', 5)
+        pen.rect(lx - 10, 560, lx + 10, 620, '#d4a64a', '#3b1f1c', 4)
+    for i in range(6):
+        pen.rect(-600, FLOOR - 250 + i * 165, W + 600, FLOOR - 85 + i * 165, mix('#6d4026', '#855133', i / 5))
     for x in range(-600, W + 600, 160):
-        pen.line([(x, FLOOR - 250), (x - 50, H + 800)], 3, '#633922', caps=False)
-    pen.rect(310, 1170, 770, 1230, '#ffffff', INK, 6)                  # dining table + cloth
-    pen.poly([(310, 1230), (770, 1230), (745, 1390), (335, 1390)], '#f2ede4', INK, 6)
-    pen.rect(528, 1105, 552, 1170, '#fff4d6', INK, 4)                  # candle
-    pen.ell(540, 1088, 12, 20, '#ffae2b', INK, 3)
+        pen.line([(x, FLOOR - 250), (x - 50, H + 800)], 3, '#57311c', caps=False)
+    pen.ell(540, 1396, 225, 22, '#4a2917')
+    pen.rect(310, 1170, 770, 1230, '#fbf8f2', '#3a2218', 6)
+    pen.poly([(310, 1230), (770, 1230), (745, 1390), (335, 1390)], '#ede7dc', '#3a2218', 6)
+    pen.ell(540, 1088, 52, 52, '#7d4d42')
+    pen.rect(528, 1105, 552, 1170, '#fff4d6', '#3a2218', 4)
+    pen.ell(540, 1088, 12, 20, '#ffae2b', '#8c3d08', 3)
 
 
 SCENES = {
@@ -359,6 +446,8 @@ def stickman(pen, st):
     R = 92 * s
     hip, sho = y - 235 * s, y - 425 * s
     hy = y - 540 * s
+    # Grounded contact shadow beneath feet (anchors character to the stage!)
+    pen.ell(x + 8 * s, y - 2 * s, 94 * s, 20 * s, '#2b241d' if st.get('outfit') != 'prisoner' else '#3a3d46')
     # legs
     for side in (-1, 1):
         limb(pen, [(x + side * 22 * s, hip), (x + side * 40 * s, y - 25 * s)], o['pants'], 40 * s)
@@ -374,15 +463,19 @@ def stickman(pen, st):
         e = (sh[0] + f * el[0] * s, sh[1] + el[1] * s)
         h = (sh[0] + f * hd[0] * s, sh[1] + hd[1] * s)
         limb(pen, [sh, e], o['shirt'], 30 * s)
+        # Seamless shoulder fill so sleeve meets torso cleanly without an inner joint ring
+        pen.ell(sh[0], sh[1], 18 * s, 18 * s, o['shirt'])
         pen.line([e, h], 15 * s, INK)
         if front and st.get('prop'):
             hand_prop(pen, st['prop'], h[0], h[1], f, s)
         pen.ell(h[0], h[1], 21 * s, 21 * s, '#ffffff', INK, 6 * s)
 
     arm(sl, *ba, False)
-    # torso
+    # torso with subtle cel-shaded side highlight
     pen.poly([(x - 62 * s, sho), (x + 62 * s, sho), (x + 56 * s, hip + 12 * s), (x - 56 * s, hip + 12 * s)],
              o['shirt'], INK, 7 * s)
+    pen.poly([(x - 58 * s, sho + 5 * s), (x - 24 * s, sho + 5 * s),
+              (x - 26 * s, hip + 6 * s), (x - 52 * s, hip + 6 * s)], mix(o['shirt'], '#ffffff', 0.16))
     oc = st.get('outfit', 'casual')
     if oc == 'prisoner':
         pen.line([(x - 22 * s, sho), (x, sho + 45 * s), (x + 22 * s, sho)], 6 * s)
@@ -407,6 +500,8 @@ def stickman(pen, st):
     pen.line([(x, sho - 6 * s), (x, hy + R * 0.8)], 15 * s)
     head = st.get('head', '#ffffff')
     pen.ell(hx, hy, R, R, head, INK, 8 * s)
+    # Subtle soft cel-shading crescent on head bottom-right for 2D volume
+    pen.arc(hx + 4 * s, hy + 4 * s, R * 0.84, R * 0.84, 15, 115, max(4, 10 * s), mix(head, '#c8ceda', 0.55))
     if oc == 'police':
         pen.poly([(hx - R * 0.88, hy - R * 0.62), (hx + R * 0.88, hy - R * 0.62), (hx + R * 1.12, hy - R * 1.3),
                   (hx - R * 1.12, hy - R * 1.3)], '#22336e', INK, 6 * s)
@@ -480,7 +575,7 @@ def face(pen, cx, cy, R, f, st):
     else:
         pen.arc(mx, my - R * 0.15, R * 0.24, R * 0.16, 30, 150, R * 0.07)
     if fc == 'sad':
-        pen.ell(eyes[0][0] - erx * 0.3, eyes[0][1] + ery * 1.3, R * 0.07, R * 0.12, '#59b8ff')
+        pen.ell(eyes[0][0] - erx * 0.25, eyes[0][1] + ery * 1.15, R * 0.065, R * 0.11, '#4caeff', '#266da8', R * 0.02)
 
 
 def mark(pen, kind, x, top, R, font_fn):
@@ -490,7 +585,9 @@ def mark(pen, kind, x, top, R, font_fn):
         f = font_fn(max(12, int(R * 1.25 * pen.k)), arabic=is_ar_mark) if is_ar_mark else font_fn(max(12, int(R * 1.25 * pen.k)))
         pen.text(x + R * 0.95, top + R * 0.1, kind, f, '#ffffff', stroke=11)
     elif kind == 'sweat':
-        pen.ell(x + R * 1.05, top + R * 0.55, R * 0.13, R * 0.2, '#7fd0ff', INK, 4)
+        # Anchor sweat drop cleanly at the upper-right temple (head center = top + 1.5*R).
+        pen.ell(x + R * 0.68, top + R * 1.06, R * 0.11, R * 0.17, '#64c8ff', '#1e4e73', 4)
+        pen.ell(x + R * 0.65, top + R * 1.02, R * 0.035, R * 0.055, '#dff6ff')
     elif kind == 'anger':
         cx, cy, r = x + R * 1.05, top + R * 1.1, R * 0.24
         for a in range(4):

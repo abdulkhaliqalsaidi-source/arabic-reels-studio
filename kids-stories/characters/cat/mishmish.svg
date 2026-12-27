@@ -1,15 +1,70 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
-  <title>مشمش (mishmish) - Character Bible Canonical SVG</title>
-  <ellipse cx="120" cy="276" rx="50" ry="10" fill="#00000018"/>
-  <path d="M 158 220 Q 198 196 184 156" fill="none" stroke="#FFB74D" stroke-width="14" stroke-linecap="round"/>
-  <rect x="82" y="160" width="76" height="86" rx="28" fill="#FFD180" stroke="#4E342E" stroke-width="5"/>
-  <rect x="82" y="156" width="76" height="16" rx="8" fill="#4DB6AC" stroke="#4E342E" stroke-width="4"/>
-  <circle cx="120" cy="174" r="9" fill="#FFCA28" stroke="#4E342E" stroke-width="3"/>
-  <polygon points="78,86 68,48 104,70" fill="#FFB74D" stroke="#4E342E" stroke-width="5"/>
-  <polygon points="162,86 172,48 136,70" fill="#FFB74D" stroke="#4E342E" stroke-width="5"/>
-  <circle cx="120" cy="114" r="46" fill="#FFD180" stroke="#4E342E" stroke-width="5"/>
-  <circle cx="102" cy="110" r="6.5" fill="#4E342E"/>
-  <circle cx="138" cy="110" r="6.5" fill="#4E342E"/>
-  <polygon points="115,122 125,122 120,129" fill="#FF7043"/>
-  <path d="M 108 134 Q 120 144 132 134" fill="none" stroke="#4E342E" stroke-width="4" stroke-linecap="round"/>
+  <title>مشمش (mishmish) - Character Bible Illustrated Storybook SVG</title>
+  <defs>
+    <radialGradient id="catFur" cx="42%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FFE6B5"/>
+      <stop offset="68%" stop-color="#FFD180"/>
+      <stop offset="100%" stop-color="#E59C3C"/>
+    </radialGradient>
+    <linearGradient id="catEar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFAB91"/>
+      <stop offset="100%" stop-color="#F06D52"/>
+    </linearGradient>
+    <linearGradient id="catCollar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#26A69A"/>
+      <stop offset="50%" stop-color="#64D2C7"/>
+      <stop offset="100%" stop-color="#26A69A"/>
+    </linearGradient>
+    <radialGradient id="bellGold" cx="38%" cy="32%" r="66%">
+      <stop offset="0%" stop-color="#FFF2A6"/>
+      <stop offset="100%" stop-color="#D99812"/>
+    </radialGradient>
+    <radialGradient id="catShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#362216" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#362216" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="120" cy="274" rx="54" ry="12" fill="url(#catShadow)"/>
+
+  <!-- Playful curled striped tail -->
+  <path d="M 156 222 Q 204 196 186 150" fill="none" stroke="#4E342E" stroke-width="19" stroke-linecap="round"/>
+  <path d="M 156 222 Q 204 196 186 150" fill="none" stroke="#FFB74D" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 183 166 Q 190 162 195 166 M 181 184 Q 190 180 197 185" fill="none" stroke="#D97E18" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Cute paws -->
+  <ellipse cx="98" cy="248" rx="15" ry="9" fill="#FFF3E0" stroke="#4E342E" stroke-width="3.6"/>
+  <ellipse cx="142" cy="248" rx="15" ry="9" fill="#FFF3E0" stroke="#4E342E" stroke-width="3.6"/>
+
+  <!-- Body & Soft Tummy Patch -->
+  <rect x="81" y="160" width="78" height="88" rx="29" fill="url(#catFur)" stroke="#4E342E" stroke-width="4.5"/>
+  <ellipse cx="120" cy="208" rx="24" ry="30" fill="#FFF8E1" opacity="0.72"/>
+
+  <!-- Teal Collar & Glossy Gold Bell -->
+  <rect x="81" y="156" width="78" height="17" rx="8.5" fill="url(#catCollar)" stroke="#3E2723" stroke-width="3.8"/>
+  <circle cx="120" cy="176" r="10" fill="url(#bellGold)" stroke="#4E342E" stroke-width="2.8"/>
+  <circle cx="117" cy="172" r="2.2" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="120" cy="179" r="2" fill="#4E342E"/>
+
+  <!-- Ears with soft pink inner triangle -->
+  <polygon points="78,86 66,44 106,70" fill="url(#catFur)" stroke="#4E342E" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="81,79 74,56 97,71" fill="url(#catEar)"/>
+  <polygon points="162,86 174,44 134,70" fill="url(#catFur)" stroke="#4E342E" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="159,79 166,56 143,71" fill="url(#catEar)"/>
+
+  <!-- Head & Ginger Tabby Stripes -->
+  <circle cx="120" cy="114" r="47" fill="url(#catFur)" stroke="#4E342E" stroke-width="4.5"/>
+  <path d="M 108 72 L 111 86 M 120 68 L 120 84 M 132 72 L 129 86" stroke="#D97E18" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Eyes, Whiskers, Pink Nose & Smile -->
+  <ellipse cx="102" cy="110" rx="7" ry="8" fill="#3E2723"/>
+  <ellipse cx="138" cy="110" rx="7" ry="8" fill="#3E2723"/>
+  <circle cx="104.5" cy="107.2" r="2.9" fill="#FFFFFF"/>
+  <circle cx="140.5" cy="107.2" r="2.9" fill="#FFFFFF"/>
+  <circle cx="99.6" cy="112.8" r="1.2" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="135.6" cy="112.8" r="1.2" fill="#FFFFFF" opacity="0.8"/>
+  <path d="M 79 122 L 62 118 M 80 128 L 62 130 M 161 122 L 178 118 M 160 128 L 178 130"
+        stroke="#6D4C41" stroke-width="2.1" stroke-linecap="round" opacity="0.72"/>
+  <polygon points="114,122 126,122 120,130" fill="#FF7043" stroke="#BF360C" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M 106 136 Q 113 144 120 135 Q 127 144 134 136" fill="none" stroke="#4E342E" stroke-width="3.4" stroke-linecap="round"/>
 </svg>

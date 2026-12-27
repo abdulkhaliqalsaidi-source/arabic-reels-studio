@@ -383,8 +383,17 @@ def render_poster(ad, size_name='square'):
     else:
         base = Image.new('RGB', (W, H), th['bg'])
         if not th['light']:
-            base = add_glow(base, W * 0.5, H * 0.34, min(W, H) * 0.62, accent, 0.24)
-            base = add_glow(base, W * 0.5, H * 0.72, min(W, H) * 0.45, th['accent2'], 0.12)
+            base = add_glow(base, W * 0.5, H * 0.28, min(W, H) * 0.68, accent, 0.30)
+            base = add_glow(base, W * 0.18, H * 0.78, min(W, H) * 0.48, th['accent2'], 0.18)
+            base = add_glow(base, W * 0.84, H * 0.66, min(W, H) * 0.42, accent, 0.14)
+        # Subtle editorial surface grain so solid dark/light ad templates feel tactile
+        try:
+            import numpy as _np
+            _rng = _np.random.default_rng(7)
+            _arr = _np.asarray(base, dtype=_np.float32) + _rng.normal(0.0, 2.2 if th['light'] else 2.8, (H, W, 1)).astype(_np.float32)
+            base = Image.fromarray(_np.clip(_arr, 0, 255).astype(_np.uint8), mode='RGB')
+        except Exception:
+            pass
 
     pen = Pen(W, H)
 
@@ -668,12 +677,20 @@ def render_poster(ad, size_name='square'):
             for idx, feat in enumerate(feats):
                 cy = y + idx * (ch + gap) + ch / 2
                 col = (accent, th['accent2'], 'green')[idx % 3]
+                # Soft drop shadow + glassmorphic layered card + specular top rim
+                pen.rect([W / 2 - cw / 2 + 4 * scale, cy - ch / 2 + 8 * scale,
+                          W / 2 + cw / 2 + 4 * scale, cy + ch / 2 + 8 * scale],
+                         fill=(0, 0, 0), r=24 * scale, alpha=85)
                 pen.rect([W / 2 - cw / 2, cy - ch / 2, W / 2 + cw / 2, cy + ch / 2],
-                         fill=th['surface'], outline=col, w=3, r=24 * scale, alpha=235)
-                dot_x = (W / 2 + cw / 2 - 44 * scale) if is_ar else (W / 2 - cw / 2 + 44 * scale)
+                         fill=th['surface'], outline=col, w=2.5, r=24 * scale, alpha=238)
+                pen.line([(W / 2 - cw / 2 + 30 * scale, cy - ch / 2 + 2 * scale),
+                          (W / 2 + cw / 2 - 30 * scale, cy - ch / 2 + 2 * scale)],
+                         (255, 255, 255), 2, alpha=70)
+                dot_x = (W / 2 + cw / 2 - 48 * scale) if is_ar else (W / 2 - cw / 2 + 48 * scale)
+                pen.circle(dot_x, cy, 22 * scale, fill=col, alpha=48)
                 pen.circle(dot_x, cy, 12 * scale, fill=col)
-                f_ft, _ = fit_font('bold', 30 * scale, [feat], cw - int(120 * scale), arabic=is_ar, family=fam, min_size=20)
-                tx = (dot_x - 34 * scale) if is_ar else (dot_x + 34 * scale)
+                f_ft, _ = fit_font('bold', 29 * scale, [feat], cw - int(130 * scale), arabic=is_ar, family=fam, min_size=19)
+                tx = (dot_x - 36 * scale) if is_ar else (dot_x + 36 * scale)
                 pen.draw_colored_line(tx, cy, feat, f_ft, th['text'], light=th['light'], align='right' if is_ar else 'left')
         draw_cta_and_price(pen, ad, th, W / 2, H - int(175 * scale), scale, fam, is_ar)
         footer = ' • '.join(x for x in (ad.get('brand_name'), ad.get('contact')) if x)

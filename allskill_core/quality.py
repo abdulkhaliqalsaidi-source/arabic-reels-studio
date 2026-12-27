@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .errors import ValidationError
+from .fonts import default_arabic_font_path, default_latin_font_path, load_truetype_font
 
 
 @dataclass
@@ -699,13 +700,14 @@ def generate_contact_sheet(
             for i in range(count)
         ]
 
-    repo_root = Path(__file__).resolve().parents[1]
-    ar_font_path = repo_root / "ad-studio" / "fonts" / "Cairo-Black.ttf"
-    lat_font_path = repo_root / "ad-studio" / "fonts" / "Inter-Bold.otf"
     try:
-        label_font = ImageFont.truetype(str(ar_font_path if ar_font_path.is_file() else lat_font_path), 18)
-    except OSError:
-        label_font = ImageFont.load_default()
+        ar_font_path = default_arabic_font_path()
+        label_font = load_truetype_font(ar_font_path, 18)
+    except (ValidationError, OSError):
+        try:
+            label_font = load_truetype_font(default_latin_font_path(bold_only=True), 18)
+        except (ValidationError, OSError):
+            label_font = ImageFont.load_default()
 
     thumbs: List[Tuple[Image.Image, str]] = []
     with tempfile.TemporaryDirectory(prefix="allskill-sheet-") as tmp:

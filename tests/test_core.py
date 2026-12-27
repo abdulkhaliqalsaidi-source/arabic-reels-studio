@@ -142,7 +142,7 @@ class TestCoreTextAndTimeline(unittest.TestCase):
                         validate_skill_document(skill, document, document_path=str(path))
                         sample_path = sample_path or (skill, path)
                         count += 1
-        self.assertEqual(count, 43)
+        self.assertEqual(count, 44)
         with self.assertRaisesRegex(ValidationError, "Invalid mapdocs document"):
             validate_skill_document("mapdocs", {"beats": []})
         with self.assertRaisesRegex(ValidationError, "references a speaker missing from cast"):

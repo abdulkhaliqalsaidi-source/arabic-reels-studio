@@ -496,7 +496,7 @@ class Renderer:
         s = 1 + 0.14 * max(0, 1 - age / 0.12)
         if s > 1.001:
             img = img.resize((int(img.width * s), int(img.height * s)), Image.BILINEAR)
-        y = int(H * float(self.sk.get('caption_y', 0.70)))
+        y = int(H * float(self.sk.get('caption_y', 0.865)))
         frame.alpha_composite(img, (int((W - img.width) / 2), int(y - img.height / 2)))
 
     def card(self, t):

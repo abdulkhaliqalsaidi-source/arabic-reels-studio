@@ -34,8 +34,9 @@ export const EnvironmentLayer: React.FC<Props> = ({
   const foreX = (baseDrift + cameraOffsetX) * 0.9;
 
   const isIndoor = bg === "house" || bg === "bedroom" || bg === "school";
-  const celestialX = width * (time === "day" ? 0.82 : time === "sunset" ? 0.78 : 0.82);
-  const celestialY = height * (time === "sunset" ? 0.34 : 0.16);
+  // Keep sun/moon clear of the top-right Arabic title badge on horizontal 16:9 exports!
+  const celestialX = width * (isVertical ? 0.80 : (time === "sunset" ? 0.24 : 0.22));
+  const celestialY = height * (time === "sunset" ? 0.34 : 0.17);
 
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
@@ -143,18 +144,28 @@ export const EnvironmentLayer: React.FC<Props> = ({
             />
           )}
 
-          {/* Forest & Garden rounded trees & flowers */}
+          {/* Forest & Garden varied storybook trees with layered shading & wildflowers */}
           {(bg === "forest" || bg === "garden") &&
-            [0.09, 0.24, 0.78, 0.92].map((r, i) => {
-              const tx = width * r;
-              const ty = horizonY - 12;
-              const s = (isVertical ? 0.85 : 1.1) * (i % 2 === 0 ? 1.0 : 0.88);
+            [
+              { r: 0.08, s: 1.18, dy: -6, tilt: -2, tint: 1 },
+              { r: 0.22, s: 0.82, dy: -18, tilt: 1.5, tint: 0 },
+              { r: 0.78, s: 0.90, dy: -14, tilt: -1.2, tint: 0 },
+              { r: 0.93, s: 1.24, dy: -4, tilt: 2.0, tint: 1 },
+            ].map((cfg, i) => {
+              const tx = width * cfg.r;
+              const ty = horizonY + cfg.dy;
+              const s = (isVertical ? 0.82 : 1.06) * cfg.s;
+              const crown = cfg.tint ? pal.ground : pal.hillMid;
+              const shadeC = cfg.tint ? pal.hillMid : pal.hillFar;
               return (
-                <g key={`tree_${i}`} transform={`translate(${tx}, ${ty}) scale(${s})`}>
+                <g key={`tree_${i}`} transform={`translate(${tx}, ${ty}) rotate(${cfg.tilt}) scale(${s})`}>
+                  <ellipse cx={0} cy={12} rx={48} ry={11} fill="#1E3520" opacity={0.18} />
                   <rect x={-16} y={-88} width={32} height={105} rx={10} fill="#795548" />
-                  <circle cx={0} cy={-130} r={68} fill={pal.ground} />
-                  <circle cx={-42} cy={-105} r={46} fill={pal.hillMid} />
-                  <circle cx={42} cy={-105} r={46} fill={pal.hillMid} />
+                  <rect x={-12} y={-84} width={9} height={92} rx={4} fill="#9C7160" opacity={0.55} />
+                  <circle cx={0} cy={-130} r={68} fill={crown} />
+                  <circle cx={-42} cy={-105} r={46} fill={shadeC} />
+                  <circle cx={42} cy={-105} r={46} fill={shadeC} />
+                  <circle cx={-18} cy={-152} r={24} fill="#FFFFFF" opacity={0.14} />
                   {bg === "garden" && (
                     <>
                       <circle cx={-20} cy={-135} r={9} fill="#FF8A80" />
@@ -247,6 +258,19 @@ export const EnvironmentLayer: React.FC<Props> = ({
             fill={pal.path}
             opacity={0.72}
           />
+          {!isIndoor && (bg === "forest" || bg === "garden") &&
+            [0.08, 0.16, 0.29, 0.73, 0.84, 0.91].map((fr, fi) => (
+              <g key={`flw_${fi}`} transform={`translate(${width * fr}, ${horizonY + 46 + (fi % 3) * 34})`}>
+                <path d="M -8 6 Q -6 -8 -1 -12 M 0 6 Q 2 -10 8 -14 M 8 6 Q 11 -5 15 -8"
+                      fill="none" stroke={pal.hillMid} strokeWidth={4} strokeLinecap="round" opacity={0.8} />
+                {fi % 2 === 0 && (
+                  <>
+                    <circle cx={-1} cy={-14} r={6} fill={fi % 4 === 0 ? "#FFF176" : "#FFAB91"} />
+                    <circle cx={-1} cy={-14} r={2.4} fill="#FFFFFF" opacity={0.85} />
+                  </>
+                )}
+              </g>
+            ))}
         </g>
 
         {/* Gentle Kids Weather Particles (Leaves / Fireflies / Rain / Snow) */}

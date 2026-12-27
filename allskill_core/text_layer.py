@@ -15,23 +15,16 @@ from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageFont
 
 from .arabic import has_arabic, shape_text
 from .errors import ValidationError
+from .fonts import default_arabic_font_path, default_latin_font_path, load_truetype_font
 
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-_DEFAULT_ARABIC_FONT = _REPOSITORY_ROOT / "ad-studio" / "fonts" / "Cairo-Black.ttf"
-_DEFAULT_LATIN_FONT = _REPOSITORY_ROOT / "ad-studio" / "fonts" / "Inter-Black.otf"
 _SUPPORTED_STYLES = {"classic", "glass_card", "pill", "lower_third"}
 _SUPPORTED_ACCENT_BARS = {"none", "left", "right", "top", "bottom"}
 
 
 def _load_font(font_path: Path, font_size: int) -> ImageFont.FreeTypeFont:
-    try:
-        layout_engine = ImageFont.Layout.BASIC if hasattr(ImageFont, "Layout") else None
-        if layout_engine is not None:
-            return ImageFont.truetype(str(font_path), font_size, layout_engine=layout_engine)
-        return ImageFont.truetype(str(font_path), font_size)
-    except OSError as exc:
-        raise ValidationError("Could not load native text font %s: %s" % (font_path, exc)) from exc
+    return load_truetype_font(font_path, font_size)
 
 
 def _draw_styled_card(
@@ -166,7 +159,7 @@ def render_text_layer(text: str, width: int, height: int, options: Dict[str, Any
         if not font_path.is_absolute():
             font_path = _REPOSITORY_ROOT / font_path
     else:
-        font_path = _DEFAULT_ARABIC_FONT if is_arabic else _DEFAULT_LATIN_FONT
+        font_path = default_arabic_font_path() if is_arabic else default_latin_font_path()
     if not font_path.is_file():
         raise ValidationError("Native text font does not exist: %s" % font_path)
     font = _load_font(font_path, font_size)

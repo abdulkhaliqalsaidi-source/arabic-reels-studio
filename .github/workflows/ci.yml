@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python 3.11 Tests & Schema Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+            requirements-studio.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt -r requirements-studio.txt
+
+      - name: Byte-compile core, studio, and tests
+        run: python -m compileall -q allskill_core studio tests
+
+      - name: Validate JSON schemas and studio posts metadata
+        run: |
+          python -c "
+          import json, pathlib
+          for p in sorted(pathlib.Path('schemas').glob('*.json')):
+              json.loads(p.read_text(encoding='utf-8'))
+          json.loads(pathlib.Path('studio/posts.json').read_text(encoding='utf-8'))
+          assert not pathlib.Path('kids-stories/storytelling/storytelling').exists(), 'stale nested kids-stories folder found'
+          print('JSON and hygiene checks OK')
+          "
+
+      - name: Run core and studio extension tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run individual skill test suites
+        run: |
+          python -m unittest discover -s stickman/tests -v
+          python -m unittest discover -s mony/tests -v
+          python -m unittest discover -s mapdocs/tests -v
+          python -m unittest discover -s ad-studio/tests -v
+          python -m unittest discover -s parking-tutorial-video-skill/tests -v
+          python -m unittest discover -s 2d-animated-ad-creator-skill/tests -v

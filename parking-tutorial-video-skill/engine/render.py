@@ -522,7 +522,14 @@ class Renderer:
         im.alpha_composite(ov.reduce(2))
         if pose:
             axle, hd, st, gear, moving = pose
-            lights = 'reverse' if gear == 'R' and moving else ('brake' if not moving and p['kind'] != 'done' else None)
+            if gear == 'R' and moving:
+                lights = 'reverse'
+            elif not moving and p['kind'] != 'done':
+                lights = 'brake'
+            elif moving and abs(st) > 12 and int(t * 3) % 2 == 0:
+                lights = 'turn_left' if st < 0 else 'turn_right'
+            else:
+                lights = None
             park.paste_car(im, self.car, park.car_center(axle, hd), hd, st, lights)
         if p['kind'] in ('wrong_hit', 'done'):
             self.stamps(im, p, pose, lt, S)
@@ -601,15 +608,32 @@ class Renderer:
         d.rounded_rectangle([160 - w / 2 - 18, 322, 160 + w / 2 + 18, 366], 22, fill=gc)
         d.text((160, 344), disp_lbl, font=f, fill='#0b0e1a', anchor='mm')
         if pose and abs(st) > 3:
+            turns = abs(st) / park.MAX_STEER * 1.5
             if is_ar:
                 side = 'يسار' if st < 0 else 'يمين'
                 txt = ('لف كامل ' if abs(st) > 30 else 'لف ') + side
+                turn_txt = f'{turns:.1f} لفة {side}'
             else:
                 side = 'LEFT' if st < 0 else 'RIGHT'
                 txt = ('FULL LOCK ' if abs(st) > 30 else 'TURN ') + side
+                turn_txt = f'{turns:.1f} turns {side}'
             f2 = font(22, arabic=is_ar, family=fam if is_ar else None)
             disp_t = shape_text(txt, rtl=True) if is_ar else txt
-            d.text((160, 388), disp_t, font=f2, fill='#ffffff', anchor='mm', stroke_width=3, stroke_fill=(16, 18, 14))
+            d.text((160, 381), disp_t, font=f2, fill='#ffffff', anchor='mm', stroke_width=3, stroke_fill=(16, 18, 14))
+            f3 = font(17, arabic=is_ar, family=fam if is_ar else None)
+            disp_turn = shape_text(turn_txt, rtl=True) if is_ar else turn_txt
+            tw = d.textlength(disp_turn, font=f3)
+            d.rounded_rectangle([160 - tw / 2 - 12, 396, 160 + tw / 2 + 12, 422], 13, fill=(24, 30, 44, 220), outline=HILITE, width=2)
+            d.text((160, 409), disp_turn, font=f3, fill=HILITE, anchor='mm')
+        elif pose:
+            f3 = font(18, arabic=is_ar, family=fam if is_ar else None)
+            disp_st = shape_text('المقود مستقيم', rtl=True) if is_ar else 'WHEEL STRAIGHT'
+            tw = d.textlength(disp_st, font=f3)
+            d.rounded_rectangle([160 - tw / 2 - 12, 376, 160 + tw / 2 + 12, 408], 16, fill=(24, 30, 44, 200))
+            d.text((160, 392), disp_st, font=f3, fill=(210, 222, 236), anchor='mm')
+        # Live PiP Backup Camera Aid when reversing (real rear-bumper obstacle proximity + dynamic curved guide lines!)
+        if pose and gear == 'R' and p['kind'] not in ('intro', 'card'):
+            self._draw_backup_pip(im, d, pose, is_ar, fam)
         if not include_text:
             return
         x0 = 290
@@ -633,6 +657,72 @@ class Renderer:
             d.text((W / 2, H - 150), shape_text(h_txt, rtl=True) if h_ar else h_txt,
                    font=font(30, arabic=h_ar, family=fam if h_ar else None),
                    fill=(255, 255, 255, 210), anchor='mm', stroke_width=3, stroke_fill=(16, 18, 14))
+
+    def _draw_backup_pip(self, im, d, pose, is_ar, fam):
+        """Render a crisp live Picture-in-Picture backup camera with steering guide arcs & real proximity distance."""
+        axle, hd, st, _gear, _moving = pose
+        pw, ph = 290, 210
+        x0, y0 = 36, H - ph - 48
+        x1, y1 = x0 + pw, y0 + ph
+
+        # Compute real nearest obstacle distance from rear bumper center (3 samples)
+        boxes = park.obstacles(self.plan)
+        rear_pts = [
+            park.body_point(axle, hd, -park.REAR_TO_AXLE, s_off)
+            for s_off in (-park.CAR_W * 0.4, 0.0, park.CAR_W * 0.4)
+        ]
+        min_dist = 999.0
+        for (bx0, by0, bx1, by1) in boxes:
+            for (rx, ry) in rear_pts:
+                dx = max(bx0 - rx, 0.0, rx - bx1)
+                dy = max(by0 - ry, 0.0, ry - by1)
+                dist = math.hypot(dx, dy)
+                if dist < min_dist:
+                    min_dist = dist
+        if min_dist < 28:
+            level_col, status_txt = (255, 62, 62), ('خطر! توقف' if is_ar else 'STOP!')
+        elif min_dist < 78:
+            level_col, status_txt = (255, 184, 48), ('انتبه' if is_ar else 'CAUTION')
+        else:
+            level_col, status_txt = (61, 220, 132), ('مسافة آمنة' if is_ar else 'CLEAR')
+
+        # Glassmorphic dark camera monitor card
+        pip = Image.new('RGBA', (pw, ph), (12, 16, 24, 232))
+        pd = ImageDraw.Draw(pip)
+        # Subtle asphalt perspective trapezoid floor inside camera feed
+        pd.polygon([(0, ph), (pw, ph), (int(pw * 0.78), int(ph * 0.28)), (int(pw * 0.22), int(ph * 0.28))],
+                   fill=(42, 46, 56, 235))
+        pd.line([(0, int(ph * 0.28)), (pw, int(ph * 0.28))], fill=(88, 96, 114, 180), width=1)
+        # Dynamic curved green/yellow/red trajectory lines shifted by steering angle
+        curve_shift = (st / park.MAX_STEER) * 58.0
+        for lx_base, side_s in ((int(pw * 0.16), -1), (int(pw * 0.84), 1)):
+            pts = []
+            for k in range(10):
+                u = k / 9.0
+                py_k = ph - 18 - u * (ph * 0.62)
+                taper = side_s * (u * 52.0)
+                bend = curve_shift * (u * u)
+                pts.append((lx_base - taper + bend, py_k))
+            pd.line(pts[:4], fill=(255, 64, 64, 235), width=4)
+            pd.line(pts[3:7], fill=(255, 198, 42, 235), width=4)
+            pd.line(pts[6:], fill=(61, 220, 132, 235), width=4)
+        # Horizontal distance ticks
+        for frac, col_t in ((0.76, (255, 64, 64, 210)), (0.56, (255, 198, 42, 210)), (0.38, (61, 220, 132, 210))):
+            ry = int(ph * frac)
+            span = int(pw * (0.28 + (frac - 0.38) * 0.45))
+            bend = int(curve_shift * ((0.85 - frac) ** 2))
+            pd.line([(pw // 2 - span + bend, ry), (pw // 2 + span + bend, ry)], fill=col_t, width=2)
+        # Rear bumper bar indicator + border
+        pd.rounded_rectangle([0, 0, pw - 1, ph - 1], radius=20, outline=level_col + (245,), width=3)
+        hdr = 'كاميرا خلفية' if is_ar else 'REAR CAM'
+        f_h = font(16, arabic=is_ar, family=fam if is_ar else None)
+        pd.rounded_rectangle([10, 8, pw - 10, 38], radius=10, fill=(10, 14, 22, 210))
+        pd.text((18, 23), shape_text(hdr, rtl=True) if is_ar else hdr, font=f_h, fill='#e6eef8', anchor='lm')
+        pd.text((pw - 18, 23), shape_text(status_txt, rtl=True) if is_ar else status_txt, font=f_h, fill=level_col, anchor='rm')
+        # Soft corner mask
+        mask = Image.new('L', (pw, ph), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, pw - 1, ph - 1], radius=20, fill=255)
+        im.paste(pip, (x0, y0), mask)
 
     def card(self, lt):
         is_ar = bool(self.cfg.get('_ar'))
