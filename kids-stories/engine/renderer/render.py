@@ -199,7 +199,63 @@ def main():
     ap.add_argument('--out-dir')
     ap.add_argument('--commercial', action='store_true')
     ap.add_argument('--allow-unvoiced-render', action='store_true')
+    ap.add_argument('--engine', choices=['remotion', 'motion'], default='remotion',
+                    help='visual renderer: remotion (default) or motion (shared MIT Revideo Canvas2D)')
     a = ap.parse_args()
+    if a.engine == 'motion':
+        with open(a.story, encoding='utf8') as fh:
+            story = json.load(fh)
+        story['_dir'] = os.path.dirname(os.path.abspath(a.story))
+        with open(SETTINGS_PATH, encoding='utf8') as fh:
+            settings = json.load(fh)
+        with open(AGE_PROFILES_PATH, encoding='utf8') as fh:
+            profiles = json.load(fh)
+        bible = load_bible()
+        envs = load_environments()
+        age_profile = profiles[story['age_group']]
+        payload, timeline = prepare_remotion_payload(
+            story, bible, envs, age_profile, settings, voice_provider=a.voice, write_audio=False,
+        )
+        base_out = os.path.abspath(a.out_dir) if a.out_dir else os.path.join(SKILL_ROOT, 'output', story['id'])
+        os.makedirs(base_out, exist_ok=True)
+        w, h = (1080, 1920) if a.format == 'vertical' else (1920, 1080)
+        out_mp4 = os.path.join(base_out, f'{story["id"]}-motion-{"9x16" if a.format == "vertical" else "16x9"}.mp4')
+        wav_tmp = out_mp4 + '.wav'
+        vid_tmp = out_mp4 + '.silent.mp4'
+        spec_tmp = out_mp4 + '.motion.json'
+        write_wav(wav_tmp, timeline['audioPcm'])
+        with open(spec_tmp, 'w', encoding='utf8') as fh:
+            json.dump(payload, fh, ensure_ascii=False)
+        repo_root = os.path.dirname(SKILL_ROOT)
+        motion_dir = os.path.join(repo_root, 'motion-engine')
+        render_script = os.path.join(motion_dir, 'render.mjs')
+        if not os.path.isfile(render_script) or not os.path.isdir(os.path.join(motion_dir, 'node_modules')):
+            raise SystemExit('Revideo motion engine is not installed. Run: cd motion-engine && npm install')
+        try:
+            subprocess.run(
+                [
+                    'node', render_script, '--skill', 'kids',
+                    '--spec', spec_tmp, '--out', os.path.abspath(vid_tmp),
+                    '--width', str(w), '--height', str(h), '--fps', '30',
+                ],
+                check=True, cwd=motion_dir,
+            )
+            subprocess.run(
+                [
+                    V.ffmpeg_bin(), '-y', '-v', 'error',
+                    '-i', vid_tmp, '-i', wav_tmp,
+                    '-map', '0:v:0', '-map', '1:a:0',
+                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+                    '-shortest', '-movflags', '+faststart', out_mp4,
+                ],
+                check=True,
+            )
+        finally:
+            for tmp_p in (spec_tmp, vid_tmp, wav_tmp):
+                if os.path.exists(tmp_p):
+                    os.remove(tmp_p)
+        print(json.dumps({'mode': 'motion', 'output': out_mp4, 'width': w, 'height': h}, ensure_ascii=False, indent=2))
+        return
     res = render_story(
         a.story, fmt=a.format, voice_provider=a.voice, audio_only=a.audio_only,
         still_sec=a.still, out_dir=a.out_dir, commercial=a.commercial,

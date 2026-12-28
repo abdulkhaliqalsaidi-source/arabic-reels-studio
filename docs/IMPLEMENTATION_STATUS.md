@@ -56,6 +56,18 @@
 - **Commercial White-Label Release Pack (2026-12-27):**
   - Added `setup_brand.py`, `install.ps1`, `install.sh`, `START_HERE_AR.md`, `EULA_AR.md`, `THIRD_PARTY_NOTICES.md`, `STORE_PAGE_AR.md`, `scripts/build_release_bundle.py`, and `tests/test_commercial_pack.py` (generating leak-verified `dist/arabic-reels-studio-bundle-v1.0.0.zip`).
   - Latest total verified suite count: **73 tests** across core + all 6 Python skill suites (plus `6/6` SVG XML checks and extracted-bundle smoke test).
+- **Transparent Caption Text & Offline Satellite Maps (2026-12-28):**
+  - Removed solid/dark caption box backgrounds by default across all 7 skills (`allskill_core/scene_adapters.py`, `stickman`, `parking-tutorial-video-skill`, `2d-animated-ad-creator-skill`, `mapdocs`, `mony`, and `kids-stories`), replacing them with crisp stroke outlines (`textShadow` in Remotion) while keeping `--pro-style` glass cards and `ad-studio` poster design elements opt-in.
+  - Added offline Public-Domain `satellite` theme to `mapdocs` powered by NASA Blue Marble Next Generation (`mapdocs/data/world_satellite.jpg`, `5400x2700`, Equirectangular -> Web Mercator bilinear resampling, translucent country borders & glowing terrain-preserving highlights).
+- **Shared MIT Motion-Graphics Engine (`motion-engine/`, Revideo 0.11.0, All 7/7 Skills, 2026-12-28):**
+  - Added unified MIT-licensed Revideo Canvas2D + HarfBuzz RTL motion-graphics engine (`motion-engine/`) reusing system Chrome/Edge (`executablePath` auto-detection) and deterministic FFmpeg audio muxing (`-map 0:v:0 -map 1:a:0`).
+  - Integrated opt-in `--engine motion` across **all 7 skills** (`mony`, `mapdocs`, `stickman`, `parking-tutorial-video-skill`, `2d-animated-ad-creator-skill`, `ad-studio`, `kids-stories`) while keeping lightweight default renderers intact.
+  - All 7/7 skills passed strict `tsc --noEmit` and real `9:16` MP4 + audio verification (`max_volume` non-silent across all 7).
+- **Broadcast Arabic TTS Pronunciation Engine (`allskill_core/arabic_tts.py`, 2026-12-28):**
+  - Centralized offline Arabic pronunciation pipeline wired into `allskill_core/audio_engine.py`, `mapdocs`, `mony`, `stickman`, `parking-tutorial-video-skill`, and `kids-stories` (covering `edge-tts`, `ElevenLabs`, and `OpenRouter`).
+  - Added full Arabic number/decimal/percentage/currency/unit/range verbalizer (`0..999,999,999` + Eastern Arabic-Indic digits), extended tech/brand/acronym phonetic dictionary (ASCII-boundary safe for `وAI`, `و4K`, `الواي فاي`), curated auto-tashkeel lexicon (respects manual diacritics), Waqf pause normalization, `<repo>/pronunciation_ar.json` custom dictionary, optional `mishkal` hook, `audit_arabic_tts_text`, and `ELEVENLABS_MODEL` env override.
+  - Tuned ElevenLabs Arabic defaults (`stability=0.48`, `similarity_boost=0.80`, `style=0.08`, `use_speaker_boost=True`) to eliminate robotic stiffness and over-exaggeration artifacts.
+  - Verified via `tests/test_arabic_tts.py` (**6/6 PASS**).
 - **CLI temp smoke tests (all deleted after check):**
   - `ad-studio --commercial --size square --scene-duration 0.6` -> exit 0, `1080x1080`, `4.6s`, `340,861 bytes`, `black_freeze: PASS`, `ocr: WARN (no backend installed)`.
   - `stickman --scene-timeline --voice none --fast` -> exit 0, `1,269,782 bytes`, `project.json` valid schema `1.0`.

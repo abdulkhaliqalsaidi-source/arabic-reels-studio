@@ -3,7 +3,7 @@
   "lang": "ar",
   "scene": "cafe",
   "font": "tajawal",
-  "caption_box": true,
+  "caption_box": false,
   "karaoke": true,
   "voice": "free",
   "end_shot": "wide",

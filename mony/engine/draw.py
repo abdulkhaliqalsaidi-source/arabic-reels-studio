@@ -340,21 +340,25 @@ class Pen:
         o = rgb(outline) + (alpha,) if outline else None
         self.d.rounded_rectangle([v * K for v in box], int(r * K), fill=f, outline=o, width=int(w * K))
 
-    def text(self, xy, s, f, col, anchor='mm', alpha=255, spacing=0, shaped=False):
+    def text(self, xy, s, f, col, anchor='mm', alpha=255, spacing=0, shaped=False, stroke_w=0, stroke_fill=None):
         x, y = xy
         is_ar = has_arabic(s)
         if is_ar:
             if not shaped:
                 s = shape_text(s, rtl=True)
             spacing = 0
+        sw = int(stroke_w * K) if stroke_w else 0
+        sf = (rgb(stroke_fill) + (alpha,)) if (sw and stroke_fill is not None) else None
         if spacing:
             total = sum(f.getlength(ch) for ch in s) + spacing * K * (len(s) - 1)
             cx = x * K - total / 2 if anchor[0] == 'm' else x * K
             for ch in s:
-                self.d.text((cx, y * K), ch, font=f, fill=rgb(col) + (alpha,), anchor='l' + anchor[1])
+                self.d.text((cx, y * K), ch, font=f, fill=rgb(col) + (alpha,), anchor='l' + anchor[1],
+                            stroke_width=sw, stroke_fill=sf)
                 cx += f.getlength(ch) + spacing * K
             return
-        self.d.text((x * K, y * K), s, font=f, fill=rgb(col) + (alpha,), anchor=anchor)
+        self.d.text((x * K, y * K), s, font=f, fill=rgb(col) + (alpha,), anchor=anchor,
+                    stroke_width=sw, stroke_fill=sf)
 
     def arc(self, box, a0, a1, col, w, alpha=255):
         self.d.arc([v * K for v in box], a0, a1, fill=rgb(col) + (alpha,), width=int(w * K))

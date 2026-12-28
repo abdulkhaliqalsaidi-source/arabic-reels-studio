@@ -11,8 +11,10 @@
 - **`Cairo-Black.ttf`، `Tajawal-Black.ttf`، `Inter-Black.otf`، `Inter-Bold.otf`، `Inter-ExtraBoldItalic.otf`:** مرخّصة تحت **SIL Open Font License 1.1 (`OFL.txt`)** — تسمح بالاستخدام التجاري وإعادة التوزيع مع الاحتفاظ بملف الترخيص `OFL.txt`.
 - **`DejaVuSansMono-Bold.ttf`:** مرخّص تحت رخصة **Bitstream Vera / DejaVu (`DejaVu-LICENSE.txt`)**.
 
-## 2. البيانات الجغرافية (`mapdocs/data/world.geojson`)
-- مأخوذة من **Natural Earth (50m)** — **Public Domain** (متاحة للاستخدام التجاري والتعديل).
+## 2. البيانات الجغرافية وخرائط القمر الصناعي (`mapdocs/data/`)
+- **`world.geojson`:** مأخوذة من **Natural Earth (50m)** — **Public Domain** (متاحة للاستخدام التجاري والتعديل).
+- **`world_satellite.jpg` (`5400×2700`):** مأخوذة من **NASA Earth Observatory — Blue Marble Next Generation (July 2004, Topography & Bathymetry)** — **Public Domain** (ملكية عامة، غير محمية بحقوق نشر، تعمل بالكامل Offline بدون إنترنت أو مفاتيح API).
+  - المصدر: `https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/july/world.topo.bathy.200407.3x5400x2700.jpg`
 
 ## 3. حزم Python وFFmpeg
 - `Pillow`, `numpy`, `arabic-reshaper`, `python-bidi`, `jsonschema`, `fastapi`, `uvicorn`, `pydantic`, `imageio-ffmpeg`: مكتبات مفتوحة المصدر (راجع رخصة كل حزمة عند التوزيع).
@@ -22,8 +24,9 @@
 - **`edge-tts` (الخيار المجاني `--voice free`):** غير معتمد للنشر التجاري ضمن هذا المشروع وموسوم داخلياً بـ `commercial_allowed=False`. يُستخدم للاختبار والمعاينة الشخصية فقط.
 - **النشر التجاري الآمن:** استخدم تسجيلاتك البشرية (`--voice files`) أو اشتراكاً تجارياً مرخّصاً (مثل `ElevenLabs` المدفوع) أو الوضع الصامت مع الموسيقى البرمجية الأصلية (`--voice none`).
 
-## 5. تنبيه خاص حول `Remotion` (`kids-stories`)
-- **Remotion** ليس مفتوح المصدر بالكامل؛ مجاني للأفراد والفرق/الشركات الصغيرة (حسب حدود الترخيص الرسمية لـ Remotion حتى 3 أفراد)، بينما تتطلب الفرق الأكبر أو خدمات الأتمتة السحابية ترخيص **Remotion Company / Cloud** مدفوعاً مباشرةً من Remotion.
+## 5. تنبيه خاص حول `Remotion` (`kids-stories`) و`Revideo` (`motion-engine/`)
+- **`Revideo` (`@revideo/*@0.11.0` داخل `motion-engine/`):** مرخّص تحت رخصة **MIT** — مجاني بالكامل للاستخدام التجاري والشركات من أي حجم.
+- **`Remotion` (المسار الاختياري القديم داخل `kids-stories/engine/remotion/`):** ليس مفتوح المصدر بالكامل؛ مجاني للأفراد والفرق الصغيرة حتى 3 أفراد فقط، بينما تتطلب الفرق الأكبر ترخيص **Remotion Company / Cloud** مدفوعاً. استخدام `--engine motion` يتجنّب هذا القيد تماماً.
 
 ## 6. الموسيقى والمؤثرات الصوتية البرمجية
 - جميع الموسيقى الخلفية والمؤثرات المولّدة عبر `allskill_core/audio_engine.py` وملفات `sfx.py` مُنشأة رياضياً برمجياً بدون عينات صوتية محمية بحقوق نشر.

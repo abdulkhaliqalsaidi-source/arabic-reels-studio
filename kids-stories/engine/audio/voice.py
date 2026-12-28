@@ -120,7 +120,7 @@ def _elevenlabs_keys():
     return [k.strip() for k in raw.split(',') if k.strip()]
 
 
-def synthesize_elevenlabs(text, voice_preset, cache_dir, stability=0.62, style=0.14):
+def synthesize_elevenlabs(text, voice_preset, cache_dir, stability=0.48, style=0.08):
     keys = _elevenlabs_keys()
     if not keys:
         raise SystemExit('ELEVENLABS_API_KEY (or ELEVENLABS_API_KEYS) is not set in environment.')
@@ -128,18 +128,23 @@ def synthesize_elevenlabs(text, voice_preset, cache_dir, stability=0.62, style=0
     if preset_l in FORBIDDEN_FREE_VOICES:
         raise SystemExit(f'Voice {voice_preset!r} is forbidden by studio rules.')
     vid = ELEVENLABS_VOICES.get(preset_l, voice_preset)
-    cleaned = clean_arabic_tts(text)
-    h = hashlib.sha256(f'elevenlabs|{vid}|{stability}|{style}|{cleaned}'.encode('utf8')).hexdigest()[:16]
+    try:
+        from allskill_core.arabic_tts import prepare_arabic_speech
+        cleaned = prepare_arabic_speech(text)
+    except Exception:
+        cleaned = clean_arabic_tts(text)
+    model_id = os.environ.get('ELEVENLABS_MODEL') or 'eleven_multilingual_v2'
+    h = hashlib.sha256(f'elevenlabs|{model_id}|{vid}|{stability}|{style}|{cleaned}'.encode('utf8')).hexdigest()[:16]
     os.makedirs(cache_dir, exist_ok=True)
     out = os.path.join(cache_dir, f'{h}.mp3')
     if os.path.exists(out) and os.path.getsize(out) > 256:
         return out
     body = {
         'text': cleaned,
-        'model_id': 'eleven_multilingual_v2',
+        'model_id': model_id,
         'voice_settings': {
             'stability': stability,
-            'similarity_boost': 0.78,
+            'similarity_boost': 0.80,
             'style': style,
             'use_speaker_boost': True,
         },

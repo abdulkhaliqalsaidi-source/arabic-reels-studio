@@ -9,14 +9,14 @@ Creates vertical `1080x1920` map documentary Reels & Shorts 100% with code — z
 
 ## Capabilities
 - **Real World Map (`data/world.geojson`):** Natural Earth 50m country polygons with Web Mercator camera fly-to (`lon`, `lat`, `zoom`, continuous `drift`).
-- **3 Documentary Themes (`theme`):** `dark_geo` (geopolitical dark navy with glowing highlights), `vox` (editorial light cream & blue), `vintage` (historical parchment).
+- **4 Documentary Themes (`theme`):** `dark_geo` (geopolitical dark navy with glowing highlights), `vox` (editorial light cream & blue), `vintage` (historical parchment), and `satellite` (offline Public-Domain NASA Blue Marble Next Generation Earth imagery warped to Web Mercator with translucent borders & glowing country tints).
 - **Interactive Map Overlays:** Country highlights with glow, animated trade/shipping routes with moving beacon arrowheads, pulsing radar pins with Arabic/English labels, distance measurement brackets, and animated count-up stat cards.
 - **Audio & Voice:** Procedural documentary soundtracks (`documentary`, `tension`, `epic`) with smooth auto-ducking, documentary SFX (`whoosh`, `radar`, `boom`, `typewriter`, `tick`, `sparkle`), Arabic TTS cleaner (`clean_arabic_tts`), ElevenLabs `george`/`charlie` presets, and fast `--audio-only` preview.
 - **Brand & Delivery:** `brand.json` defaults, pro documentary End Card, multi-core `--workers`, `--pack`, and post-render `verify_video`.
 - **Shared Timeline:** optional `--shared-timeline` finalization imports the map documentary's rendered frames and original mixed audio into allskill_core for standardized MP4 export and QC.
 
 ## Workflow
-1. Pick a documentary topic + visual theme (`dark_geo`, `vox`, or `vintage`) and confirm beat plan (5–6 beats, 25–45 s).
+1. Pick a documentary topic + visual theme (`dark_geo`, `vox`, `vintage`, or `satellite`) and confirm beat plan (5–6 beats, 25–45 s).
 2. Write JSON following `reference/doc-format.md`. Keep `say` and all screen text clean and readable; put the fully diacritized spoken narration in `tts`.
 3. Verify layout stills & fast audio preview:
    ```bash

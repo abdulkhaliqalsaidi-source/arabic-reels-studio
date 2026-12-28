@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
+  <title>سلمى (salma) - Character Bible Illustrated Storybook SVG</title>
+  <defs>
+    <radialGradient id="salmaSkin" cx="42%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FFE0C4"/>
+      <stop offset="72%" stop-color="#F4C7A1"/>
+      <stop offset="100%" stop-color="#DEA57B"/>
+    </radialGradient>
+    <linearGradient id="salmaDress" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F86B9D"/>
+      <stop offset="55%" stop-color="#EC407A"/>
+      <stop offset="100%" stop-color="#B82157"/>
+    </linearGradient>
+    <linearGradient id="salmaHair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6B4A3C"/>
+      <stop offset="100%" stop-color="#3B241C"/>
+    </linearGradient>
+    <linearGradient id="salmaStar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE366"/>
+      <stop offset="100%" stop-color="#E89A16"/>
+    </linearGradient>
+    <radialGradient id="salmaBlush" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF7F9E" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#FF7F9E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="salmaShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2D1C14" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2D1C14" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="120" cy="276" rx="54" ry="12" fill="url(#salmaShadow)"/>
+
+  <!-- Shoes & legs -->
+  <rect x="96" y="242" width="14" height="22" rx="6" fill="url(#salmaSkin)" stroke="#4A3228" stroke-width="3.2"/>
+  <rect x="130" y="242" width="14" height="22" rx="6" fill="url(#salmaSkin)" stroke="#4A3228" stroke-width="3.2"/>
+  <ellipse cx="101" cy="264" rx="14" ry="8" fill="#29B6F6" stroke="#36241C" stroke-width="3"/>
+  <ellipse cx="139" cy="264" rx="14" ry="8" fill="#29B6F6" stroke="#36241C" stroke-width="3"/>
+
+  <!-- Arms -->
+  <path d="M 88 168 Q 66 192 70 212" fill="none" stroke="url(#salmaSkin)" stroke-width="14" stroke-linecap="round"/>
+  <path d="M 88 168 Q 66 192 70 212" fill="none" stroke="#4A3228" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/>
+  <path d="M 152 168 Q 174 192 170 212" fill="none" stroke="url(#salmaSkin)" stroke-width="14" stroke-linecap="round"/>
+  <path d="M 152 168 Q 174 192 170 212" fill="none" stroke="#4A3228" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- Dress with soft pleats & star badge -->
+  <path d="M 86 154 L 154 154 L 175 248 Q 120 258 65 248 Z" fill="url(#salmaDress)" stroke="#4A3228" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M 102 156 L 94 246 M 138 156 L 146 246" stroke="#FFFFFF" stroke-width="2" opacity="0.22"/>
+  <path d="M 96 155 Q 120 172 144 155" fill="#FFFFFF" stroke="#4A3228" stroke-width="2.6"/>
+  <polygon points="120,180 126,194 141,195 129,205 133,220 120,212 107,220 111,205 99,195 114,194"
+           fill="url(#salmaStar)" stroke="#9C6008" stroke-width="1.8" stroke-linejoin="round"/>
+
+  <!-- Pigtails & Blue Ribbons -->
+  <circle cx="71" cy="86" r="19" fill="url(#salmaHair)" stroke="#321F18" stroke-width="3.2"/>
+  <circle cx="169" cy="86" r="19" fill="url(#salmaHair)" stroke="#321F18" stroke-width="3.2"/>
+  <rect x="64" y="68" width="15" height="11" rx="4.5" fill="#29B6F6" stroke="#0D47A1" stroke-width="1.6"/>
+  <rect x="161" y="68" width="15" height="11" rx="4.5" fill="#29B6F6" stroke="#0D47A1" stroke-width="1.6"/>
+
+  <!-- Head & Glossy Hair -->
+  <circle cx="120" cy="108" r="47" fill="url(#salmaSkin)" stroke="#4A3228" stroke-width="4.5"/>
+  <path d="M 73 102 Q 120 44 167 102 Q 145 81 120 88 Q 95 81 73 102 Z" fill="url(#salmaHair)" stroke="#321F18" stroke-width="2.8"/>
+  <path d="M 94 74 Q 116 62 140 70" fill="none" stroke="#9C7866" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- Cheeks, Glossy Eyes & Warm Smile -->
+  <ellipse cx="90" cy="123" rx="13" ry="8.5" fill="url(#salmaBlush)"/>
+  <ellipse cx="150" cy="123" rx="13" ry="8.5" fill="url(#salmaBlush)"/>
+  <ellipse cx="102" cy="112" rx="6.8" ry="7.8" fill="#3E2723"/>
+  <ellipse cx="138" cy="112" rx="6.8" ry="7.8" fill="#3E2723"/>
+  <circle cx="104.2" cy="109.2" r="2.8" fill="#FFFFFF"/>
+  <circle cx="140.2" cy="109.2" r="2.8" fill="#FFFFFF"/>
+  <circle cx="99.6" cy="114.6" r="1.2" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="135.6" cy="114.6" r="1.2" fill="#FFFFFF" opacity="0.8"/>
+  <path d="M 94 99 Q 102 95 109 98" fill="none" stroke="#4A3228" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M 131 98 Q 138 95 146 99" fill="none" stroke="#4A3228" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M 108 130 Q 120 142 132 130" fill="none" stroke="#4A3228" stroke-width="3.6" stroke-linecap="round"/>
+</svg>

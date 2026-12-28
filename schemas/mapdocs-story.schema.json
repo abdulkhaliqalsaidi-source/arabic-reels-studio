@@ -6,7 +6,7 @@
   "required": ["beats"],
   "properties": {
     "title": { "type": "string" }, "lang": { "enum": ["ar", "en"] },
-    "theme": { "enum": ["dark_geo", "vox", "vintage"] },
+    "theme": { "enum": ["dark_geo", "vox", "vintage", "satellite"] },
     "music": { "type": "string" },
     "voice": { "enum": ["none", "free", "elevenlabs", "openrouter", "files"] },
     "captions": { "type": "boolean" }, "font": { "type": "string" },

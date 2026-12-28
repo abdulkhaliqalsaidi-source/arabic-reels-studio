@@ -209,9 +209,9 @@ def beats_to_scene_project(
                 x=pad_x, y=int(height * 0.70), width=max(120, width - pad_x * 2), height=cap_h, z_index=30,
                 metadata={
                     "text": say_text, "font_size": cap_font, "color": "#FFFFFF",
-                    "stroke_color": "#0A101C", "stroke_width": max(1, int(round(2 * scale))),
+                    "stroke_color": "#0A101C", "stroke_width": max(2, int(round(5 * scale))),
                     "align": "center", "valign": "center", "layout_role": "caption",
-                    "background": "#0B101CA8", "padding": max(6, int(round(14 * scale))),
+                    "padding": max(6, int(round(14 * scale))),
                 },
             ))
         if voice_assets and idx in voice_assets and voice_assets[idx]:
@@ -395,9 +395,9 @@ def ad_studio_commercial_project(
                     "text": title,
                     "font_size": max(28, int(round((62 if role in ("hook", "offer", "cta") else 52) * scale))),
                     "color": accent_hex if role in ("offer", "cta") else "#FFFFFF",
-                    "stroke_color": "#090D16", "stroke_width": 4,
+                    "stroke_color": "#090D16", "stroke_width": max(3, int(round(6 * scale))),
                     "align": "center", "valign": "center",
-                    "background": "#0B101C99", "padding": 20,
+                    "padding": 20,
                     "layout_role": "headline" if role != "cta" else "cta",
                     "scene_role": role,
                 },
@@ -414,9 +414,9 @@ def ad_studio_commercial_project(
                     "text": subtitle,
                     "font_size": max(22, int(round(36 * scale))),
                     "color": "#FFFFFF",
-                    "stroke_color": "#090D16", "stroke_width": 2,
+                    "stroke_color": "#090D16", "stroke_width": max(2, int(round(5 * scale))),
                     "align": "center", "valign": "center",
-                    "background": "#0B101CBB", "padding": 18,
+                    "padding": 18,
                     "layout_role": "price" if role == "offer" else "caption",
                     "scene_role": role,
                 },
@@ -546,8 +546,8 @@ def parking_to_scene_project(
                     "text": raw_txt,
                     "font_size": cap_font,
                     "color": "#FFFFFF",
-                    "stroke_color": "#0B0E1A", "stroke_width": max(1, int(round(3 * scale))),
-                    "background": "#0E101ACC", "padding": max(6, int(round(14 * scale))),
+                    "stroke_color": "#0B0E1A", "stroke_width": max(2, int(round(5 * scale))),
+                    "padding": max(6, int(round(14 * scale))),
                     "align": "center", "valign": "center", "layout_role": "caption",
                 },
             ))
@@ -656,8 +656,8 @@ def animated_ad_2d_to_scene_project(
             hl_meta: Dict[str, Any] = {
                 "text": on_screen, "font_size": hl_font,
                 "color": accent_hex if sc.get("role") in ("offer", "cta") else "#FFFFFF",
-                "stroke_color": "#090D16", "stroke_width": max(1, int(round(3 * scale))),
-                "background": "#0B101C99", "padding": max(6, int(round(12 * scale))),
+                "stroke_color": "#090D16", "stroke_width": max(3, int(round(6 * scale))),
+                "padding": max(6, int(round(12 * scale))),
                 "align": "center", "valign": "center",
                 "layout_role": "cta" if sc.get("role") == "cta" else "headline",
             }
@@ -692,8 +692,8 @@ def animated_ad_2d_to_scene_project(
             cap_font = max(14, min(int(round(36 * scale)), int(round(cap_h / (cap_lines_est * 2.0 + 0.8)))))
             cap_meta: Dict[str, Any] = {
                 "text": vo_text, "font_size": cap_font, "color": "#FFFFFF",
-                "stroke_color": "#090D16", "stroke_width": max(1, int(round(2 * scale))),
-                "background": "#0B101CBB", "padding": max(6, int(round(12 * scale))),
+                "stroke_color": "#090D16", "stroke_width": max(2, int(round(5 * scale))),
+                "padding": max(6, int(round(12 * scale))),
                 "align": "center", "valign": "center", "layout_role": "caption",
             }
             if pro_style:

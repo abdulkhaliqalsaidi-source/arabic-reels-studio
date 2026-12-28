@@ -633,6 +633,8 @@ def main():
     ap.add_argument('--still', type=float, help='save one PNG frame at this second')
     ap.add_argument('--music', help='optional royalty-free music file, or "comedy" for built-in comedy loop')
     ap.add_argument('--workers', type=int, default=0, help='parallel render workers (0 = auto, 1 = single process)')
+    ap.add_argument('--engine', choices=['pillow', 'motion'], default='pillow',
+                    help='visual renderer: pillow (lightweight default) or motion (Revideo MIT Canvas2D)')
     ap.add_argument('--shared-timeline', action='store_true',
                     help='finalize the skit through the shared allskill_core timeline')
     ap.add_argument('--scene-timeline', action='store_true',
@@ -642,6 +644,8 @@ def main():
     a = ap.parse_args()
     if (a.shared_timeline or a.scene_timeline) and (a.audio_only or a.still is not None):
         ap.error('--shared-timeline / --scene-timeline requires a full video render')
+    if a.engine == 'motion' and (a.audio_only or a.still is not None):
+        ap.error('--engine motion requires a full video render')
     sk = load(a.skit, a.voice, a.brand)
     fps = 15 if a.fast else 30
     base = os.path.splitext(os.path.basename(a.skit))[0]
@@ -717,6 +721,103 @@ def main():
         wf.setsampwidth(2)
         wf.setframerate(RATE)
         wf.writeframes(pcm.tobytes())
+    if a.engine == 'motion':
+        repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        motion_dir = os.path.join(repo_root, 'motion-engine')
+        render_script = os.path.join(motion_dir, 'render.mjs')
+        if not os.path.isfile(render_script) or not os.path.isdir(os.path.join(motion_dir, 'node_modules')):
+            if os.path.exists(wav):
+                os.remove(wav)
+            raise SystemExit('Revideo motion engine is not installed. Run: cd motion-engine && npm install')
+        cast_names = list((sk.get('cast') or {}).keys())
+        tl = []
+        for ln in sk.get('lines') or []:
+            raw_react = ln.get('react')
+            norm_react = {}
+            if isinstance(raw_react, str):
+                for cname in cast_names:
+                    if cname != ln.get('who'):
+                        norm_react[cname] = {'face': raw_react}
+            elif isinstance(raw_react, dict):
+                for cname, rv in raw_react.items():
+                    if isinstance(rv, str):
+                        norm_react[cname] = {'face': rv}
+                    elif isinstance(rv, dict):
+                        norm_react[cname] = {k: v for k, v in rv.items() if k in ('face', 'pose', 'mark')}
+            tl.append({
+                'who': ln.get('who'),
+                'say': ln.get('say', ''),
+                't0': float(ln.get('_t0', 0.0)),
+                't1': float(ln.get('_t1', 0.0)),
+                'face': ln.get('face'),
+                'pose': ln.get('pose'),
+                'prop': ln.get('prop'),
+                'shot': ln.get('shot', 'wide'),
+                'focus': ln.get('focus'),
+                'mark': ln.get('mark'),
+                'shake': bool(ln.get('shake', False)),
+                'flash': bool(ln.get('flash', False)),
+                'react': norm_react,
+            })
+        card_dur = float(sk.get('_card', 0.0))
+        total_dur = float(sk.get('_total', 4.0))
+        spec_out = {
+            'title': sk.get('title'),
+            'lang': 'ar' if sk.get('_ar') else 'en',
+            'font': sk.get('font'),
+            'scene': sk.get('scene', 'cafe'),
+            'sign': sk.get('sign'),
+            'props': sk.get('props', []),
+            'handle': sk.get('handle'),
+            'endcard': bool(sk.get('endcard', True)),
+            'end_tag': sk.get('end_tag'),
+            'end_text': sk.get('end_text'),
+            'caption_y': float(sk.get('caption_y', 0.855)),
+            'caption_box': False,
+            'karaoke': bool(sk.get('karaoke', True)),
+            '_ar': bool(sk.get('_ar', False)),
+            '_end_lines': max(0.0, total_dur - card_dur),
+            '_card': card_dur,
+            '_len': total_dur,
+            'cast': sk.get('cast', {}),
+            '_timeline': tl,
+        }
+        spec_tmp = out + '.motion.json'
+        vid_tmp = out + '.silent.mp4'
+        with open(spec_tmp, 'w', encoding='utf-8') as fh:
+            json.dump(spec_out, fh, ensure_ascii=False, indent=2)
+        size = (540, 960) if a.fast else (W, H)
+        try:
+            subprocess.run(
+                [
+                    'node', render_script,
+                    '--skill', 'stickman',
+                    '--spec', spec_tmp,
+                    '--out', os.path.abspath(vid_tmp),
+                    '--width', str(size[0]),
+                    '--height', str(size[1]),
+                    '--fps', str(fps),
+                ],
+                check=True,
+                cwd=motion_dir,
+            )
+            subprocess.run(
+                [
+                    voice.ffmpeg_bin(), '-y', '-v', 'error',
+                    '-i', vid_tmp, '-i', wav,
+                    '-map', '0:v:0', '-map', '1:a:0',
+                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+                    '-shortest', '-movflags', '+faststart', out,
+                ],
+                check=True,
+            )
+        finally:
+            for tmp_p in (spec_tmp, vid_tmp, wav):
+                if os.path.exists(tmp_p):
+                    os.remove(tmp_p)
+        print(f'\nMotion Done: {out}')
+        verify_video(out)
+        return
     n = int(sk['_total'] * fps)
     workers = a.workers if a.workers > 0 else min(os.cpu_count() or 2, 6)
     print(f'Rendering {n} frames ({sk["_total"]:.1f}s at {fps} fps, {workers} workers)...')

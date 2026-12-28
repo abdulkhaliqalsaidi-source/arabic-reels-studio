@@ -1,0 +1,25 @@
+{
+  "name": "arabic-reels-motion-engine",
+  "private": true,
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Shared MIT-licensed Revideo (TypeScript + Canvas2D + HarfBuzz RTL) motion-graphics renderer for arabic-reels-studio skills.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@revideo/2d": "0.11.0",
+    "@revideo/core": "0.11.0",
+    "@revideo/renderer": "0.11.0"
+  },
+  "devDependencies": {
+    "@revideo/ui": "^0.11.0",
+    "@revideo/vite-plugin": "0.11.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0",
+    "vite": "^8.1.2"
+  }
+}

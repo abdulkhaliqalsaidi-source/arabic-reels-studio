@@ -3,7 +3,7 @@
   "lang": "ar",
   "scene": "clinic",
   "font": "cairo",
-  "caption_box": true,
+  "caption_box": false,
   "karaoke": true,
   "voice": "free",
   "end_shot": "wide",

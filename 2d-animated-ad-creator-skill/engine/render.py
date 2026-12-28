@@ -395,18 +395,16 @@ def render_storyboard_plate(spec, pack, sc, width, height, include_text=True):
         _draw_arabic(d, (width / 2, hy), ln, f_hl, text_col, stroke_width=max(2, int(3 * scale)), stroke_fill=(8, 12, 20))
         hy += int(66 * scale)
 
-    # Bottom caption pill.
+    # Bottom caption text (transparent, crisp dark outline so artwork stays fully visible).
     vo_txt = sc.get('voiceover') or ''
     if vo_txt:
-        f_vo = load_font(32 * scale, arabic=True, family=spec.get('font', 'cairo'))
-        vo_lines = _wrap_text(d, vo_txt, f_vo, width - int(180 * scale))[:3]
-        lh = int(48 * scale)
-        bh = len(vo_lines) * lh + int(34 * scale)
+        f_vo = load_font(34 * scale, arabic=True, family=spec.get('font', 'cairo'))
+        vo_lines = _wrap_text(d, vo_txt, f_vo, width - int(140 * scale))[:3]
+        lh = int(52 * scale)
         by0 = int(height * 0.74)
-        d.rounded_rectangle([int(64 * scale), by0, width - int(64 * scale), by0 + bh],
-                            radius=int(24 * scale), fill=(10, 14, 24, 215), outline=accent2 + (140,), width=max(1, int(2 * scale)))
         for li, ln in enumerate(vo_lines):
-            _draw_arabic(d, (width / 2, by0 + int(22 * scale) + li * lh + lh // 2), ln, f_vo, text_col)
+            _draw_arabic(d, (width / 2, by0 + li * lh + lh // 2), ln, f_vo, text_col,
+                         stroke_width=max(2, int(4 * scale)), stroke_fill=(8, 12, 20))
 
     f_ft = load_font(20 * scale, arabic=True, family=spec.get('font', 'cairo'))
     footer = spec.get('handle') or pack['style_name_ar']
@@ -552,6 +550,8 @@ def main():
     ap.add_argument('--kinetic-captions', action='store_true', help='replace static captions with word-by-word animated highlights')
     ap.add_argument('--progress-bar', action='store_true', help='add smooth animated bottom progress bar')
     ap.add_argument('--auto-sfx', action='store_true', help='synthesize and sync transition SFX on scene cuts')
+    ap.add_argument('--engine', choices=['pillow', 'motion'], default='pillow',
+                    help='visual renderer: pillow (allskill_core default) or motion (Revideo MIT Canvas2D)')
     a = ap.parse_args()
 
     spec = load_spec(a.spec, a.brand, a.style, a.voice, a.size)
@@ -610,6 +610,92 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     if a.pack:
         write_pack_files(pack_dir, pack)
+
+    if a.engine == 'motion':
+        import subprocess
+        import shutil
+        import imageio_ffmpeg
+        _ff = shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
+        motion_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'motion-engine')
+        render_script = os.path.join(motion_dir, 'render.mjs')
+        if not os.path.isfile(render_script) or not os.path.isdir(os.path.join(motion_dir, 'node_modules')):
+            raise SystemExit('Revideo motion engine is not installed. Run: cd motion-engine && npm install')
+        n_aud = int(round(total_dur * RATE))
+        mix = np.zeros((n_aud, 2), dtype=np.float32)
+        if isinstance(music_src, str) and music_src.lower() in built_in_moods:
+            bed = synthesize_procedural_music_stereo(total_dur, mood=music_src.lower(), sample_rate=RATE)[:n_aud]
+            mix[:len(bed)] += bed * 0.55
+        for idx, vp in voice_assets.items():
+            pcm = decode_audio_pcm(vp, RATE)
+            i0 = int(round(pack['scenes'][idx]['start'] * RATE))
+            seg = pcm[:max(0, n_aud - i0)]
+            mix[i0:i0 + len(seg), 0] += seg
+            mix[i0:i0 + len(seg), 1] += seg
+        wav_tmp = out + '.wav'
+        _write_wav(wav_tmp, mix)
+        pal = (pack.get('visual_bible') or {}).get('palette') or {}
+        scenes_payload = []
+        for idx, sc in enumerate(pack['scenes']):
+            img_p = _resolve_asset(sc.get('image'), spec.get('_dir', ''))
+            scenes_payload.append({
+                'index': idx,
+                'label_ar': sc.get('label_ar'),
+                'role': sc.get('role'),
+                'start': float(sc['start']),
+                'end': float(sc['end']),
+                'headline': sc.get('headline') or sc.get('title') or (spec.get('title') if idx == 0 else ''),
+                'on_screen_text': sc.get('on_screen_text') or '',
+                'voiceover': sc.get('voiceover') or '',
+                'image_path': img_p or '',
+            })
+        spec_payload = {
+            'title': spec.get('title') or pack['title'],
+            'product_name': (spec.get('product') or {}).get('name') or spec.get('title'),
+            'cta': spec.get('cta') or spec.get('end_text') or 'اطلب الآن',
+            'contact': spec.get('contact') or '',
+            'handle': spec.get('handle') or '',
+            'font': spec.get('font', 'cairo'),
+            'accent': pal.get('accent') or '#F4C430',
+            'bg': pal.get('bg') or '#101828',
+            'end_tag': spec.get('end_tag') or pack.get('style_name_ar'),
+            'duration_seconds': float(pack['duration_seconds']),
+            'endcard_duration': float(pack['endcard_duration']),
+            'scenes': scenes_payload,
+        }
+        spec_tmp = out + '.motion.json'
+        vid_tmp = out + '.silent.mp4'
+        with open(spec_tmp, 'w', encoding='utf-8') as fh:
+            json.dump(spec_payload, fh, ensure_ascii=False, indent=2)
+        try:
+            subprocess.run(
+                [
+                    'node', render_script,
+                    '--skill', 'ad2d',
+                    '--spec', spec_tmp,
+                    '--out', os.path.abspath(vid_tmp),
+                    '--width', str(W),
+                    '--height', str(H),
+                    '--fps', str(fps),
+                ],
+                check=True,
+                cwd=motion_dir,
+            )
+            subprocess.run(
+                [
+                    _ff, '-y', '-v', 'error',
+                    '-i', vid_tmp, '-i', wav_tmp,
+                    '-map', '0:v:0', '-map', '1:a:0',
+                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+                    '-shortest', '-movflags', '+faststart', out,
+                ],
+                check=True,
+            )
+        finally:
+            for tmp_p in (spec_tmp, vid_tmp, wav_tmp):
+                if os.path.exists(tmp_p):
+                    os.remove(tmp_p)
+        print(f'2d ad motion ({profile.name} {W}x{H}) -> {out}')
+        return
 
     asset_dir = os.path.splitext(os.path.abspath(out))[0] + '-scene-assets'
     os.makedirs(asset_dir, exist_ok=True)

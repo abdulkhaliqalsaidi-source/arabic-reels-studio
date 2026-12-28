@@ -119,22 +119,20 @@ export const ArabicKaraokeCaptions: React.FC<{
     >
       <div
         style={{
-          backgroundColor: "rgba(255, 253, 246, 0.94)",
-          border: `4px solid ${speakerColor}`,
-          borderRadius: 30,
-          padding: isVertical ? "18px 28px" : "16px 38px",
+          backgroundColor: "transparent",
+          padding: isVertical ? "8px 18px" : "8px 24px",
           maxWidth: isVertical ? 960 : 1480,
-          boxShadow: "0 14px 36px rgba(24, 34, 62, 0.16)",
           transform: `translateY(${(1 - enter) * 18}px)`,
           direction: "rtl",
           textAlign: "center",
           fontFamily: AR_PRIMARY_FONT,
-          fontSize: isVertical ? 38 : 40,
+          fontSize: isVertical ? 40 : 42,
           lineHeight: 1.48,
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "center",
           gap: "0 10px",
+          textShadow: "0 3px 0 #1A2332, 0 -3px 0 #1A2332, 3px 0 0 #1A2332, -3px 0 0 #1A2332, 2px 2px 0 #1A2332, -2px -2px 0 #1A2332, 2px -2px 0 #1A2332, -2px 2px 0 #1A2332, 0 8px 18px rgba(0,0,0,0.45)",
         }}
       >
         {speakerName && (
@@ -147,6 +145,7 @@ export const ArabicKaraokeCaptions: React.FC<{
               fontSize: isVertical ? 24 : 26,
               alignSelf: "center",
               marginLeft: 8,
+              textShadow: "none",
             }}
           >
             {speakerName}
@@ -158,7 +157,7 @@ export const ArabicKaraokeCaptions: React.FC<{
             <span
               key={`kw_${idx}`}
               style={{
-                color: isActive ? "#E65100" : "#263238",
+                color: isActive ? "#FFD54F" : "#FFFFFF",
                 transform: isActive ? "scale(1.06)" : "scale(1)",
                 display: "inline-block",
               }}

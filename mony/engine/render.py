@@ -245,13 +245,14 @@ def fit_font(name, size, lines, maxw, arabic=False, family=None, min_size=24):
     return D.font(name, min_size * D.K, arabic=arabic, family=family)
 
 
-def draw_line(pen, y, line, f, alpha=255, spacing=0, default_col='white', light=False):
+def draw_line(pen, y, line, f, alpha=255, spacing=0, default_col='white', light=False, stroke_w=0):
     parts = parse_tokens(line)
     rtl = D.has_arabic(line)
     if rtl:
         parts = [(D.shape_text(s, rtl=True), c) for s, c in reversed(parts)]
     widths = [f.getlength(s) / D.K for s, _ in parts]
     x = W / 2 - sum(widths) / 2
+    sf = (248, 244, 236) if light else (8, 10, 14)
     for (s, c), w in zip(parts, widths):
         if c == 'white':
             col = default_col
@@ -259,7 +260,8 @@ def draw_line(pen, y, line, f, alpha=255, spacing=0, default_col='white', light=
             col = (186, 120, 12)  # deeper amber for crisp contrast on light paper
         else:
             col = c
-        pen.text((x, y), s, f, col, anchor='lm', alpha=alpha, shaped=rtl)
+        pen.text((x, y), s, f, col, anchor='lm', alpha=alpha, shaped=rtl,
+                 stroke_w=stroke_w, stroke_fill=sf if stroke_w else None)
         x += w
 
 
@@ -346,18 +348,6 @@ def text_layer(pen, st, sc, t):
         sy = cur.get('say_y', 1600)
         karaoke = bool(cur.get('karaoke', st.get('karaoke', False)))
         if karaoke and wrapped:
-            # Subtle pill backdrop + active-word highlight
-            max_w = 0.0
-            for ln in wrapped:
-                plain = re.sub(r'[*^_~]', '', ln)
-                if is_ar:
-                    plain = D.shape_text(plain, rtl=True)
-                max_w = max(max_w, f.getlength(plain) / D.K)
-            bx0 = max(36, W / 2 - max_w / 2 - 34)
-            bx1 = min(W - 36, W / 2 + max_w / 2 + 34)
-            by0 = sy - step * 0.58
-            by1 = sy + (len(wrapped) - 1) * step + step * 0.58
-            pen.rect([bx0, by0, bx1, by1], fill=th['pill_bg'], outline=th['pill_ol'], w=2, r=24, alpha=int(210 * a / 255))
             all_words = [w for ln in wrapped for w in ln.split()]
             s_dur = float(cur.get('_speech_dur') or max(0.8, cur['dur'] - 0.6))
             prog = max(0.0, min(0.999, (lt - 0.22) / max(0.2, s_dur)))
@@ -372,10 +362,10 @@ def text_layer(pen, st, sc, t):
                     else:
                         marked.append(wd)
                     w_cursor += 1
-                draw_line(pen, sy + k * step, ' '.join(marked), f, a, default_col=txt_col, light=is_light)
+                draw_line(pen, sy + k * step, ' '.join(marked), f, a, default_col=txt_col, light=is_light, stroke_w=4)
         else:
             for k, ln in enumerate(wrapped):
-                draw_line(pen, sy + k * step, ln, f, a, default_col=txt_col, light=is_light)
+                draw_line(pen, sy + k * step, ln, f, a, default_col=txt_col, light=is_light, stroke_w=4)
     if st.get('handle'):
         is_ar = D.has_arabic(st['handle'])
         pen.text((W / 2, 1790), st['handle'], D.font('mono', 22 * D.K, arabic=is_ar, family=fam), th['handle'])
@@ -808,11 +798,15 @@ def main():
                     help='finalize the financial story through the shared allskill_core timeline')
     ap.add_argument('--scene-timeline', action='store_true',
                     help='export scene-level editable assets and compose directly via allskill_core (no intermediate MP4)')
+    ap.add_argument('--engine', choices=['pillow', 'motion'], default='pillow',
+                    help='visual renderer: pillow (lightweight default) or motion (Revideo MIT Canvas2D motion graphics)')
     ap.add_argument('--export-project', help='write the editable schema-v1 project JSON when using --scene-timeline')
     add_broadcast_args(ap)
     a = ap.parse_args()
     if (a.shared_timeline or a.scene_timeline) and (a.audio_only or a.still is not None):
         ap.error('--shared-timeline / --scene-timeline requires a full video render')
+    if a.engine == 'motion' and (a.audio_only or a.still is not None):
+        ap.error('--engine motion requires a full video render')
     st = load(a.story, a.voice, a.music, a.brand, a.theme)
     if a.still is None:
         build_voice(st, a.voice_preset)
@@ -882,6 +876,52 @@ def main():
     wav = out + '.wav'
     write_wav(wav, r.audio())
     size = (540, 960) if a.fast else (W, H)
+    if a.engine == 'motion':
+        motion_dir = os.path.join(REPO_ROOT, 'motion-engine')
+        render_script = os.path.join(motion_dir, 'render.mjs')
+        if not os.path.isfile(render_script) or not os.path.isdir(os.path.join(motion_dir, 'node_modules')):
+            if os.path.exists(wav):
+                os.remove(wav)
+            raise SystemExit(
+                'Revideo motion engine is not installed. Run: cd motion-engine && npm install'
+            )
+        st_lite = {k: v for k, v in st.items() if k not in ('_path', '_dir')}
+        st_lite['_states'] = [{k: v for k, v in b.items() if k != '_pcm'} for b in st['_states']]
+        spec_tmp = out + '.motion.json'
+        vid_tmp = out + '.silent.mp4'
+        with open(spec_tmp, 'w', encoding='utf-8') as fh:
+            json.dump(st_lite, fh, ensure_ascii=False, indent=2)
+        try:
+            subprocess.run(
+                [
+                    'node', render_script,
+                    '--skill', 'mony',
+                    '--spec', spec_tmp,
+                    '--out', os.path.abspath(vid_tmp),
+                    '--width', str(size[0]),
+                    '--height', str(size[1]),
+                    '--fps', str(a.fps),
+                ],
+                check=True,
+                cwd=motion_dir,
+            )
+            subprocess.run(
+                [
+                    voice.ffmpeg_bin(), '-y', '-v', 'error',
+                    '-i', vid_tmp, '-i', wav,
+                    '-map', '0:v:0', '-map', '1:a:0',
+                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+                    '-shortest', '-movflags', '+faststart', out,
+                ],
+                check=True,
+            )
+        finally:
+            for tmp_p in (spec_tmp, vid_tmp, wav):
+                if os.path.exists(tmp_p):
+                    os.remove(tmp_p)
+        print(f'\nmotion video -> {out} ({st["_len"]:.1f}s)')
+        verify_video(out)
+        return
     resize_to = size if a.fast else None
     total = int(st['_len'] * a.fps)
     workers = a.workers if a.workers > 0 else min(os.cpu_count() or 2, 6)

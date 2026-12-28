@@ -28,11 +28,18 @@ class TestMapDocsEngine(unittest.TestCase):
 
     def test_render_all_themes_and_endcard(self):
         path = os.path.join(ROOT, 'examples', 'bab-el-mandeb-ar.json')
-        for th in ('dark_geo', 'vox', 'vintage'):
+        for th in ('dark_geo', 'vox', 'vintage', 'satellite'):
             st = R.load(path, voice_override='none', theme_override=th)
             R.timeline(st)
             r = R.Renderer(st)
-            self.assertEqual(r.frame(6.0).size, (D.W, D.H))
+            frame = r.frame(6.0)
+            self.assertEqual(frame.size, (D.W, D.H))
+            if th == 'satellite':
+                # Verify real offline NASA Blue Marble raster exists and drives non-flat satellite base
+                self.assertTrue(os.path.exists(D.SAT_DATA))
+                base_sat, *_ = r.world.render_base(43.3, 12.6, 8.0, theme='satellite')
+                base_dark, *_ = r.world.render_base(43.3, 12.6, 8.0, theme='dark_geo')
+                self.assertNotEqual(base_sat.tobytes()[:4000], base_dark.tobytes()[:4000])
             self.assertEqual(r.frame(st['_end_beats'] + 0.6).size, (D.W, D.H))
             self.assertGreater(len(r.audio()), 0)
 

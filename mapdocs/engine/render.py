@@ -183,13 +183,14 @@ def fit_font(name, size, lines, maxw, arabic=False, family=None, min_size=24):
     return D.font(name, min_size * D.K, arabic=arabic, family=family)
 
 
-def draw_line(pen, y, line, f, alpha=255, default_col='white', light=False):
+def draw_line(pen, y, line, f, alpha=255, default_col='white', light=False, stroke_w=0):
     parts = parse_tokens(line)
     rtl = D.has_arabic(line)
     if rtl:
         parts = [(D.shape_text(s, rtl=True), c) for s, c in reversed(parts)]
     widths = [f.getlength(s) / D.K for s, _ in parts]
     x = W / 2.0 - sum(widths) / 2.0
+    sf = (248, 244, 236) if light else (8, 12, 22)
     for (s, c), w in zip(parts, widths):
         if c == 'white':
             col = default_col
@@ -197,7 +198,8 @@ def draw_line(pen, y, line, f, alpha=255, default_col='white', light=False):
             col = (186, 118, 14)
         else:
             col = c
-        pen.text((x, y), s, f, col, anchor='lm', alpha=alpha, shaped=rtl)
+        pen.text((x, y), s, f, col, anchor='lm', alpha=alpha, shaped=rtl,
+                 stroke_w=stroke_w, stroke_fill=sf if stroke_w else None)
         x += w
 
 
@@ -487,11 +489,6 @@ class Renderer:
             wrapped = pages[page_idx] if pages else []
             sy = cur.get('say_y', 1560)
             if wrapped:
-                max_w = max(f.getlength(D.shape_text(re.sub(r'[*^_~]', '', ln), rtl=True) if is_ar else re.sub(r'[*^_~]', '', ln)) / D.K
-                            for ln in wrapped)
-                bx0, bx1 = max(36, W / 2 - max_w / 2 - 34), min(W - 36, W / 2 + max_w / 2 + 34)
-                by0, by1 = sy - step * 0.58, sy + (len(wrapped) - 1) * step + step * 0.58
-                pen.rect([bx0, by0, bx1, by1], fill=th['pill_bg'], outline=th['pill_ol'], w=2, r=24, alpha=int(215 * a / 255))
                 if st.get('karaoke', True):
                     wc = page_start
                     for k, ln in enumerate(wrapped):
@@ -499,10 +496,10 @@ class Renderer:
                         for wd in ln.split():
                             marked.append(f'^{wd}^' if (wc == active_idx and not any(ch in wd for ch in D.TOK)) else wd)
                             wc += 1
-                        draw_line(pen, sy + k * step, ' '.join(marked), f, a, default_col=txt_col, light=is_light)
+                        draw_line(pen, sy + k * step, ' '.join(marked), f, a, default_col=txt_col, light=is_light, stroke_w=4)
                 else:
                     for k, ln in enumerate(wrapped):
-                        draw_line(pen, sy + k * step, ln, f, a, default_col=txt_col, light=is_light)
+                        draw_line(pen, sy + k * step, ln, f, a, default_col=txt_col, light=is_light, stroke_w=4)
 
         if st.get('handle'):
             is_ar = D.has_arabic(st['handle'])
@@ -616,7 +613,9 @@ def main():
     ap.add_argument('--voice', choices=['none', 'free', 'elevenlabs', 'openrouter', 'files'])
     ap.add_argument('--voice-preset')
     ap.add_argument('--music')
-    ap.add_argument('--theme', choices=['dark_geo', 'vox', 'vintage'])
+    ap.add_argument('--theme', choices=['dark_geo', 'vox', 'vintage', 'satellite'])
+    ap.add_argument('--engine', choices=['pillow', 'motion'], default='pillow',
+                    help='visual renderer: pillow (lightweight default) or motion (Revideo MIT Canvas2D + animated ships/planes)')
     ap.add_argument('--brand')
     ap.add_argument('--fps', type=int, default=30)
     ap.add_argument('--workers', type=int, default=0)
@@ -629,6 +628,8 @@ def main():
     a = ap.parse_args()
     if (a.shared_timeline or a.scene_timeline) and (a.audio_only or a.still is not None):
         ap.error('--shared-timeline / --scene-timeline requires a full video render')
+    if a.engine == 'motion' and (a.audio_only or a.still is not None):
+        ap.error('--engine motion requires a full video render')
 
     st = load(a.story, a.voice, a.music, a.brand, a.theme)
     if a.still is None:
@@ -696,6 +697,52 @@ def main():
     wav = out + '.wav'
     write_wav(wav, r.audio())
     size = (540, 960) if a.fast else (W, H)
+    if a.engine == 'motion':
+        motion_dir = os.path.join(REPO_ROOT, 'motion-engine')
+        render_script = os.path.join(motion_dir, 'render.mjs')
+        if not os.path.isfile(render_script) or not os.path.isdir(os.path.join(motion_dir, 'node_modules')):
+            if os.path.exists(wav):
+                os.remove(wav)
+            raise SystemExit(
+                'Revideo motion engine is not installed. Run: cd motion-engine && npm install'
+            )
+        st_lite = {k: v for k, v in st.items() if k not in ('_path', '_dir')}
+        st_lite['_states'] = [{k: v for k, v in b.items() if k != '_pcm'} for b in st['_states']]
+        spec_tmp = out + '.motion.json'
+        vid_tmp = out + '.silent.mp4'
+        with open(spec_tmp, 'w', encoding='utf-8') as fh:
+            json.dump(st_lite, fh, ensure_ascii=False, indent=2)
+        try:
+            subprocess.run(
+                [
+                    'node', render_script,
+                    '--skill', 'mapdocs',
+                    '--spec', spec_tmp,
+                    '--out', os.path.abspath(vid_tmp),
+                    '--width', str(size[0]),
+                    '--height', str(size[1]),
+                    '--fps', str(a.fps),
+                ],
+                check=True,
+                cwd=motion_dir,
+            )
+            subprocess.run(
+                [
+                    voice.ffmpeg_bin(), '-y', '-v', 'error',
+                    '-i', vid_tmp, '-i', wav,
+                    '-map', '0:v:0', '-map', '1:a:0',
+                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+                    '-shortest', '-movflags', '+faststart', out,
+                ],
+                check=True,
+            )
+        finally:
+            for tmp_p in (spec_tmp, vid_tmp, wav):
+                if os.path.exists(tmp_p):
+                    os.remove(tmp_p)
+        print(f'\nmotion video -> {out} ({st["_len"]:.1f}s)')
+        verify_video(out)
+        return
     resize_to = size if a.fast else None
     total = int(st['_len'] * a.fps)
     workers = a.workers if a.workers > 0 else min(os.cpu_count() or 2, 6)

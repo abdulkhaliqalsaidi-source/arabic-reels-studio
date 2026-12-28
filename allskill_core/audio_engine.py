@@ -18,6 +18,12 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from .arabic_tts import (
+    OPTIMAL_ARABIC_ELEVENLABS_SETTINGS,
+    clean_arabic_tts as _core_clean_arabic_tts,
+    default_elevenlabs_model,
+    prepare_arabic_speech,
+)
 from .errors import ProviderConfigurationError, ProviderError, ProviderNotSupportedError, ValidationError
 from .quality import ffmpeg_path
 from .subtitles import WordTiming
@@ -25,30 +31,10 @@ from .providers.http import UrlLibTransport
 
 DEFAULT_SAMPLE_RATE = 44100
 
-_AR_PRON_MAP = (
-    (r"\bكاش\b|\bكَاشْ?\b", "نقداً"),
-    (r"\bأونلاين\b|\bاونلاين\b", "عبر الإنترنت"),
-    (r"\bفريلانس\b", "العمل الحر"),
-    (r"\bبزنس\b", "مشروع تجاري"),
-    (r"\bكريدت\b", "بطاقة ائتمان"),
-    (r"%", " بالمئة"),
-    (r"\.\.+", "،"),
-)
-_AR_PAUSE_DIAC_RE = re.compile(r"[\u064B-\u0650\u0652]+(?=\s*[\.،؛؟!:,]|$)")
-
 
 def clean_arabic_tts(text: str, custom_map: Optional[Dict[str, str]] = None) -> str:
     """Normalize Arabic loanwords, symbols, and trailing tanween before punctuation."""
-    if not text:
-        return text
-    out = re.sub(r"[*^_~]", "", text)
-    for pat, rep in _AR_PRON_MAP:
-        out = re.sub(pat, rep, out)
-    if custom_map:
-        for word, replacement in custom_map.items():
-            out = re.sub(r"\b%s\b" % re.escape(word), replacement, out)
-    out = _AR_PAUSE_DIAC_RE.sub("", out)
-    return re.sub(r"\s+", " ", out).strip()
+    return _core_clean_arabic_tts(text, custom_map=custom_map)
 
 
 @dataclass(frozen=True)
@@ -309,7 +295,7 @@ class EdgeTTSProvider(TTSProvider):
         except ImportError as exc:
             raise ProviderConfigurationError("edge-tts package is required for EdgeTTSProvider") from exc
 
-        cleaned = clean_arabic_tts(text)
+        cleaned = prepare_arabic_speech(text) if profile.language == "ar" else clean_arabic_tts(text)
         key = _cache_key(self.name, cleaned, profile)
         cache_path = Path(cache_dir)
         cache_path.mkdir(parents=True, exist_ok=True)
@@ -378,10 +364,10 @@ class ElevenLabsTTSProvider(TTSProvider):
         license_status="subscription-dependent",
     )
 
-    def __init__(self, api_key: Optional[str] = None, model_id: str = "eleven_multilingual_v2",
+    def __init__(self, api_key: Optional[str] = None, model_id: Optional[str] = None,
                  transport=None, timeout: int = 120):
         self.api_key = api_key or os.environ.get("ELEVENLABS_API_KEY")
-        self.model_id = model_id
+        self.model_id = model_id or default_elevenlabs_model("eleven_multilingual_v2")
         self.transport = transport or UrlLibTransport()
         self.timeout = timeout
 
@@ -390,7 +376,7 @@ class ElevenLabsTTSProvider(TTSProvider):
         profile.validate()
         if not self.api_key:
             raise ProviderConfigurationError("Set ELEVENLABS_API_KEY before using ElevenLabsTTSProvider")
-        cleaned = clean_arabic_tts(text)
+        cleaned = prepare_arabic_speech(text) if profile.language == "ar" else clean_arabic_tts(text)
         key = _cache_key(self.name, cleaned, profile)
         cache_path = Path(cache_dir)
         cache_path.mkdir(parents=True, exist_ok=True)
@@ -410,13 +396,17 @@ class ElevenLabsTTSProvider(TTSProvider):
                 cached=True, license=profile.license, commercial_allowed=profile.commercial_allowed,
             )
 
-        style_val = 0.45 if profile.emotion in ("excited", "angry", "happy") else 0.14
+        style_val = float(OPTIMAL_ARABIC_ELEVENLABS_SETTINGS["style"]) if profile.language == "ar" else (
+            0.45 if profile.emotion in ("excited", "angry", "happy") else 0.14
+        )
+        stab_val = float(OPTIMAL_ARABIC_ELEVENLABS_SETTINGS["stability"]) if profile.language == "ar" and profile.stability == 0.55 else profile.stability
+        sim_val = float(OPTIMAL_ARABIC_ELEVENLABS_SETTINGS["similarity_boost"]) if profile.language == "ar" and profile.similarity_boost == 0.78 else profile.similarity_boost
         body = {
             "text": cleaned,
             "model_id": profile.metadata.get("model_id", self.model_id),
             "voice_settings": {
-                "stability": profile.stability,
-                "similarity_boost": profile.similarity_boost,
+                "stability": stab_val,
+                "similarity_boost": sim_val,
                 "style": float(profile.metadata.get("style", style_val)),
                 "use_speaker_boost": True,
             },
@@ -487,7 +477,7 @@ class OpenRouterTTSProvider(TTSProvider):
         warnings = []
         if profile.emotion and profile.emotion != "neutral":
             warnings.append("openrouter audio/speech adapter does not expose emotion controls")
-        cleaned = clean_arabic_tts(text)
+        cleaned = prepare_arabic_speech(text) if profile.language == "ar" else clean_arabic_tts(text)
         key = _cache_key(self.name, cleaned, profile)
         cache_path = Path(cache_dir)
         cache_path.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
+  <title>البومة الحكيمة حكمة (boma) - Character Bible Illustrated Storybook SVG</title>
+  <defs>
+    <radialGradient id="bomaBody" cx="42%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#B08E80"/>
+      <stop offset="62%" stop-color="#8D6E63"/>
+      <stop offset="100%" stop-color="#60443B"/>
+    </radialGradient>
+    <linearGradient id="bomaBelly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFBF8"/>
+      <stop offset="100%" stop-color="#E1D6D0"/>
+    </linearGradient>
+    <linearGradient id="bomaScarf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9A75E3"/>
+      <stop offset="55%" stop-color="#7E57C2"/>
+      <stop offset="100%" stop-color="#533394"/>
+    </linearGradient>
+    <linearGradient id="bomaGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE066"/>
+      <stop offset="100%" stop-color="#D9940E"/>
+    </linearGradient>
+    <radialGradient id="bomaShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2B1A14" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2B1A14" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="120" cy="274" rx="58" ry="13" fill="url(#bomaShadow)"/>
+
+  <!-- Little owl feet -->
+  <path d="M 94 252 L 88 263 M 102 252 L 102 265 M 110 252 L 114 263" stroke="#E89B1E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M 130 252 L 126 263 M 138 252 L 138 265 M 146 252 L 152 263" stroke="#E89B1E" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Folded Wings -->
+  <path d="M 68 152 Q 44 190 66 232 Q 78 214 78 176 Z" fill="#6D4F45" stroke="#3E2723" stroke-width="4"/>
+  <path d="M 172 152 Q 196 190 174 232 Q 162 214 162 176 Z" fill="#6D4F45" stroke="#3E2723" stroke-width="4"/>
+
+  <!-- Owl Body & Feathered Belly -->
+  <ellipse cx="120" cy="176" rx="57" ry="79" fill="url(#bomaBody)" stroke="#3E2723" stroke-width="4.5"/>
+  <ellipse cx="120" cy="197" rx="37" ry="49" fill="url(#bomaBelly)"/>
+  <!-- Soft belly feather scallops -->
+  <path d="M 96 184 Q 108 194 120 184 Q 132 194 144 184" fill="none" stroke="#C7B6AD" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 92 204 Q 106 214 120 204 Q 134 214 148 204" fill="none" stroke="#C7B6AD" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 98 224 Q 109 233 120 224 Q 131 233 142 224" fill="none" stroke="#C7B6AD" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Purple Wisdom Scarf with trailing knot -->
+  <path d="M 140 166 L 160 212 Q 148 218 138 210 L 128 170 Z" fill="url(#bomaScarf)" stroke="#3E2723" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M 72 152 Q 120 178 168 152 L 161 176 Q 120 198 79 176 Z" fill="url(#bomaScarf)" stroke="#3E2723" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 88 166 Q 120 181 152 166" fill="none" stroke="#CEB6FF" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+
+  <!-- Owl Head & Layered Ear Tufts -->
+  <path d="M 76 76 L 62 42 L 99 66 Z" fill="url(#bomaBody)" stroke="#3E2723" stroke-width="4.2" stroke-linejoin="round"/>
+  <path d="M 164 76 L 178 42 L 141 66 Z" fill="url(#bomaBody)" stroke="#3E2723" stroke-width="4.2" stroke-linejoin="round"/>
+  <circle cx="120" cy="112" r="53" fill="url(#bomaBody)" stroke="#3E2723" stroke-width="4.5"/>
+  <!-- Soft facial disc -->
+  <ellipse cx="98" cy="108" rx="28" ry="26" fill="#D7CCC8" opacity="0.35"/>
+  <ellipse cx="142" cy="108" rx="28" ry="26" fill="#D7CCC8" opacity="0.35"/>
+  <!-- Gold Wisdom Spectacles -->
+  <circle cx="97" cy="108" r="22" fill="#FFFFFF" stroke="url(#bomaGold)" stroke-width="5.2"/>
+  <circle cx="143" cy="108" r="22" fill="#FFFFFF" stroke="url(#bomaGold)" stroke-width="5.2"/>
+  <line x1="118" y1="108" x2="122" y2="108" stroke="#E8A218" stroke-width="5"/>
+  <!-- Expressive glossy eyes -->
+  <circle cx="99" cy="109" r="7.8" fill="#3E2723"/>
+  <circle cx="141" cy="109" r="7.8" fill="#3E2723"/>
+  <circle cx="101.5" cy="106" r="3" fill="#FFFFFF"/>
+  <circle cx="143.5" cy="106" r="3" fill="#FFFFFF"/>
+  <circle cx="96.5" cy="112" r="1.4" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="138.5" cy="112" r="1.4" fill="#FFFFFF" opacity="0.8"/>
+  <!-- Beak with specular shine -->
+  <path d="M 112 121 L 128 121 L 120 137 Z" fill="url(#bomaGold)" stroke="#3E2723" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 116 123 L 120 129" stroke="#FFF9D6" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+</svg>

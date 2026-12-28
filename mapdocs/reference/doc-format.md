@@ -3,7 +3,7 @@
 ```json
 {
   "lang": "ar | en",
-  "theme": "dark_geo | vox | vintage",
+  "theme": "dark_geo | vox | vintage | satellite",
   "music": "documentary | tension | epic | none | path/to/track.mp3",
   "voice": "elevenlabs | free | openrouter | files | none",
   "captions": true,

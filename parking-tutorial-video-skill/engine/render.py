@@ -650,7 +650,7 @@ class Renderer:
         if is_ar and len(p['text']) >= 46:
             size = 40
         draw_rich(d, x0, 210, p['text'], size, maxw, rtl=is_ar, family=fam if is_ar else None,
-                  box=bool(self.cfg.get('caption_box', is_ar)))
+                  box=bool(self.cfg.get('caption_box', False)))
         if self.cfg.get('handle'):
             h_txt = str(self.cfg['handle'])
             h_ar = has_arabic(h_txt)
@@ -810,6 +810,8 @@ def main():
     ap.add_argument('--fast', action='store_true', help='15 fps draft (540x960 for --scene-timeline)')
     ap.add_argument('--still', type=float, help='save one PNG frame at this second')
     ap.add_argument('--music', help='built-in mood (calm|upbeat|none) or path to a royalty-free audio file')
+    ap.add_argument('--engine', choices=['pillow', 'motion'], default='pillow',
+                    help='visual renderer: pillow (lightweight default) or motion (Revideo MIT Canvas2D)')
     ap.add_argument('--shared-timeline', action='store_true', help='finalize rendered MP4 through shared allskill_core timeline')
     ap.add_argument('--scene-timeline', action='store_true', help='export scene-level editable assets and compose via allskill_core')
     ap.add_argument('--export-project', help='write editable schema-v1 project JSON when using --scene-timeline')
@@ -817,6 +819,8 @@ def main():
     a = ap.parse_args()
     if (a.shared_timeline or a.scene_timeline) and (a.audio_only or a.still is not None):
         ap.error('--shared-timeline / --scene-timeline requires a full video render')
+    if a.engine == 'motion' and (a.audio_only or a.still is not None):
+        ap.error('--engine motion requires a full video render')
 
     cfg = load_lesson(a.lesson, a.voice, a.lang, a.brand)
     base = os.path.splitext(os.path.basename(a.lesson))[0]
@@ -877,6 +881,97 @@ def main():
 
     wav = out + '.wav'
     _write_wav(wav, mix(cfg, ph, total, a.music))
+    if a.engine == 'motion':
+        repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        motion_dir = os.path.join(repo_root, 'motion-engine')
+        render_script = os.path.join(motion_dir, 'render.mjs')
+        if not os.path.isfile(render_script) or not os.path.isdir(os.path.join(motion_dir, 'node_modules')):
+            if os.path.exists(wav):
+                os.remove(wav)
+            raise SystemExit('Revideo motion engine is not installed. Run: cd motion-engine && npm install')
+        size = (540, 960) if a.fast else (W, H)
+        bg_tmp = out + '.bg.png'
+        r.bg.convert('RGB').save(bg_tmp)
+        boxes = park.obstacles(plan)
+        frames_data = []
+        sample_n = int(total * 30)
+        for i in range(sample_n):
+            tt = i / 30.0
+            p = r.phase(tt)
+            pose = r.pose(p, tt)
+            if pose:
+                ax, hd, st_ang, gr, _mv = pose
+                cx, cy = park.car_center(ax, hd)
+                odist = 140.0
+                for bx0, by0, bx1, by1 in boxes:
+                    rx, ry = park.body_point(ax, hd, -park.REAR_TO_AXLE, 0)
+                    dx = max(bx0 - rx, 0.0, rx - bx1)
+                    dy = max(by0 - ry, 0.0, ry - by1)
+                    odist = min(odist, math.hypot(dx, dy))
+            else:
+                cx, cy, hd, st_ang, gr, odist = 540.0, 960.0, 0.0, 0.0, 'P', 140.0
+            frames_data.append({
+                't': round(tt, 3),
+                'cx': round(float(cx), 2),
+                'cy': round(float(cy), 2),
+                'hd': round(float(hd), 2),
+                'steer': round(float(st_ang), 2),
+                'gear': str(gr),
+                'kind': str(p['kind']),
+                'pill': str(p.get('pill') or ''),
+                'text': str(p.get('text') or ''),
+                'obs_dist': round(float(odist), 1),
+            })
+        bx0, by0, bx1, by1 = r.box
+        spec_out = {
+            'title': cfg.get('title'),
+            'lang': cfg.get('lang', 'ar'),
+            'font': cfg.get('font', 'cairo'),
+            'car': cfg.get('car', '#f4c430'),
+            'method': cfg.get('method'),
+            'handle': cfg.get('handle'),
+            'end_tag': cfg.get('end_tag'),
+            'end_text': cfg.get('end_text'),
+            'total': float(total),
+            'target': {'x': (bx0 + bx1) / 2, 'y': (by0 + by1) / 2, 'w': bx1 - bx0, 'h': by1 - by0},
+            'frames': frames_data,
+        }
+        spec_tmp = out + '.motion.json'
+        vid_tmp = out + '.silent.mp4'
+        with open(spec_tmp, 'w', encoding='utf-8') as fh:
+            json.dump(spec_out, fh, ensure_ascii=False)
+        try:
+            subprocess.run(
+                [
+                    'node', render_script,
+                    '--skill', 'parking',
+                    '--spec', spec_tmp,
+                    '--bg', bg_tmp,
+                    '--out', os.path.abspath(vid_tmp),
+                    '--width', str(size[0]),
+                    '--height', str(size[1]),
+                    '--fps', str(fps),
+                ],
+                check=True,
+                cwd=motion_dir,
+            )
+            subprocess.run(
+                [
+                    voice.ffmpeg_bin(), '-y', '-v', 'error',
+                    '-i', vid_tmp, '-i', wav,
+                    '-map', '0:v:0', '-map', '1:a:0',
+                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+                    '-shortest', '-movflags', '+faststart', out,
+                ],
+                check=True,
+            )
+        finally:
+            for tmp_p in (spec_tmp, bg_tmp, vid_tmp, wav):
+                if os.path.exists(tmp_p):
+                    os.remove(tmp_p)
+        print(f'\nMotion Done: {out}')
+        verify_video(out)
+        return
     n = int(total * fps)
     render_out = out
     temporary_dir = None

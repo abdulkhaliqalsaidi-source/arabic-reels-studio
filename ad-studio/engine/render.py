@@ -875,6 +875,8 @@ def main():
     ap.add_argument('--brand')
     ap.add_argument('--video', action='store_true', help='export a motion-poster MP4 through allskill_core')
     ap.add_argument('--commercial', action='store_true', help='export a 7-scene editable commercial MP4 through allskill_core')
+    ap.add_argument('--engine', choices=['pillow', 'motion'], default='pillow',
+                    help='visual renderer for --video/--commercial: pillow (allskill_core default) or motion (Revideo MIT Canvas2D)')
     ap.add_argument('--scene-duration', type=float, default=2.4, help='default duration per commercial scene in seconds')
     ap.add_argument('--export-project', help='write editable schema-v1 project JSON alongside --commercial')
     ap.add_argument('--duration', type=float, default=8.0, help='motion-poster duration in seconds')
@@ -890,6 +892,86 @@ def main():
     if (a.video or a.commercial) and a.out and a.all_sizes:
         ap.error('--out can be used with --video/--commercial only when exporting one size')
     for sz in targets:
+        if (a.video or a.commercial) and a.engine == 'motion':
+            import subprocess
+            import shutil
+            import imageio_ffmpeg
+            from allskill_core.audio_engine import synthesize_procedural_music_stereo, write_wav_auto
+            _ff = shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
+            repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            motion_dir = os.path.join(repo_root, 'motion-engine')
+            render_script = os.path.join(motion_dir, 'render.mjs')
+            if not os.path.isfile(render_script) or not os.path.isdir(os.path.join(motion_dir, 'node_modules')):
+                raise SystemExit('Revideo motion engine is not installed. Run: cd motion-engine && npm install')
+            out_p = a.out or (os.path.join('out', name, f'{sz}-motion.mp4') if a.pack else os.path.join(ad['_dir'], f'{name}-{sz}-motion.mp4'))
+            os.makedirs(os.path.dirname(os.path.abspath(out_p)), exist_ok=True)
+            W_s, H_s = SIZES[sz]
+            th = THEMES.get(ad.get('theme', 'dark_gold'), THEMES['dark_gold'])
+            dur_s = float(a.duration if a.video else max(5.0, a.scene_duration * 2.5))
+            spec_payload = {
+                'name': name,
+                'lang': 'ar' if ad.get('_ar') or any(has_arabic(ln) for ln in (ad.get('headline') or [])) else 'en',
+                'font': ad.get('font', 'cairo'),
+                'layout': ad.get('layout', 'service_card'),
+                'theme': ad.get('theme', 'dark_gold'),
+                'eyebrow': ad.get('eyebrow'),
+                'headline': ad.get('headline') or [],
+                'subheadline': ad.get('subheadline'),
+                'features': ad.get('features') or [],
+                'badge': ad.get('badge'),
+                'price': ad.get('price'),
+                'old_price': ad.get('old_price'),
+                'cta': ad.get('cta'),
+                'brand_name': ad.get('brand_name'),
+                'contact': ad.get('contact'),
+                'designer': ad.get('designer'),
+                'accent': '#%02x%02x%02x' % rgb(ad.get('accent') or th['accent']),
+                'accent2': '#%02x%02x%02x' % rgb(th['accent2']),
+                'bg': '#%02x%02x%02x' % rgb(th['bg']),
+                'bg2': '#%02x%02x%02x' % rgb(th.get('surface', th['bg'])),
+                'text': '#%02x%02x%02x' % rgb(th['text']),
+                'muted': '#%02x%02x%02x' % rgb(th['muted']),
+                'light': bool(th['light']),
+                'duration': dur_s,
+                'image_path': ad.get('image') if ad.get('image') and os.path.isfile(ad['image']) else '',
+            }
+            spec_tmp = out_p + '.motion.json'
+            vid_tmp = out_p + '.silent.mp4'
+            wav_tmp = out_p + '.wav'
+            with open(spec_tmp, 'w', encoding='utf-8') as fh:
+                json.dump(spec_payload, fh, ensure_ascii=False, indent=2)
+            bed = synthesize_procedural_music_stereo(dur_s + 0.3, mood='upbeat', sample_rate=44100)
+            write_wav_auto(wav_tmp, bed, sample_rate=44100)
+            try:
+                subprocess.run(
+                    [
+                        'node', render_script,
+                        '--skill', 'ad_studio',
+                        '--spec', spec_tmp,
+                        '--out', os.path.abspath(vid_tmp),
+                        '--width', str(W_s),
+                        '--height', str(H_s),
+                        '--fps', '30',
+                    ],
+                    check=True,
+                    cwd=motion_dir,
+                )
+                subprocess.run(
+                    [
+                        _ff, '-y', '-v', 'error',
+                        '-i', vid_tmp, '-i', wav_tmp,
+                        '-map', '0:v:0', '-map', '1:a:0',
+                        '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+                        '-shortest', '-movflags', '+faststart', out_p,
+                    ],
+                    check=True,
+                )
+            finally:
+                for tmp_p in (spec_tmp, vid_tmp, wav_tmp):
+                    if os.path.exists(tmp_p):
+                        os.remove(tmp_p)
+            print(f'ad motion ({sz} {W_s}x{H_s}, {dur_s}s) -> {out_p}')
+            continue
         if a.commercial:
             if a.out:
                 out_p = a.out

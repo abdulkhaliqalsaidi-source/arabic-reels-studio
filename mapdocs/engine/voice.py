@@ -130,7 +130,17 @@ def _post(url, headers, body):
     raise SystemExit(f'Voice API network error after 3 tries: {last_err}')
 
 
+def _prepare_ar_if_needed(text):
+    try:
+        from allskill_core.arabic import has_arabic
+        from allskill_core.arabic_tts import prepare_arabic_speech
+        return prepare_arabic_speech(text) if has_arabic(text) else text
+    except Exception:
+        return clean_arabic_tts(text)
+
+
 def _free(text, v, out):
+    text = _prepare_ar_if_needed(text)
     if os.environ.get('SSL_CERT_FILE'):
         try:
             import certifi
@@ -150,8 +160,10 @@ def _elevenlabs(text, v, out):
     key = os.environ.get('ELEVENLABS_API_KEY')
     if not key:
         raise SystemExit('Set ELEVENLABS_API_KEY first.')
-    body = {'text': text, 'model_id': v.get('model') or 'eleven_multilingual_v2',
-            'voice_settings': {'stability': 0.62, 'similarity_boost': 0.78, 'style': 0.12, 'use_speaker_boost': True}}
+    text = _prepare_ar_if_needed(text)
+    model_id = v.get('model') or os.environ.get('ELEVENLABS_MODEL') or 'eleven_multilingual_v2'
+    body = {'text': text, 'model_id': model_id,
+            'voice_settings': {'stability': 0.48, 'similarity_boost': 0.80, 'style': 0.08, 'use_speaker_boost': True}}
     data = _post(f"https://api.elevenlabs.io/v1/text-to-speech/{v['id']}?output_format=mp3_44100_128",
                  {'xi-api-key': key, 'Content-Type': 'application/json'}, body)
     with open(out, 'wb') as fh:
@@ -159,6 +171,7 @@ def _elevenlabs(text, v, out):
 
 
 def _openrouter(text, v, out):
+    text = _prepare_ar_if_needed(text)
     key = os.environ.get('OPENROUTER_API_KEY')
     if not key:
         raise SystemExit('Set OPENROUTER_API_KEY first.')
