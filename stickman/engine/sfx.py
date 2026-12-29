@@ -30,10 +30,10 @@ def pop():
 def whoosh():
     t = _t(0.38)
     rng = np.random.default_rng(7)
-    n = rng.standard_normal(len(t))
-    k = np.ones(18) / 18
-    n = np.convolve(n, k, mode='same')
-    return 0.9 * n * np.sin(np.pi * t / t[-1]) ** 2
+    n = np.convolve(rng.standard_normal(len(t)), np.hanning(19) / np.hanning(19).sum(), mode='same')
+    env = np.sin(np.pi * t / t[-1]) ** 2
+    sub = 0.22 * np.sin(2 * np.pi * np.cumsum(110 + 210 * env) / RATE)
+    return np.tanh((0.9 * n + sub) * env).astype(np.float32)
 
 
 def boom():
@@ -178,9 +178,11 @@ def comedy_bed(duration):
 
     reps = int(np.ceil(n / loop_n))
     out = np.tile(loop, reps)[:n]
-    # Warm low-pass smoothing so the bed stays soft and non-harsh
-    k = np.ones(9, dtype=np.float32) / 9.0
+    # Warm low-pass smoothing + gentle soft limiter so the bed stays crisp and playful
+    k = np.hanning(11).astype(np.float32)
+    k /= k.sum()
     out = np.convolve(out, k, mode='same')
+    out = np.tanh(out * 1.10)
     peak = float(np.max(np.abs(out))) or 1.0
     return (out / peak * 0.75).astype(np.float32)
 

@@ -120,14 +120,16 @@ def build_parser():
     skill_check = sub.add_parser("skill-check", help="validate a legacy skill JSON input against its checked-in schema")
     skill_check.add_argument("skill", choices=("stickman", "mony", "mapdocs", "ad-studio", "kids-stories",
                                                 "parking-tutorial", "parking-tutorial-video-skill",
-                                                "animated-ad-2d", "2d-animated-ad-creator-skill"))
+                                                "animated-ad-2d", "2d-animated-ad-creator-skill",
+                                                "coloring-story-studio"))
     skill_check.add_argument("spec_json")
 
     preflight = sub.add_parser("preflight", help="run expanded preflight checks on a skill spec or project JSON")
     preflight.add_argument("target", help="path to spec JSON or schema-v1 project JSON")
     preflight.add_argument("--skill", choices=("stickman", "mony", "mapdocs", "ad-studio", "kids-stories",
                                                "parking-tutorial", "parking-tutorial-video-skill",
-                                               "animated-ad-2d", "2d-animated-ad-creator-skill"))
+                                               "animated-ad-2d", "2d-animated-ad-creator-skill",
+                                               "coloring-story-studio"))
     preflight.add_argument("--assets", help="assets map JSON (required for project JSON)")
     preflight.add_argument("--asset-dir", help="optional directory to scan for unused files")
     preflight.add_argument("--visual-bible", help="optional Visual Bible JSON")
@@ -198,6 +200,12 @@ def build_parser():
     pipe.add_argument("--scene-asset", action="append", default=[], help="INDEX=PATH mapping for local scene visuals")
     pipe.add_argument("--audio")
     pipe.add_argument("--profile", action="append", default=[])
+
+    coloring = sub.add_parser(
+        "coloring-book",
+        help="run Children's Coloring Storybook Studio commands (create, build, export, regenerate-page, ...)",
+    )
+    coloring.add_argument("coloring_args", nargs=argparse.REMAINDER, help="arguments forwarded to coloring-story-studio CLI")
 
     return parser
 
@@ -352,6 +360,19 @@ def main(argv=None):
                 cost_summary=cost_summary, extra_profiles=args.profile,
             )
             _json(manifest)
+        elif args.command == "coloring-book":
+            import importlib.util
+            from pathlib import Path
+            cli_file = Path(__file__).resolve().parents[1] / "coloring-story-studio" / "engine" / "cli.py"
+            spec = importlib.util.spec_from_file_location("coloring_story_studio_cli", str(cli_file))
+            if spec is None or spec.loader is None:
+                raise RuntimeError("Could not load coloring-story-studio CLI at %s" % cli_file)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            forwarded = list(args.coloring_args or [])
+            if forwarded and forwarded[0] == "--":
+                forwarded = forwarded[1:]
+            return int(mod.main(forwarded))
         elif args.command == "pipeline-run":
             brief = ProductionBrief(args.idea, args.skill, args.audience, args.goal, args.style,
                                     args.duration, args.ratio, args.language)

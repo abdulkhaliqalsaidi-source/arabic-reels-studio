@@ -2,7 +2,7 @@ import {Audio, makeScene2D, Node} from '@revideo/2d';
 import {createSignal, linear, useScene} from '@revideo/core';
 import '../../fonts.css';
 import {fontFamilyFor, hasArabic, stripTokens} from '../../theme';
-import {clamp, easeOutBack, easeSmooth, lerp, roundRectPath} from '../mony/motionHelpers';
+import {clamp, drawFilmGrain, drawSpeedLines, easeOutBack, easeSmooth, lerp, roundRectPath} from '../mony/motionHelpers';
 import {drawStickmanCharacter, drawStickmanSceneBg, SK_FLOOR, SK_H, SK_W} from './drawStickman';
 import type {StickmanSkitSpec, StickmanTimelineLine} from './types';
 
@@ -45,25 +45,26 @@ class StickmanCanvasNode extends Node {
       positions[k] = spec.cast[k].x ?? (castKeys.length === 1 ? 540 : 285 + idx * (510 / Math.max(1, castKeys.length - 1)));
     });
 
-    const cur = this.lines.find((l) => t >= l.t0 && t < l.t1) ?? null;
+    const curIdx = this.lines.findIndex((l) => t >= l.t0 && t < l.t1);
+    const cur = curIdx >= 0 ? this.lines[curIdx] : null;
+    const prev = curIdx > 0 ? this.lines[curIdx - 1] : null;
     const lt = cur ? t - cur.t0 : 0;
 
-    // Smooth camera zoom/focus
-    let zoom = 1;
-    let camX = SK_W / 2;
-    let camY = SK_H / 2;
+    // Smooth eased camera zoom/focus transition from previous shot (no harsh snap!)
+    const camFor = (ln: StickmanTimelineLine | null): {zoom: number; cx: number; cy: number} => {
+      if (!ln) return {zoom: 1, cx: SK_W / 2, cy: SK_H / 2};
+      const fx = positions[ln.focus || ln.who] ?? SK_W / 2;
+      if (ln.shot === 'close') return {zoom: 1.48, cx: lerp(SK_W / 2, fx, 0.72), cy: 1040};
+      if (ln.shot === 'medium') return {zoom: 1.24, cx: lerp(SK_W / 2, fx, 0.45), cy: 1080};
+      return {zoom: 1, cx: SK_W / 2, cy: SK_H / 2};
+    };
+    const c0 = camFor(prev);
+    const c1 = camFor(cur);
+    const cu = easeSmooth(clamp(lt / 0.42, 0, 1));
+    let zoom = lerp(c0.zoom, c1.zoom, cu);
+    const camX = lerp(c0.cx, c1.cx, cu);
+    const camY = lerp(c0.cy, c1.cy, cu);
     if (cur) {
-      const targetName = cur.focus || cur.who;
-      const fx = positions[targetName] ?? SK_W / 2;
-      if (cur.shot === 'close') {
-        zoom = 1.48;
-        camX = lerp(SK_W / 2, fx, 0.72);
-        camY = 1040;
-      } else if (cur.shot === 'medium') {
-        zoom = 1.24;
-        camX = lerp(SK_W / 2, fx, 0.45);
-        camY = 1080;
-      }
       zoom += 0.04 * clamp(lt / Math.max(0.2, cur.t1 - cur.t0), 0, 1);
     }
 
@@ -119,42 +120,86 @@ class StickmanCanvasNode extends Node {
       ctx.fillRect(0, 0, SK_W, SK_H);
     }
 
-    // Transparent Arabic RTL karaoke captions (ZERO box background!)
+    // Dynamic radial comic speed lines on punchlines, shocks & shakes!
+    if (cur && (cur.mark === '!' || cur.shake)) {
+      const spAlpha = cur.shake ? clamp(1 - lt / 0.65, 0, 0.55) : 0.24;
+      drawSpeedLines(ctx, SK_W / 2, SK_H * 0.44, 620, '#FFFFFF', spAlpha, t);
+    }
+
+    // Soft cinematic bottom scrim so transparent karaoke captions pop on bright scenes
+    const botScrim = ctx.createLinearGradient(0, SK_H - 460, 0, SK_H);
+    botScrim.addColorStop(0, 'rgba(0,0,0,0)');
+    botScrim.addColorStop(1, 'rgba(8,10,16,0.52)');
+    ctx.fillStyle = botScrim;
+    ctx.fillRect(0, SK_H - 460, SK_W, 460);
+
+    // Subtle soft edge vignette + organic texture grain
+    const vig = ctx.createRadialGradient(SK_W / 2, SK_H / 2, 460, SK_W / 2, SK_H / 2, 1180);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(8,10,16,0.34)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, SK_W, SK_H);
+    drawFilmGrain(ctx, SK_W, SK_H, t, 0.02);
+
+    // Transparent multi-line Arabic RTL karaoke captions (ZERO box background, NEVER clips!)
     if (cur && cur.say) {
       const words = cur.say.split(/\s+/).filter(Boolean);
       const prog = clamp((lt - 0.05) / Math.max(0.2, cur.t1 - cur.t0 - 0.15), 0, 0.999);
       const activeIdx = Math.floor(prog * words.length);
+      const fSize = isAr ? 56 : 60;
       const cy = (spec.caption_y ?? 0.855) * SK_H;
 
       ctx.save();
-      ctx.font = `900 ${isAr ? 62 : 66}px ${fam}`;
+      ctx.font = `900 ${fSize}px ${fam}`;
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
       ctx.direction = isAr ? 'rtl' : 'ltr';
+
+      // Wrap words cleanly across up to 3 lines within 940px safe margin
+      const wrapped: string[][] = [];
+      let curRow: string[] = [];
+      const maxRowW = 940;
       const spW = ctx.measureText(' ').width;
-      const widths = words.map((w) => ctx.measureText(stripTokens(w)).width);
-      const totalW = widths.reduce((a, b) => a + b, 0) + spW * Math.max(0, words.length - 1);
-      let cursor = isAr ? SK_W / 2 + totalW / 2 : SK_W / 2 - totalW / 2;
-      ctx.textAlign = isAr ? 'right' : 'left';
-      words.forEach((rw, idx) => {
-        const clean = stripTokens(rw);
-        const isStar = rw.includes('*');
-        const isAct = spec.karaoke !== false && idx === activeIdx;
-        const col = isAct ? '#FFD54F' : isStar ? '#FF6B9D' : '#FFFFFF';
-        ctx.save();
-        if (isAct) {
-          const mid = isAr ? cursor - widths[idx] / 2 : cursor + widths[idx] / 2;
-          ctx.translate(mid, cy - 6);
-          ctx.scale(1.12, 1.12);
-          ctx.translate(-mid, -cy);
+      for (const rw of words) {
+        const candidate = [...curRow, rw].map(stripTokens).join(' ');
+        if (ctx.measureText(candidate).width > maxRowW && curRow.length > 0) {
+          wrapped.push(curRow);
+          curRow = [rw];
+        } else {
+          curRow.push(rw);
         }
-        ctx.strokeStyle = 'rgba(10,12,18,0.96)';
-        ctx.lineWidth = 14;
-        ctx.strokeText(clean, cursor, cy);
-        ctx.fillStyle = col;
-        ctx.fillText(clean, cursor, cy);
-        ctx.restore();
-        cursor += isAr ? -(widths[idx] + spW) : widths[idx] + spW;
+      }
+      if (curRow.length > 0) wrapped.push(curRow);
+
+      const lineStep = fSize * 1.38;
+      let wordOffset = 0;
+      wrapped.forEach((row, rIdx) => {
+        const widths = row.map((w) => ctx.measureText(stripTokens(w)).width);
+        const totalW = widths.reduce((a, b) => a + b, 0) + spW * Math.max(0, row.length - 1);
+        let cursor = isAr ? SK_W / 2 + totalW / 2 : SK_W / 2 - totalW / 2;
+        const ly = cy + (rIdx - (wrapped.length - 1) / 2) * lineStep;
+        ctx.textAlign = isAr ? 'right' : 'left';
+        row.forEach((rw, idx) => {
+          const clean = stripTokens(rw);
+          const isStar = rw.includes('*');
+          const isAct = spec.karaoke !== false && wordOffset + idx === activeIdx;
+          const col = isAct ? '#FFD54F' : isStar ? '#FF6B9D' : '#FFFFFF';
+          ctx.save();
+          if (isAct) {
+            const mid = isAr ? cursor - widths[idx] / 2 : cursor + widths[idx] / 2;
+            ctx.translate(mid, ly - 6);
+            ctx.scale(1.1, 1.1);
+            ctx.translate(-mid, -ly);
+          }
+          ctx.strokeStyle = 'rgba(10,12,18,0.96)';
+          ctx.lineWidth = 13;
+          ctx.strokeText(clean, cursor, ly);
+          ctx.fillStyle = col;
+          ctx.fillText(clean, cursor, ly);
+          ctx.restore();
+          cursor += isAr ? -(widths[idx] + spW) : widths[idx] + spW;
+        });
+        wordOffset += row.length;
       });
       ctx.restore();
     }
@@ -162,6 +207,7 @@ class StickmanCanvasNode extends Node {
     if (spec.handle) {
       ctx.save();
       ctx.font = `900 28px ${fam}`;
+      ctx.direction = hasArabic(spec.handle) ? 'rtl' : 'ltr';
       ctx.textAlign = 'left';
       ctx.strokeStyle = 'rgba(0,0,0,0.75)';
       ctx.lineWidth = 6;
@@ -187,17 +233,25 @@ class StickmanCanvasNode extends Node {
     ctx.strokeStyle = '#FF5C8A';
     ctx.lineWidth = 5;
     ctx.stroke();
+    ctx.direction = isAr ? 'rtl' : 'ltr';
     ctx.font = `900 58px ${fam}`;
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     ctx.fillText(this.spec.end_text ?? (isAr ? 'تابع للجزء الثاني' : 'FOLLOW FOR PART 2'), SK_W / 2, 860);
     if (this.spec.handle) {
-      roundRectPath(ctx, 270, 980, 540, 100, 50);
+      const pulse = 1 + 0.03 * Math.sin(ct * 6);
+      ctx.save();
+      ctx.translate(SK_W / 2, 1030);
+      ctx.scale(pulse, pulse);
+      roundRectPath(ctx, -270, -50, 540, 100, 50);
       ctx.fillStyle = '#FF5C8A';
       ctx.fill();
+      ctx.direction = hasArabic(this.spec.handle) ? 'rtl' : 'ltr';
       ctx.font = `900 40px ${fam}`;
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(this.spec.handle, SK_W / 2, 1044);
+      ctx.fillText(this.spec.handle, 0, 2);
+      ctx.restore();
     }
     ctx.restore();
   }

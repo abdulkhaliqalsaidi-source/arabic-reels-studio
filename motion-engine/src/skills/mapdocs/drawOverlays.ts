@@ -74,6 +74,7 @@ export function drawZone(
     const la = clamp((p - 0.35) / 0.4, 0, 1);
     ctx.globalAlpha = la;
     ctx.font = `900 26px ${arabic ? 'Cairo' : 'Inter'}, sans-serif`;
+    ctx.direction = hasArabic(zone.label) || arabic ? 'rtl' : 'ltr';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const [ox, oy] = zone.label_offset ?? [0, 0];
@@ -412,6 +413,7 @@ export function drawStatCard(
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  ctx.direction = hasArabic(big) ? 'rtl' : 'ltr';
   ctx.font = `900 66px Inter, Cairo, sans-serif`;
   ctx.fillStyle = accent;
   ctx.fillText(big, 0, -ch / 2 + 58);
@@ -584,6 +586,7 @@ export function drawMapTextOverlays(
   if (spec.handle) {
     ctx.save();
     ctx.font = `900 22px ${hasArabic(spec.handle) ? fam : 'Inter, sans-serif'}`;
+    ctx.direction = hasArabic(spec.handle) ? 'rtl' : 'ltr';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = th.handle;
@@ -712,14 +715,23 @@ export function drawMapEndCard(
   if (spec.handle) {
     const bw = 540;
     const bh = 96;
-    roundRectPath(ctx, MAP_W / 2 - bw / 2, 1090 - bh / 2, bw, bh, 48);
+    const pulse = 1 + 0.025 * Math.sin(t * 5);
+    ctx.save();
+    ctx.translate(MAP_W / 2, 1090);
+    ctx.scale(pulse, pulse);
+    ctx.shadowColor = hexToRgba(accent, 0.45);
+    ctx.shadowBlur = 24;
+    roundRectPath(ctx, -bw / 2, -bh / 2, bw, bh, 48);
     ctx.fillStyle = accent;
     ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.direction = hasArabic(spec.handle) ? 'rtl' : 'ltr';
     ctx.font = `900 36px ${hasArabic(spec.handle) ? fam : 'Inter, sans-serif'}`;
     ctx.fillStyle = '#0D111A';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(spec.handle, MAP_W / 2, 1092);
+    ctx.fillText(spec.handle, 0, 2);
+    ctx.restore();
   }
   drawSparkle(ctx, 310, 690, 20 + Math.sin(t * 5) * 5, '#FFE066', 0.9);
   drawSparkle(ctx, 765, 780, 16 + Math.cos(t * 4) * 5, '#3CD8E6', 0.85);

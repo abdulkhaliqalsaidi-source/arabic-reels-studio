@@ -176,6 +176,26 @@ def preflight_skill_document(
                 else:
                     referenced.add(str(resolved))
 
+    if skill == "coloring-story-studio" and isinstance(document, dict):
+        chars = document.get("characters") or {}
+        if isinstance(chars, dict):
+            for cid, ch in chars.items():
+                if isinstance(ch, dict) and isinstance(ch.get("reference_image"), str) and ch["reference_image"]:
+                    resolved = _resolve_local(ch["reference_image"], base_dir, [_repository_root() / "coloring-story-studio", *extra_roots])
+                    if resolved is None:
+                        errors.append("characters.%s.reference_image missing: %s" % (cid, ch["reference_image"]))
+                    else:
+                        referenced.add(str(resolved))
+        sb = document.get("storyboard")
+        if isinstance(sb, dict):
+            for si, scene in enumerate(sb.get("scenes") or []):
+                if isinstance(scene, dict) and isinstance(scene.get("illustration_path"), str) and scene["illustration_path"]:
+                    resolved = _resolve_local(scene["illustration_path"], base_dir, [_repository_root() / "coloring-story-studio", *extra_roots])
+                    if resolved is None:
+                        errors.append("storyboard.scenes.%d.illustration_path missing: %s" % (si, scene["illustration_path"]))
+                    else:
+                        referenced.add(str(resolved))
+
     music = document.get("music") if isinstance(document, dict) else None
     builtins = {"comedy", "calm", "hopeful", "tense", "upbeat", "documentary", "tension", "epic", "none", "playful", "lullaby", "adventure", "magic"}
     if isinstance(music, str) and music and music.lower() not in builtins:

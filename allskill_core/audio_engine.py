@@ -577,7 +577,113 @@ def synthesize_procedural_sfx(name: str, sample_rate: int = DEFAULT_SAMPLE_RATE,
         air = np.convolve(rng.standard_normal(n).astype(np.float32), np.hanning(21) / np.hanning(21).sum(), mode="same")
         tone = np.sin(2 * np.pi * np.cumsum(140.0 + 520.0 * ramp) / sample_rate) * 0.35
         return np.tanh((air * 0.45 + tone) * ramp * 0.65).astype(np.float32)
+    if key == "coin":
+        dur = float(duration or 0.36)
+        t = np.linspace(0, dur, int(sample_rate * dur), endpoint=False)
+        rng = np.random.default_rng(13)
+        hit = rng.standard_normal(len(t)).astype(np.float32) * np.exp(-140.0 * t) * 0.14
+        s1 = (0.7 * np.sin(2 * np.pi * 1568.0 * t) + 0.4 * np.sin(2 * np.pi * 2349.0 * t)) * np.exp(-18.0 * t)
+        t2 = np.maximum(0.0, t - 0.04)
+        m2 = (t >= 0.04).astype(np.float32)
+        s2 = m2 * (0.55 * np.sin(2 * np.pi * 2093.0 * t2) + 0.25 * np.sin(2 * np.pi * 3136.0 * t2)) * np.exp(-14.0 * t2)
+        return np.tanh((s1 + s2) * 0.42 + hit).astype(np.float32)
+    if key == "notify":
+        dur = float(duration or 0.55)
+        t = np.linspace(0, dur, int(sample_rate * dur), endpoint=False)
+        s1 = np.sin(2 * np.pi * 880.0 * t) * np.exp(-14.0 * t)
+        t2 = np.maximum(0.0, t - 0.105)
+        m2 = (t >= 0.105).astype(np.float32)
+        s2 = m2 * (np.sin(2 * np.pi * 1318.5 * t2) + 0.3 * np.sin(2 * np.pi * 2637.0 * t2)) * np.exp(-8.5 * t2)
+        return np.tanh(0.32 * (s1 + s2)).astype(np.float32)
+    if key == "page_turn":
+        dur = float(duration or 0.32)
+        n = int(sample_rate * dur)
+        t = np.linspace(0, dur, n, endpoint=False)
+        rng = np.random.default_rng(43)
+        rustle = rng.standard_normal(n).astype(np.float32)
+        k = np.hanning(15).astype(np.float32)
+        k /= k.sum()
+        soft = np.convolve(rustle, k, mode="same")
+        env = np.sin(np.pi * t / max(0.001, dur)) ** 1.6
+        return np.clip(soft * env * 0.55, -1.0, 1.0).astype(np.float32)
+    if key == "radar_ping":
+        dur = float(duration or 0.90)
+        t = np.linspace(0, dur, int(sample_rate * dur), endpoint=False)
+        p1 = (np.sin(2 * np.pi * 1180.0 * t) + 0.28 * np.sin(2 * np.pi * 2360.0 * t)) * np.exp(-7.0 * t)
+        t2 = np.maximum(0.0, t - 0.26)
+        m2 = (t >= 0.26).astype(np.float32)
+        p2 = m2 * 0.42 * np.sin(2 * np.pi * 1180.0 * t2) * np.exp(-6.0 * t2)
+        attack = np.minimum(1.0, t / 0.006)
+        return np.tanh(0.32 * (p1 + p2) * attack).astype(np.float32)
     raise ValidationError("Unknown procedural SFX: %s" % name)
+
+
+def apply_subtle_reverb_stereo(
+    stereo: np.ndarray,
+    sample_rate: int = DEFAULT_SAMPLE_RATE,
+    mix: float = 0.14,
+    decay: float = 0.38,
+) -> np.ndarray:
+    """Apply lush, decorrelated stereo early-reflection room tail (pure NumPy, zero deps)."""
+    arr = np.asarray(stereo, dtype=np.float32)
+    if arr.ndim != 2 or arr.shape[1] != 2 or len(arr) < 16 or mix <= 0.0:
+        return arr
+    n = len(arr)
+    wet = np.zeros_like(arr)
+    # Prime-spaced L/R taps avoid metallic comb ringing
+    taps = ((0.019, 0.023, 0.46), (0.037, 0.043, 0.34), (0.061, 0.067, 0.22), (0.097, 0.109, 0.14))
+    for dl_s, dr_s, gain in taps:
+        dl = int(dl_s * sample_rate)
+        dr = int(dr_s * sample_rate)
+        if 0 < dl < n:
+            wet[dl:, 0] += arr[: n - dl, 0] * gain * (0.65 + 0.35 * decay)
+        if 0 < dr < n:
+            wet[dr:, 1] += arr[: n - dr, 1] * gain * (0.65 + 0.35 * decay)
+    # Light smoothing on wet tail so reflections stay warm & silky
+    k = np.hanning(9).astype(np.float32)
+    k /= k.sum()
+    wet[:, 0] = np.convolve(wet[:, 0], k, mode="same")
+    wet[:, 1] = np.convolve(wet[:, 1], k, mode="same")
+    out = arr * (1.0 - mix * 0.45) + wet * mix
+    peak = float(np.abs(out).max()) if len(out) else 0.0
+    if peak > 0.96:
+        out *= 0.96 / peak
+    return out.astype(np.float32)
+
+
+def polish_voice_pcm(pcm: np.ndarray, sample_rate: int = DEFAULT_SAMPLE_RATE) -> np.ndarray:
+    """Broadcast-grade pure-NumPy voice mastering chain for crystal-clear Arabic narration.
+
+    Stages:
+      1. DC offset removal + gentle high-pass (~80-100 Hz) to cut rumble & plosives.
+      2. Subtle presence air tilt (~3 kHz) enhancing Arabic consonant articulation.
+      3. Gentle soft-knee analog saturation & loudness evenness.
+      4. Click-free 8ms linear fade-in/out.
+    """
+    x = np.asarray(pcm, dtype=np.float32).copy()
+    if len(x) < 32:
+        return x
+    x -= float(np.mean(x))
+    # 1) Gentle high-pass by subtracting low-frequency moving average baseline
+    hp_win = max(5, int(sample_rate / 180) | 1)
+    hp_k = np.ones(hp_win, dtype=np.float32) / float(hp_win)
+    x = x - np.convolve(x, hp_k, mode="same")
+    # 2) Subtle presence tilt for crisp Arabic sibilants/consonants
+    lp_win = max(5, int(sample_rate / 3600) | 1)
+    lp_k = np.hanning(lp_win).astype(np.float32)
+    lp_k /= lp_k.sum()
+    low_body = np.convolve(x, lp_k, mode="same")
+    x = x + 0.14 * (x - low_body)
+    # 3) Soft-knee gentle warmth compression & peak protection
+    peak = float(np.max(np.abs(x))) or 1.0
+    x = np.tanh((x / peak) * 1.18) * 0.90
+    # 4) Click-free micro fades
+    fade = min(len(x) // 4, int(sample_rate * 0.008))
+    if fade > 1:
+        ramp = np.linspace(0.0, 1.0, fade, dtype=np.float32)
+        x[:fade] *= ramp
+        x[-fade:] *= ramp[::-1]
+    return x.astype(np.float32)
 
 
 def synthesize_procedural_music(duration_seconds: float, mood: str = "calm",
@@ -712,16 +818,23 @@ def synthesize_procedural_sfx_stereo(name: str, sample_rate: int = DEFAULT_SAMPL
         width = 0.5 + 0.35 * np.sin(2.0 * np.pi * 1.5 * t)
         left = mono * np.cos(width * (np.pi / 2.0)) * 1.1
         right = mono * np.sin(width * (np.pi / 2.0)) * 1.1
-        return np.stack([left, right], axis=1).astype(np.float32)
-    return np.stack([mono, mono], axis=1).astype(np.float32)
+        return apply_subtle_reverb_stereo(np.stack([left, right], axis=1).astype(np.float32), sample_rate=sample_rate, mix=0.18)
+    raw_st = np.stack([mono, mono], axis=1).astype(np.float32)
+    if key in ("boom", "impact", "coin", "notify", "radar_ping"):
+        return apply_subtle_reverb_stereo(raw_st, sample_rate=sample_rate, mix=0.16)
+    return raw_st
 
 
 def synthesize_procedural_music_stereo(duration_seconds: float, mood: str = "calm",
                                        sample_rate: int = DEFAULT_SAMPLE_RATE) -> np.ndarray:
-    """True stereo (N, 2) procedural studio underscore bed (centered mono-safe sub + wide pads)."""
+    """True stereo (N, 2) procedural studio underscore bed (centered mono-safe sub + wide warm pads)."""
     base = synthesize_procedural_music(duration_seconds, mood=mood, sample_rate=sample_rate)
     n = len(base)
     t = np.arange(n, dtype=np.float32) / float(sample_rate)
+    # Gentle warm smoothing leaves mid-high vocal pocket clear for Arabic speech
+    warm_k = np.hanning(7).astype(np.float32)
+    warm_k /= warm_k.sum()
+    base = np.convolve(base, warm_k, mode="same")
     # Subtle Haas + slow auto-pan harmonic shimmer layer on L/R sides for cinema width.
     shift = min(n // 8, max(1, int(0.017 * sample_rate)))
     delayed = np.zeros_like(base)
@@ -735,6 +848,7 @@ def synthesize_procedural_music_stereo(duration_seconds: float, mood: str = "cal
     head = min(n, shift * 2)
     if head > 0:
         stereo[:head, 1] = stereo[:head, 0]
+    stereo = apply_subtle_reverb_stereo(stereo, sample_rate=sample_rate, mix=0.14, decay=0.45)
     fade = min(n // 4, int(0.30 * sample_rate))
     if fade > 0:
         ramp = np.linspace(0.0, 1.0, fade, dtype=np.float32)[:, None]
@@ -771,6 +885,10 @@ class MusicSfxRegistry:
             "sfx:boom": AudioAsset("sfx:boom", "sfx", "allskill-procedural", "CC0-original", True),
             "sfx:impact": AudioAsset("sfx:impact", "sfx", "allskill-procedural", "CC0-original", True),
             "sfx:riser": AudioAsset("sfx:riser", "sfx", "allskill-procedural", "CC0-original", True),
+            "sfx:coin": AudioAsset("sfx:coin", "sfx", "allskill-procedural", "CC0-original", True),
+            "sfx:notify": AudioAsset("sfx:notify", "sfx", "allskill-procedural", "CC0-original", True),
+            "sfx:page_turn": AudioAsset("sfx:page_turn", "sfx", "allskill-procedural", "CC0-original", True),
+            "sfx:radar_ping": AudioAsset("sfx:radar_ping", "sfx", "allskill-procedural", "CC0-original", True),
             "music:calm": AudioAsset("music:calm", "music", "allskill-procedural", "CC0-original", True, mood="calm"),
             "music:documentary": AudioAsset("music:documentary", "music", "allskill-procedural", "CC0-original", True, mood="documentary"),
             "music:upbeat": AudioAsset("music:upbeat", "music", "allskill-procedural", "CC0-original", True, mood="upbeat"),
@@ -820,14 +938,14 @@ class LoudnessMetrics:
 
 
 def measure_loudness(audio_path: str, executable: Optional[str] = None) -> LoudnessMetrics:
-    """Measure integrated LUFS, LRA, and True Peak (dBTP) via FFmpeg ebur128."""
+    """Measure integrated LUFS, LRA, True Peak (dBTP), and sample peak in one FFmpeg pass."""
     exe = executable or ffmpeg_path()
     if not exe:
         raise ValidationError("FFmpeg is required for loudness measurement")
     if not os.path.isfile(audio_path):
         raise ValidationError("Audio file does not exist: %s" % audio_path)
     proc = subprocess.run(
-        [exe, "-hide_banner", "-i", audio_path, "-af", "ebur128=peak=true", "-f", "null", "-"],
+        [exe, "-hide_banner", "-i", audio_path, "-af", "ebur128=peak=true,volumedetect", "-f", "null", "-"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180,
     )
     log = proc.stderr or proc.stdout
@@ -836,14 +954,8 @@ def measure_loudness(audio_path: str, executable: Optional[str] = None) -> Loudn
     i_matches = re.findall(r"I:\s*(-?\d+(?:\.\d+)?)\s*LUFS", log)
     lra_matches = re.findall(r"LRA:\s*(-?\d+(?:\.\d+)?)\s*LU", log)
     tp_matches = re.findall(r"Peak:\s*(-?\d+(?:\.\d+)?)\s*dBFS", log)
-    sample_peak = None
-    peak_proc = subprocess.run(
-        [exe, "-hide_banner", "-i", audio_path, "-af", "volumedetect", "-f", "null", "-"],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180,
-    )
-    sp_match = re.search(r"max_volume:\s*(-?\d+(?:\.\d+)?)\s*dB", peak_proc.stderr or "")
-    if sp_match:
-        sample_peak = float(sp_match.group(1))
+    sp_match = re.search(r"max_volume:\s*(-?\d+(?:\.\d+)?)\s*dB", log)
+    sample_peak = float(sp_match.group(1)) if sp_match else None
     return LoudnessMetrics(
         integrated_lufs=float(i_matches[-1]) if i_matches else None,
         loudness_range_lu=float(lra_matches[-1]) if lra_matches else None,
@@ -855,13 +967,41 @@ def measure_loudness(audio_path: str, executable: Optional[str] = None) -> Loudn
 
 def normalize_loudness(input_path: str, output_path: str, target_lufs: float = -14.0,
                        target_tp: float = -1.0, target_lra: float = 11.0,
-                       executable: Optional[str] = None) -> LoudnessMetrics:
-    """Apply FFmpeg loudnorm targeting integrated LUFS and true peak ceiling."""
+                       executable: Optional[str] = None,
+                       two_pass: bool = False) -> LoudnessMetrics:
+    """Apply FFmpeg EBU R128 loudnorm (optional exact two-pass linear mastering for short reels)."""
     exe = executable or ffmpeg_path()
     if not exe:
         raise ValidationError("FFmpeg is required for loudness normalization")
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-    af = "loudnorm=I=%.2f:TP=%.2f:LRA=%.2f" % (target_lufs, target_tp, target_lra)
+    if two_pass:
+        probe_af = "loudnorm=I=%.2f:TP=%.2f:LRA=%.2f:print_format=json" % (target_lufs, target_tp, target_lra)
+        p1 = subprocess.run(
+            [exe, "-hide_banner", "-i", input_path, "-af", probe_af, "-f", "null", "-"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180,
+        )
+        m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", p1.stderr or p1.stdout, re.DOTALL)
+        if p1.returncode == 0 and m:
+            try:
+                stats = json.loads(m.group(0))
+                if all(k in stats for k in ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")):
+                    af = (
+                        "loudnorm=I=%.2f:TP=%.2f:LRA=%.2f:measured_I=%s:measured_TP=%s:"
+                        "measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true"
+                        % (
+                            target_lufs, target_tp, target_lra,
+                            stats["input_i"], stats["input_tp"], stats["input_lra"],
+                            stats["input_thresh"], stats["target_offset"],
+                        )
+                    )
+                else:
+                    af = "loudnorm=I=%.2f:TP=%.2f:LRA=%.2f" % (target_lufs, target_tp, target_lra)
+            except json.JSONDecodeError:
+                af = "loudnorm=I=%.2f:TP=%.2f:LRA=%.2f" % (target_lufs, target_tp, target_lra)
+        else:
+            af = "loudnorm=I=%.2f:TP=%.2f:LRA=%.2f" % (target_lufs, target_tp, target_lra)
+    else:
+        af = "loudnorm=I=%.2f:TP=%.2f:LRA=%.2f" % (target_lufs, target_tp, target_lra)
     proc = subprocess.run(
         [exe, "-hide_banner", "-loglevel", "error", "-y", "-i", input_path, "-af", af,
          "-ar", str(DEFAULT_SAMPLE_RATE), output_path],

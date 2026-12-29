@@ -896,7 +896,14 @@ def main():
             import subprocess
             import shutil
             import imageio_ffmpeg
-            from allskill_core.audio_engine import synthesize_procedural_music_stereo, write_wav_auto
+            from allskill_core.audio_engine import (
+                AudioMixClip,
+                AudioMixer,
+                decode_audio_pcm,
+                synthesize_procedural_music_stereo,
+                write_wav_auto,
+            )
+            import numpy as np
             _ff = shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
             repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
             motion_dir = os.path.join(repo_root, 'motion-engine')
@@ -940,8 +947,28 @@ def main():
             wav_tmp = out_p + '.wav'
             with open(spec_tmp, 'w', encoding='utf-8') as fh:
                 json.dump(spec_payload, fh, ensure_ascii=False, indent=2)
-            bed = synthesize_procedural_music_stereo(dur_s + 0.3, mood='upbeat', sample_rate=44100)
-            write_wav_auto(wav_tmp, bed, sample_rate=44100)
+            # Honor user-supplied --voice / --music with automatic ducking, else upbeat stereo bed
+            if a.voice and os.path.isfile(a.voice):
+                clips = [AudioMixClip('ad-voice', 'voice', 0.15, decode_audio_pcm(a.voice, 44100))]
+                if a.music and os.path.isfile(a.music):
+                    m_pcm = decode_audio_pcm(a.music, 44100)
+                else:
+                    m_pcm = synthesize_procedural_music_stereo(dur_s + 0.3, mood='upbeat', sample_rate=44100).mean(axis=1)
+                clips.append(AudioMixClip('ad-music', 'music', 0.0, m_pcm, gain_db=-4.0, duck_under_voice=True))
+                mixed, _ = AudioMixer(sample_rate=44100, duck_db=-11.0).mix(clips, dur_s + 0.3)
+                write_wav_auto(wav_tmp, np.stack([mixed, mixed], axis=1), sample_rate=44100)
+            elif a.music and os.path.isfile(a.music):
+                m_pcm = decode_audio_pcm(a.music, 44100)
+                target_n = int(round((dur_s + 0.3) * 44100))
+                if len(m_pcm) < target_n and len(m_pcm) > 0:
+                    reps = (target_n + len(m_pcm) - 1) // len(m_pcm)
+                    m_pcm = np.tile(m_pcm, reps)[:target_n]
+                else:
+                    m_pcm = m_pcm[:target_n]
+                write_wav_auto(wav_tmp, np.stack([m_pcm, m_pcm], axis=1), sample_rate=44100)
+            else:
+                bed = synthesize_procedural_music_stereo(dur_s + 0.3, mood='upbeat', sample_rate=44100)
+                write_wav_auto(wav_tmp, bed, sample_rate=44100)
             try:
                 subprocess.run(
                     [

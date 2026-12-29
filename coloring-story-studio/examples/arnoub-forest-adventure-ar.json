@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "slug": "arnoub-forest-adventure-ar",
+  "story_config": {
+    "title": "أرنوب وسرّ الفانوس المضيء",
+    "subtitle": "قصة تلوين عربية ممتعة للأطفال (6–8 سنوات)",
+    "language": "ar",
+    "age_group": "6-8",
+    "category": "adventure",
+    "page_count": 8,
+    "main_characters": ["arnoub", "salma"],
+    "location": "غابة الفوانيس المضيئة",
+    "main_objective": "إيجاد الفانوس المضيء الضائع وإعادة النور إلى ساحة الغابة",
+    "educational_message": "الملاحظة الهادئة والتخطيط المرتب يساعداننا على حل الألغاز بسهولة",
+    "moral_lesson": "التعاون والصدق والصبر تصنع أجمل النجاحات",
+    "complexity": "moderate",
+    "writing_style": "warm_storybook",
+    "narration_style": "third_person_warm",
+    "illustration_style": "classic_coloring_book",
+    "activities": ["simple_maze", "find_differences", "draw_your_ending"],
+    "include_intro_page": true,
+    "include_character_intro_page": true,
+    "include_closing_page": true,
+    "author": "استوديو قصص وتلوين الأطفال",
+    "dedication": "إهداء إلى كل فنانٍ صغير يملأ العالم بألوانه الجميلة."
+  },
+  "layout_config": {
+    "page_format": "a4_portrait",
+    "dpi": 300,
+    "default_story_template": "text_below",
+    "font_family": "tajawal",
+    "font_size_pt": 16,
+    "text_alignment": "right",
+    "illustration_position": "top",
+    "margin_mm": 16,
+    "border_style": "storybook",
+    "page_background": "#FFFFFF",
+    "show_page_numbers": true
+  },
+  "provider_config": {
+    "image_provider": "local-lineart",
+    "image_model": "coloring-lineart-v1",
+    "fallback_providers": [],
+    "allow_paid_providers": false,
+    "max_budget_usd": null,
+    "story_provider": "offline"
+  }
+}

@@ -11,11 +11,18 @@ export interface KidsSceneChar {
   facing?: number;
 }
 
+export interface KidsMouthFrame {
+  o?: number;
+  v?: string;
+  e?: number;
+}
+
 export interface KidsSceneItem {
   id?: string;
   bg?: string;
   time?: string;
   weather?: string;
+  fx?: string[];
   environment?: string;
   startFrame: number;
   frames?: number;
@@ -25,6 +32,7 @@ export interface KidsSceneItem {
   text?: string;
   dialogue?: string;
   narration?: string;
+  mouthFrames?: KidsMouthFrame[];
   cast?: Array<string | KidsSceneChar>;
   characters?: Array<string | KidsSceneChar>;
 }

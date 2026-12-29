@@ -2,7 +2,7 @@ import {makeScene2D, Node} from '@revideo/2d';
 import {createSignal, linear, useScene} from '@revideo/core';
 import '../../fonts.css';
 import {fontFamilyFor, hasArabic, parseTokens, stripTokens} from '../../theme';
-import {clamp, drawSparkle, easeOutBack, easeSmooth, hexToRgba, lerp, roundRectPath, seededRand} from '../mony/motionHelpers';
+import {clamp, drawAnamorphicFlare, drawFilmGrain, drawSparkle, easeOutBack, easeSmooth, hexToRgba, lerp, roundRectPath, seededRand} from '../mony/motionHelpers';
 import type {AdStudioSpec} from './types';
 
 const PARTICLES = (() => {
@@ -83,8 +83,23 @@ class AdStudioCanvasNode extends Node {
     ctx.fillStyle = rg2;
     ctx.fillRect(0, 0, W, H);
 
+    // Subtle luxury dot-matrix architectural backdrop grid
+    ctx.save();
+    ctx.fillStyle = hexToRgba(spec.light ? '#1C1E26' : '#FFFFFF', spec.light ? 0.045 : 0.055);
+    const gStep = Math.max(42, Math.round(58 * scale));
+    for (let gx = gStep / 2; gx < W; gx += gStep) {
+      for (let gy = gStep / 2; gy < H; gy += gStep) {
+        ctx.fillRect(gx, gy, Math.max(1.5, 2.2 * scale), Math.max(1.5, 2.2 * scale));
+      }
+    }
+    ctx.restore();
+
     // Optional product hero image with smooth slow zoom
-    if (this.img) {
+    const isSplit = spec.layout === 'split_promo' && W >= H * 0.9;
+    const textCenterX = isSplit ? W * 0.74 : W / 2;
+    const contentMaxW = isSplit ? W * 0.44 : W - 140 * scale;
+
+    if (this.img && !isSplit) {
       const iw = this.img.naturalWidth || W;
       const ih = this.img.naturalHeight || H;
       const zoom = lerp(1.02, 1.1, easeSmooth(clamp(t / Math.max(1, spec.duration ?? 8), 0, 1)));
@@ -99,6 +114,24 @@ class AdStudioCanvasNode extends Node {
       scrim.addColorStop(1, 'rgba(6,10,18,0.88)');
       ctx.fillStyle = scrim;
       ctx.fillRect(0, 0, W, H);
+    } else if (this.img && isSplit) {
+      const px = W * 0.06;
+      const py = H * 0.14;
+      const pw = W * 0.39;
+      const ph = H * 0.72;
+      const iw = this.img.naturalWidth || pw;
+      const ih = this.img.naturalHeight || ph;
+      const zoom = lerp(1.02, 1.08, easeSmooth(clamp(t / Math.max(1, spec.duration ?? 8), 0, 1)));
+      const fit = Math.max(pw / iw, ph / ih) * zoom;
+      ctx.save();
+      roundRectPath(ctx, px, py, pw, ph, 28 * scale);
+      ctx.clip();
+      ctx.drawImage(this.img, px + (pw - iw * fit) / 2, py + (ph - ih * fit) / 2, iw * fit, ih * fit);
+      ctx.restore();
+      roundRectPath(ctx, px, py, pw, ph, 28 * scale);
+      ctx.strokeStyle = hexToRgba(accent, 0.72);
+      ctx.lineWidth = Math.max(2, 4 * scale);
+      ctx.stroke();
     }
 
     // Subtle floating accent particles
@@ -141,7 +174,7 @@ class AdStudioCanvasNode extends Node {
     if (spec.eyebrow) {
       const ep = easeOutBack(clamp(t / 0.45, 0, 1));
       ctx.save();
-      ctx.translate(W / 2, y);
+      ctx.translate(textCenterX, y);
       ctx.scale(ep, ep);
       ctx.font = `900 ${Math.round(24 * scale)}px ${fam}`;
       ctx.direction = isAr ? 'rtl' : 'ltr';
@@ -165,11 +198,11 @@ class AdStudioCanvasNode extends Node {
     for (let i = 0; i < hl.length; i++) {
       const lu = easeOutBack(clamp((t - 0.18 - i * 0.14) / 0.48, 0, 1));
       const ln = hl[i];
-      const fSize = Math.round(68 * scale);
+      const fSize = Math.round((isSplit ? 54 : 68) * scale);
       ctx.save();
       ctx.globalAlpha = easeSmooth((t - 0.18 - i * 0.14) / 0.35);
       ctx.translate(0, (1 - lu) * 34 * scale);
-      this.drawColoredLine(ctx, W / 2, y, ln, fSize, fam, txtCol, Boolean(spec.light), scale);
+      this.drawColoredLine(ctx, textCenterX, y, ln, fSize, fam, txtCol, Boolean(spec.light), scale);
       ctx.restore();
       y += fSize * 1.42;
     }
@@ -184,14 +217,14 @@ class AdStudioCanvasNode extends Node {
       ctx.fillStyle = mutedCol;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(spec.subheadline, W / 2, y + 10 * scale);
+      ctx.fillText(spec.subheadline, textCenterX, y + 10 * scale);
       ctx.restore();
       y += 74 * scale;
     }
 
     // Staggered animated glassmorphic feature cards
     const feats = (spec.features ?? []).slice(0, 3);
-    const cardW = Math.min(W - 140 * scale, 880 * scale);
+    const cardW = Math.min(contentMaxW, 880 * scale);
     const cardH = 92 * scale;
     const gap = 22 * scale;
     const cols = [accent, accent2, '#3AC77B'];
@@ -203,7 +236,7 @@ class AdStudioCanvasNode extends Node {
       ctx.save();
       ctx.globalAlpha = clamp((t - 0.65 - idx * 0.22) / 0.35, 0, 1);
       ctx.translate((1 - fu) * (isAr ? -80 : 80) * scale, 0);
-      roundRectPath(ctx, W / 2 - cardW / 2, cy - cardH / 2, cardW, cardH, 24 * scale);
+      roundRectPath(ctx, textCenterX - cardW / 2, cy - cardH / 2, cardW, cardH, 24 * scale);
       ctx.fillStyle = spec.light ? 'rgba(255,252,245,0.92)' : 'rgba(18,26,44,0.88)';
       ctx.fill();
       ctx.strokeStyle = col;
@@ -214,11 +247,11 @@ class AdStudioCanvasNode extends Node {
       ctx.strokeStyle = 'rgba(255,255,255,0.28)';
       ctx.lineWidth = 2 * scale;
       ctx.beginPath();
-      ctx.moveTo(W / 2 - cardW / 2 + 30 * scale, cy - cardH / 2 + 2 * scale);
-      ctx.lineTo(W / 2 + cardW / 2 - 30 * scale, cy - cardH / 2 + 2 * scale);
+      ctx.moveTo(textCenterX - cardW / 2 + 30 * scale, cy - cardH / 2 + 2 * scale);
+      ctx.lineTo(textCenterX + cardW / 2 - 30 * scale, cy - cardH / 2 + 2 * scale);
       ctx.stroke();
 
-      const dotX = isAr ? W / 2 + cardW / 2 - 48 * scale : W / 2 - cardW / 2 + 48 * scale;
+      const dotX = isAr ? textCenterX + cardW / 2 - 48 * scale : textCenterX - cardW / 2 + 48 * scale;
       ctx.fillStyle = hexToRgba(col, 0.25);
       ctx.beginPath();
       ctx.arc(dotX, cy, 22 * scale, 0, Math.PI * 2);
@@ -237,6 +270,76 @@ class AdStudioCanvasNode extends Node {
       ctx.restore();
     });
 
+    // Dedicated animated flash_sale urgency bar + crossed-out old price vs giant popping new price!
+    if (spec.layout === 'flash_sale' || spec.price || spec.old_price) {
+      const py = H - 340 * scale;
+      const dur = Math.max(1, spec.duration ?? 6);
+      if (spec.layout === 'flash_sale') {
+        const rem = clamp(1 - t / dur, 0, 1);
+        const bw = Math.min(contentMaxW, 640 * scale);
+        const bh = 20 * scale;
+        ctx.save();
+        roundRectPath(ctx, textCenterX - bw / 2, py - 92 * scale, bw, bh, bh / 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.fill();
+        roundRectPath(ctx, textCenterX - bw / 2, py - 92 * scale, Math.max(bh, bw * rem), bh, bh / 2);
+        ctx.fillStyle = '#EE4D4D';
+        ctx.fill();
+        ctx.font = `900 ${Math.round(24 * scale)}px ${fam}`;
+        ctx.direction = isAr ? 'rtl' : 'ltr';
+        ctx.fillStyle = '#FFE066';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isAr ? 'عرض محدود — ينتهي قريباً!' : 'LIMITED FLASH OFFER!', textCenterX, py - 122 * scale);
+        ctx.restore();
+      }
+      if (spec.old_price || spec.price) {
+        const pp = easeOutBack(clamp((t - 0.85) / 0.45, 0, 1));
+        ctx.save();
+        ctx.translate(textCenterX, py);
+        ctx.scale(pp, pp);
+        ctx.direction = isAr ? 'rtl' : 'ltr';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (spec.old_price) {
+          ctx.font = `700 ${Math.round(36 * scale)}px ${fam}`;
+          const oldW = ctx.measureText(spec.old_price).width;
+          ctx.fillStyle = 'rgba(255,255,255,0.58)';
+          ctx.fillText(spec.old_price, isAr ? 130 * scale : -130 * scale, 0);
+          ctx.strokeStyle = '#EE4D4D';
+          ctx.lineWidth = 4 * scale;
+          ctx.beginPath();
+          const ox = isAr ? 130 * scale : -130 * scale;
+          ctx.moveTo(ox - oldW / 2 - 8, 6 * scale);
+          ctx.lineTo(ox + oldW / 2 + 8, -6 * scale);
+          ctx.stroke();
+        }
+        if (spec.price) {
+          const px = spec.old_price ? (isAr ? -95 * scale : 95 * scale) : 0;
+          drawAnamorphicFlare(ctx, px, 0, 360 * scale, accent, 0.52);
+          ctx.font = `900 ${Math.round(64 * scale)}px ${fam}`;
+          ctx.direction = isAr ? 'rtl' : 'ltr';
+          ctx.shadowColor = hexToRgba(accent, 0.55);
+          ctx.shadowBlur = 22 * scale;
+          ctx.fillStyle = accent;
+          ctx.fillText(spec.price, px, 0);
+        }
+        ctx.restore();
+      }
+    }
+
+    // Editorial RTL split_promo decorative divider accent
+    if (isSplit) {
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(accent, 0.42);
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.485, H * 0.14);
+      ctx.lineTo(W * 0.485, H * 0.86);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Floating spinning offer badge
     if (spec.badge) {
       const bu = easeOutBack(clamp((t - 0.55) / 0.5, 0, 1));
@@ -254,6 +357,7 @@ class AdStudioCanvasNode extends Node {
       ctx.lineWidth = 4 * scale;
       ctx.stroke();
       ctx.font = `900 ${Math.round(28 * scale)}px ${fam}`;
+      ctx.direction = isAr ? 'rtl' : 'ltr';
       ctx.fillStyle = '#FFFFFF';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -265,11 +369,11 @@ class AdStudioCanvasNode extends Node {
     if (spec.cta) {
       const cu = easeOutBack(clamp((t - 1.15) / 0.5, 0, 1));
       const cy = H - 180 * scale;
-      const bw = 490 * scale;
+      const bw = Math.min(contentMaxW, 490 * scale);
       const bh = 88 * scale;
       const pulse = 1 + 0.028 * Math.sin(t * 4.8);
       ctx.save();
-      ctx.translate(W / 2, cy);
+      ctx.translate(textCenterX, cy);
       ctx.scale(cu * pulse, cu * pulse);
       ctx.shadowColor = hexToRgba(accent, 0.48);
       ctx.shadowBlur = 28 * scale;
@@ -298,7 +402,7 @@ class AdStudioCanvasNode extends Node {
       ctx.textBaseline = 'middle';
       ctx.fillText(spec.cta, 0, 2);
       ctx.restore();
-      drawSparkle(ctx, W / 2 + bw / 2 - 18 * scale, cy - bh / 2, 18 * scale * (0.6 + 0.4 * Math.sin(t * 6)), '#FFFFFF', 0.9);
+      drawSparkle(ctx, textCenterX + bw / 2 - 18 * scale, cy - bh / 2, 18 * scale * (0.6 + 0.4 * Math.sin(t * 6)), '#FFFFFF', 0.9);
     }
 
     // Contact / brand footer
@@ -306,12 +410,16 @@ class AdStudioCanvasNode extends Node {
     if (footer) {
       ctx.save();
       ctx.font = `700 ${Math.round(22 * scale)}px ${fam}`;
+      ctx.direction = isAr ? 'rtl' : 'ltr';
       ctx.fillStyle = mutedCol;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(footer, W / 2, H - 72 * scale);
+      ctx.fillText(footer, textCenterX, H - 72 * scale);
       ctx.restore();
     }
+
+    // Subtle cinema grain overlay finishing pass
+    drawFilmGrain(ctx, W, H, t, spec.light ? 0.016 : 0.024);
 
     ctx.restore();
   }

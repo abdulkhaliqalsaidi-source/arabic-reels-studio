@@ -37,16 +37,18 @@ jobs:
       - name: Byte-compile core, studio, and tests
         run: python -m compileall -q allskill_core studio tests
 
-      - name: Validate JSON schemas and studio posts metadata
+      - name: Validate JSON schemas, pronunciation dict, and motion assets
         run: |
           python -c "
           import json, pathlib
           for p in sorted(pathlib.Path('schemas').glob('*.json')):
               json.loads(p.read_text(encoding='utf-8'))
           json.loads(pathlib.Path('studio/posts.json').read_text(encoding='utf-8'))
+          json.loads(pathlib.Path('pronunciation_ar.json').read_text(encoding='utf-8'))
           assert not pathlib.Path('kids-stories/storytelling/storytelling').exists(), 'stale nested kids-stories folder found'
           print('JSON and hygiene checks OK')
           "
+          python scripts/sync_motion_assets.py --check
 
       - name: Run core and studio extension tests
         run: python -m unittest discover -s tests -v
@@ -59,3 +61,31 @@ jobs:
           python -m unittest discover -s ad-studio/tests -v
           python -m unittest discover -s parking-tutorial-video-skill/tests -v
           python -m unittest discover -s 2d-animated-ad-creator-skill/tests -v
+          python -m unittest discover -s coloring-story-studio/tests -v
+
+  motion-typecheck:
+    name: Revideo Motion Engine TypeScript Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: motion-engine
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: motion-engine/package-lock.json
+
+      - name: Install dependencies (skip Chromium download)
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+        run: npm ci --no-audit --no-fund --ignore-scripts
+
+      - name: Typecheck all 7 Revideo skill engines
+        run: npx tsc --noEmit

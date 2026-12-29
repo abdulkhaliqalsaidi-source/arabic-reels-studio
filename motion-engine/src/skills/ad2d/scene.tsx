@@ -185,45 +185,76 @@ class Ad2DCanvasNode extends Node {
     ctx.fillText(tag, AW / 2, 145);
     ctx.restore();
 
-    // Transparent kinetic headline at top (ZERO box background!)
+    // Transparent kinetic headline at top (auto-fit so it never overlaps badge pill!)
     if (sc.headline) {
       ctx.save();
       ctx.globalAlpha = fade;
       ctx.translate(0, (1 - enter) * -28);
-      ctx.font = `900 62px ${fam}`;
+      let hSize = 62;
+      let lines: string[] = [sc.headline];
+      while (hSize >= 38) {
+        ctx.font = `900 ${hSize}px ${fam}`;
+        lines = this.wrap(ctx, sc.headline, 920);
+        if (lines.length <= 2) break;
+        hSize -= 4;
+      }
       ctx.direction = isAr ? 'rtl' : 'ltr';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
       ctx.strokeStyle = 'rgba(6,10,18,0.96)';
       ctx.lineWidth = 12;
-      const lines = this.wrap(ctx, sc.headline, 920);
+      const hStep = hSize * 1.32;
       lines.forEach((ln, i) => {
-        ctx.strokeText(ln, AW / 2, 260 + i * 82);
+        ctx.strokeText(ln, AW / 2, 260 + i * hStep);
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(ln, AW / 2, 260 + i * 82);
+        ctx.fillText(ln, AW / 2, 260 + i * hStep);
       });
       ctx.restore();
     }
 
-    // Transparent bottom caption text (ZERO box background!)
+    // Transparent bottom word-by-word RTL karaoke caption (ZERO box background!)
     const caption = sc.on_screen_text || sc.voiceover || '';
     if (caption) {
+      const capSize = 46;
       ctx.save();
       ctx.globalAlpha = fade;
-      ctx.font = `900 46px ${fam}`;
+      ctx.font = `900 ${capSize}px ${fam}`;
       ctx.direction = isAr ? 'rtl' : 'ltr';
-      ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(6,10,18,0.96)';
-      ctx.lineWidth = 10;
       const lines = this.wrap(ctx, caption, 900);
+      const allWords = lines.flatMap((ln) => ln.split(/\s+/).filter(Boolean));
+      const prog = clamp((t - sc.start - 0.1) / Math.max(0.3, sd - 0.2), 0, 0.999);
+      const activeIdx = allWords.length > 0 ? Math.floor(prog * allWords.length) : -1;
+      const spW = ctx.measureText(' ').width;
       const baseY = AH - 260 - (lines.length - 1) * 32;
-      lines.forEach((ln, i) => {
-        ctx.strokeText(ln, AW / 2, baseY + i * 68);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(ln, AW / 2, baseY + i * 68);
+      let wordOffset = 0;
+      lines.forEach((ln, li) => {
+        const lWords = ln.split(/\s+/).filter(Boolean);
+        const widths = lWords.map((w) => ctx.measureText(w).width);
+        const totalW = widths.reduce((a, b) => a + b, 0) + spW * Math.max(0, lWords.length - 1);
+        let cursor = isAr ? AW / 2 + totalW / 2 : AW / 2 - totalW / 2;
+        const ly = baseY + li * 68;
+        ctx.textAlign = isAr ? 'right' : 'left';
+        lWords.forEach((w, wi) => {
+          const isAct = wordOffset + wi === activeIdx;
+          ctx.save();
+          if (isAct) {
+            const mid = isAr ? cursor - widths[wi] / 2 : cursor + widths[wi] / 2;
+            ctx.translate(mid, ly - 5);
+            ctx.scale(1.08, 1.08);
+            ctx.translate(-mid, -ly);
+          }
+          ctx.strokeStyle = 'rgba(6,10,18,0.96)';
+          ctx.lineWidth = 10;
+          ctx.strokeText(w, cursor, ly);
+          ctx.fillStyle = isAct ? accent : '#FFFFFF';
+          ctx.fillText(w, cursor, ly);
+          ctx.restore();
+          cursor += isAr ? -(widths[wi] + spW) : widths[wi] + spW;
+        });
+        wordOffset += lWords.length;
       });
       ctx.restore();
     }
@@ -275,31 +306,38 @@ class Ad2DCanvasNode extends Node {
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.direction = 'rtl';
+    const endTag = this.spec.end_tag || 'إعلان متحرك';
+    ctx.direction = hasArabic(endTag) ? 'rtl' : 'ltr';
     ctx.font = `900 28px ${fam}`;
     ctx.fillStyle = accent;
-    ctx.fillText(this.spec.end_tag || 'إعلان متحرك', AW / 2, AH / 2 - 210);
+    ctx.fillText(endTag, AW / 2, AH / 2 - 210);
 
+    const endTitle = this.spec.product_name || this.spec.title || 'اسم علامتك';
+    ctx.direction = hasArabic(endTitle) ? 'rtl' : 'ltr';
     ctx.font = `900 56px ${fam}`;
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(this.spec.product_name || this.spec.title || 'اسم علامتك', AW / 2, AH / 2 - 50);
+    ctx.fillText(endTitle, AW / 2, AH / 2 - 50);
 
     const pulse = 1 + 0.03 * Math.sin(t * 5);
+    const ctaTxt = this.spec.cta || 'اطلب الآن';
     ctx.save();
     ctx.translate(AW / 2, AH / 2 + 120);
     ctx.scale(pulse, pulse);
     roundRectPath(ctx, -250, -48, 500, 96, 48);
     ctx.fillStyle = accent;
     ctx.fill();
+    ctx.direction = hasArabic(ctaTxt) ? 'rtl' : 'ltr';
     ctx.font = `900 36px ${fam}`;
     ctx.fillStyle = '#0E121B';
-    ctx.fillText(this.spec.cta || 'اطلب الآن', 0, 2);
+    ctx.fillText(ctaTxt, 0, 2);
     ctx.restore();
 
     if (this.spec.contact || this.spec.handle) {
+      const foot = this.spec.contact || this.spec.handle || '';
+      ctx.direction = hasArabic(foot) ? 'rtl' : 'ltr';
       ctx.font = `900 26px ${fam}`;
       ctx.fillStyle = '#C8D4E6';
-      ctx.fillText(this.spec.contact || this.spec.handle || '', AW / 2, AH / 2 + 265);
+      ctx.fillText(foot, AW / 2, AH / 2 + 265);
     }
     drawSparkle(ctx, 250, 680, 20 + Math.sin(t * 5) * 5, '#FFE066', 0.9);
     drawSparkle(ctx, 830, 1220, 18 + Math.cos(t * 4) * 5, '#3CD8E6', 0.85);

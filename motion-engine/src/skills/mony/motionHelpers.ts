@@ -97,3 +97,154 @@ export function drawSparkle(
   ctx.fill();
   ctx.restore();
 }
+
+// ------------------------------------------------------------------ Cinema texture & lighting helpers
+
+let _grainTile: HTMLCanvasElement | null = null;
+
+function getGrainTile(): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  if (_grainTile) return _grainTile;
+  const sz = 192;
+  const cv = document.createElement('canvas');
+  cv.width = sz;
+  cv.height = sz;
+  const c = cv.getContext('2d');
+  if (!c) return null;
+  const img = c.createImageData(sz, sz);
+  const rnd = seededRand(88776655);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.floor(rnd() * 255);
+    img.data[i] = v;
+    img.data[i + 1] = v;
+    img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+  _grainTile = cv;
+  return cv;
+}
+
+/**
+ * Draw subtle animated cinema film grain using a cached offscreen noise tile.
+ * Gives flat gradients organic filmic texture at near-zero CPU/GPU cost.
+ */
+export function drawFilmGrain(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  t: number,
+  alpha = 0.028,
+): void {
+  const tile = getGrainTile();
+  if (!tile || alpha <= 0.002) return;
+  const ox = Math.floor((t * 173) % tile.width);
+  const oy = Math.floor((t * 251) % tile.height);
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha, 0, 0.2);
+  ctx.globalCompositeOperation = 'overlay';
+  const pat = ctx.createPattern(tile, 'repeat');
+  if (pat) {
+    ctx.translate(-ox, -oy);
+    ctx.fillStyle = pat;
+    ctx.fillRect(ox, oy, w, h);
+  }
+  ctx.restore();
+}
+
+/**
+ * Soft volumetric light shaft / god-ray cone with atmospheric fade.
+ */
+export function drawVolumetricShaft(
+  ctx: CanvasRenderingContext2D,
+  ax: number,
+  ay: number,
+  topHalf: number,
+  botHalf: number,
+  length: number,
+  color: string,
+  alpha = 0.14,
+  tiltX = 0,
+): void {
+  if (alpha <= 0.005) return;
+  ctx.save();
+  const by = ay + length;
+  const g = ctx.createLinearGradient(ax, ay, ax + tiltX, by);
+  g.addColorStop(0, hexToRgba(color, alpha));
+  g.addColorStop(0.55, hexToRgba(color, alpha * 0.42));
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(ax - topHalf, ay);
+  ctx.lineTo(ax + topHalf, ay);
+  ctx.lineTo(ax + tiltX + botHalf, by);
+  ctx.lineTo(ax + tiltX - botHalf, by);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Sleek horizontal anamorphic lens flare streak for hero reveals, badges, and price pops.
+ */
+export function drawAnamorphicFlare(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  color: string,
+  alpha = 0.55,
+): void {
+  if (alpha <= 0.01 || width <= 4) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const hg = ctx.createLinearGradient(x - width / 2, y, x + width / 2, y);
+  hg.addColorStop(0, 'rgba(0,0,0,0)');
+  hg.addColorStop(0.45, hexToRgba(color, alpha * 0.65));
+  hg.addColorStop(0.5, `rgba(255,255,255,${clamp(alpha, 0, 1)})`);
+  hg.addColorStop(0.55, hexToRgba(color, alpha * 0.65));
+  hg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(x - width / 2, y - 3.5, width, 7);
+
+  const core = ctx.createRadialGradient(x, y, 2, x, y, width * 0.16);
+  core.addColorStop(0, `rgba(255,255,255,${clamp(alpha * 0.85, 0, 1)})`);
+  core.addColorStop(0.4, hexToRgba(color, alpha * 0.35));
+  core.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(x, y, width * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Dynamic radial comic/action speed lines for punchlines, shock reveals, and impacts.
+ */
+export function drawSpeedLines(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerR: number,
+  color: string,
+  alpha: number,
+  t: number,
+): void {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.strokeStyle = hexToRgba(color, clamp(alpha, 0, 0.8));
+  ctx.lineCap = 'round';
+  const n = 28;
+  for (let i = 0; i < n; i++) {
+    const jitter = Math.sin(t * 24 + i * 3.1) * 0.03;
+    const ang = (i / n) * Math.PI * 2 + jitter;
+    const r0 = outerR * (0.46 + 0.14 * ((i * 7) % 3) / 2);
+    const r1 = outerR * 1.15;
+    ctx.lineWidth = 3 + (i % 3) * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+    ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+    ctx.stroke();
+  }
+  ctx.restore();
+}

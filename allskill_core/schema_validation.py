@@ -21,6 +21,7 @@ _SCHEMAS = {
     "parking-tutorial-video-skill": _REPOSITORY_ROOT / "schemas" / "parking-lesson.schema.json",
     "animated-ad-2d": _REPOSITORY_ROOT / "schemas" / "animated-ad-2d.schema.json",
     "2d-animated-ad-creator-skill": _REPOSITORY_ROOT / "schemas" / "animated-ad-2d.schema.json",
+    "coloring-story-studio": _REPOSITORY_ROOT / "schemas" / "coloring-storybook.schema.json",
 }
 
 

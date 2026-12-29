@@ -10,7 +10,18 @@
 - **`kids-stories/`** — قصص وفيديوهات الأطفال العربية عبر Remotion + SVG.
 - **`parking-tutorial-video-skill/`** — دروس ركن السيارة العربية (منظور علوي 1080×1920 بفيزياء السيارة وكشف التصادم).
 - **`2d-animated-ad-creator-skill/`** — استوديو الإعلانات الكرتونية ثنائية الأبعاد (حزمة إنتاج عربية من 10 أجزاء + Storyboard/Animatic + Visual Bible).
+- **`coloring-story-studio/`** — استوديو كتب القصص والتلوين للأطفال (قصص عربية/إنجليزية، كتاب شخصيات متسق، ستوري بورد، رسوم تلوين خطية نقية، أنشطة تعليمية، وتصدير PDF متجه جاهز للطباعة).
 - **`studio/`** — معرض الأعمال الموحّد (عرض المشاريع المنتجة مقسّمة حسب كل مهارة مع نص النشر الجاهز للنسخ والتحميل).
+
+## الميزات الجديدة
+- **محرك الموشن جرافيكس المشترك (`motion-engine/`):** مبني على **Revideo 0.11.0 (MIT License)** + Canvas2D + HarfBuzz RTL لجميع المهارات السبع عبر `--engine motion` (مع بقاء المحركات الخفيفة افتراضية).
+- **خرائط قمر صناعي حقيقية Offline (`--theme satellite`):** في `mapdocs` باستخدام NASA Blue Marble Next Generation (`5400×2700`, Public Domain) مع سفن شحن وطائرات متحركة على المسارات.
+- **نطق عربي احترافي (`allskill_core/arabic_tts.py`):** تحويل الأرقام والكسور والنسب والعملات والوحدات إلى كلمات مشكولة، معجم مصطلحات تقنية، تشكيل تلقائي آمن، وقاموس قابل للتعديل في [pronunciation_ar.json](pronunciation_ar.json)، ودعم `ELEVENLABS_MODEL` (`eleven_v3` / `eleven_flash_v2_5`).
+- **مكتبة خطوط عربية متعددة الأوزان (`assets/fonts/`):** `Cairo` (Variable + Black) و`Tajawal` (Regular / Medium / Bold / Black) برخصة SIL OFL.
+- **نصوص شفافة بدون مربعات خلفية** محددة بـ `stroke` حاد في جميع المهارات السبع.
+- **سكربتات الجاهزية والمزامنة:** `scripts/doctor.py` (فحص شامل بدون تعديل ملفات، يدعم `--json`)، `scripts/validate_specs.py` (فحص جميع ملفات JSON والمخططات والنطق العربي)، و`scripts/sync_motion_assets.py` (مزامنة وفحص تطابق SHA-256 عبر `--check`).
+- **ترجمات ASS كاريوكي وماسترينغ ثنائي التمرير:** دعم تصدير `ASS` شفاف محدّد بـ `stroke` مع وسوم `\kf` في `allskill_core/subtitles.py`، وماسترينغ صوتي دقيق `two_pass=True` وفق معيار EBU R128 (`-14 LUFS`) في `allskill_core/audio_engine.py`، وفحص توافق `yuv420p` للأجهزة المحمولة في `allskill_core/quality.py`.
+- **تشكيل سياقي اختياري (`--auto-diacritize`):** مدعوم عبر OpenRouter مع تخزين مؤقت على القرص وحماية من انجراف طول النص.
 
 ## تشغيل استوديو العرض
 ```powershell

@@ -112,7 +112,7 @@ def decode(path):
     return np.frombuffer(out, dtype=np.float32).copy()
 
 
-def build_voice(st, voice_preset=None):
+def build_voice(st, voice_preset=None, auto_diacritize=False):
     prov = st['voice']
     if prov == 'none':
         return
@@ -135,6 +135,9 @@ def build_voice(st, voice_preset=None):
              else {'id': '', 'speed': float(b.get('speed', narr.get('speed', 1.0)))})
         clean = re.sub(r'[*^_~]', '', spoken)
         if lang == 'ar':
+            if auto_diacritize:
+                from allskill_core.arabic_tts import pre_diacritize_with_openrouter
+                clean = pre_diacritize_with_openrouter(clean)
             clean = voice.clean_arabic_tts(clean)
         b['_pcm'] = decode(voice.make_line(prov, clean, v, cache, src))
         b['_speech_dur'] = len(b['_pcm']) / RATE
@@ -616,6 +619,8 @@ def main():
     ap.add_argument('--theme', choices=['dark_geo', 'vox', 'vintage', 'satellite'])
     ap.add_argument('--engine', choices=['pillow', 'motion'], default='pillow',
                     help='visual renderer: pillow (lightweight default) or motion (Revideo MIT Canvas2D + animated ships/planes)')
+    ap.add_argument('--auto-diacritize', action='store_true',
+                    help='opt-in contextual Arabic diacritization via OpenRouter (requires OPENROUTER_API_KEY)')
     ap.add_argument('--brand')
     ap.add_argument('--fps', type=int, default=30)
     ap.add_argument('--workers', type=int, default=0)
@@ -633,7 +638,7 @@ def main():
 
     st = load(a.story, a.voice, a.music, a.brand, a.theme)
     if a.still is None:
-        build_voice(st, a.voice_preset)
+        build_voice(st, a.voice_preset, auto_diacritize=bool(a.auto_diacritize))
     timeline(st)
     r = Renderer(st)
     base = os.path.splitext(os.path.abspath(a.story))[0]

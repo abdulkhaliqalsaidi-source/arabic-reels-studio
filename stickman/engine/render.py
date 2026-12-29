@@ -132,7 +132,7 @@ def decode(path):
     return np.frombuffer(out, dtype=np.float32).copy()
 
 
-def build_audio(sk, voice_preset=None):
+def build_audio(sk, voice_preset=None, auto_diacritize=False):
     prov = sk['voice']
     cache = os.path.join(sk['_dir'], '.voice-cache')
     is_ar = bool(sk.get('_ar'))
@@ -151,7 +151,14 @@ def build_audio(sk, voice_preset=None):
         src = os.path.join(sk['_dir'], 'voices', f'line{i + 1:02d}.mp3') if prov == 'files' else None
         if prov == 'files' and not os.path.exists(src):
             raise SystemExit(f'Missing {src} (files mode needs one recording per line).')
-        spoken = voice.clean_arabic_tts(ln['_tts']) if is_ar else ln['_tts']
+        if is_ar:
+            raw_txt = ln['_tts']
+            if auto_diacritize:
+                from allskill_core.arabic_tts import pre_diacritize_with_openrouter
+                raw_txt = pre_diacritize_with_openrouter(raw_txt)
+            spoken = voice.clean_arabic_tts(raw_txt)
+        else:
+            spoken = ln['_tts']
         print(f'  voice {i + 1}/{len(sk["lines"])}: {spoken[:50]}')
         ln['_pcm'] = decode(voice.make_line(prov, spoken, v, cache, src))
         ln['_dur'] = len(ln['_pcm']) / RATE
@@ -635,6 +642,8 @@ def main():
     ap.add_argument('--workers', type=int, default=0, help='parallel render workers (0 = auto, 1 = single process)')
     ap.add_argument('--engine', choices=['pillow', 'motion'], default='pillow',
                     help='visual renderer: pillow (lightweight default) or motion (Revideo MIT Canvas2D)')
+    ap.add_argument('--auto-diacritize', action='store_true',
+                    help='opt-in contextual Arabic diacritization via OpenRouter (requires OPENROUTER_API_KEY)')
     ap.add_argument('--shared-timeline', action='store_true',
                     help='finalize the skit through the shared allskill_core timeline')
     ap.add_argument('--scene-timeline', action='store_true',
@@ -650,7 +659,7 @@ def main():
     fps = 15 if a.fast else 30
     base = os.path.splitext(os.path.basename(a.skit))[0]
     print(f'Skit: {sk.get("title", base)} | voice: {sk["voice"]}')
-    build_audio(sk, a.voice_preset)
+    build_audio(sk, a.voice_preset, auto_diacritize=bool(a.auto_diacritize))
     r = Renderer(sk, fps)
     if a.scene_timeline:
         out = a.out or (os.path.join('out', base, 'video.mp4') if a.pack else os.path.join('out', base + '.mp4'))

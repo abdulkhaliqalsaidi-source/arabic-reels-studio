@@ -39,8 +39,10 @@ def cash():
 def whoosh():
     t = _t(0.42)
     rng = np.random.default_rng(7)
-    n = np.convolve(rng.standard_normal(len(t)), np.ones(22) / 22, mode='same')
-    return 1.2 * n * np.sin(np.pi * t / t[-1]) ** 2
+    n = np.convolve(rng.standard_normal(len(t)), np.hanning(25) / np.hanning(25).sum(), mode='same')
+    env = np.sin(np.pi * t / t[-1]) ** 2
+    sub = 0.20 * np.sin(2 * np.pi * np.cumsum(90 + 180 * env) / RATE)
+    return np.tanh((1.15 * n + sub) * env).astype(np.float32)
 
 
 def pop():
@@ -173,6 +175,11 @@ def music(sec, mood='calm'):
         tpos += bar
         i += 1
     out = out[:int(RATE * sec)]
+    # Warm low-pass smoothing + gentle soft saturation so bed sits smoothly beneath Arabic narration
+    wk = np.hanning(9).astype(np.float32)
+    wk /= wk.sum()
+    out = np.convolve(out, wk, mode='same')
+    out = np.tanh(out * 1.12) * 0.90
     fade = min(len(out), int(RATE * 1.5))
     out[-fade:] *= np.linspace(1, 0, fade)
     return out.astype(np.float32)

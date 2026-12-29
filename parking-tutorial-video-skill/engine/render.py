@@ -224,9 +224,10 @@ def decode(path):
 
 
 class Voices:
-    def __init__(self, cfg, d, voice_preset=None):
+    def __init__(self, cfg, d, voice_preset=None, auto_diacritize=False):
         self.prov, self.cfg, self.dir, self.n = cfg['voice'], cfg, d, 0
         self.voice_preset = voice_preset
+        self.auto_diacritize = bool(auto_diacritize)
         self.lang = 'ar' if cfg.get('_ar') else 'en'
 
     def say(self, text):
@@ -238,7 +239,13 @@ class Voices:
         if self.voice_preset:
             narr[self.prov] = self.voice_preset
         v = voice.voice_for(self.prov, {'voice': narr}, 0, lang=self.lang)
-        spoken = voice.clean_arabic_tts(clean) if self.lang == 'ar' else clean
+        if self.lang == 'ar':
+            if self.auto_diacritize:
+                from allskill_core.arabic_tts import pre_diacritize_with_openrouter
+                clean = pre_diacritize_with_openrouter(clean)
+            spoken = voice.clean_arabic_tts(clean)
+        else:
+            spoken = clean
         src = os.path.join(self.dir, 'voices', f'line{self.n:02d}.mp3') if self.prov == 'files' else None
         if self.prov == 'files' and not os.path.exists(src):
             raise SystemExit(f'Missing {src} (files mode needs one recording per spoken line, in order).')
@@ -252,10 +259,10 @@ def vdur(pcm):
 
 # ------------------------------------------------------------------ timeline
 
-def build(cfg, base_dir, voice_preset=None):
+def build(cfg, base_dir, voice_preset=None, auto_diacritize=False):
     plan = make_plan(cfg)
     speed = float(cfg.get('speed', 240))
-    V = Voices(cfg, base_dir, voice_preset=voice_preset)
+    V = Voices(cfg, base_dir, voice_preset=voice_preset, auto_diacritize=auto_diacritize)
     is_ar = bool(cfg.get('_ar'))
     ph = []
     t = 0.0
@@ -812,6 +819,8 @@ def main():
     ap.add_argument('--music', help='built-in mood (calm|upbeat|none) or path to a royalty-free audio file')
     ap.add_argument('--engine', choices=['pillow', 'motion'], default='pillow',
                     help='visual renderer: pillow (lightweight default) or motion (Revideo MIT Canvas2D)')
+    ap.add_argument('--auto-diacritize', action='store_true',
+                    help='opt-in contextual Arabic diacritization via OpenRouter (requires OPENROUTER_API_KEY)')
     ap.add_argument('--shared-timeline', action='store_true', help='finalize rendered MP4 through shared allskill_core timeline')
     ap.add_argument('--scene-timeline', action='store_true', help='export scene-level editable assets and compose via allskill_core')
     ap.add_argument('--export-project', help='write editable schema-v1 project JSON when using --scene-timeline')
@@ -825,7 +834,7 @@ def main():
     cfg = load_lesson(a.lesson, a.voice, a.lang, a.brand)
     base = os.path.splitext(os.path.basename(a.lesson))[0]
     print(f'Lesson: {cfg.get("title", base)} | {cfg["method"]} | lang: {cfg["lang"]} | voice: {cfg["voice"]}')
-    plan, ph, total = build(cfg, os.path.dirname(os.path.abspath(a.lesson)), voice_preset=a.voice_preset)
+    plan, ph, total = build(cfg, os.path.dirname(os.path.abspath(a.lesson)), voice_preset=a.voice_preset, auto_diacritize=bool(a.auto_diacritize))
     r = Renderer(cfg, plan, ph, total)
     fps = 15 if a.fast else 30
 

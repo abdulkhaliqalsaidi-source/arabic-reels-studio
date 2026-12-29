@@ -137,7 +137,9 @@ export function drawBeatOverlays(
   const fam = fontFamilyFor(spec.font, isAr);
 
   const enter = easeOutBack(clamp(lt / 0.45, 0, 1));
-  const fade = easeSmooth(lt / 0.35);
+  const beatDur = Math.max(0.8, cur.dur ?? 3.5);
+  const exitFade = lt > beatDur - 0.22 ? clamp((beatDur - lt) / 0.22, 0, 1) : 1;
+  const fade = easeSmooth(lt / 0.35) * exitFade;
 
   let y = 152;
   if (cur.tag) {
@@ -258,6 +260,7 @@ export function drawBeatOverlays(
   if (spec.handle) {
     ctx.save();
     ctx.font = `900 24px ${hasArabic(spec.handle) ? fam : 'Inter, sans-serif'}`;
+    ctx.direction = hasArabic(spec.handle) ? 'rtl' : 'ltr';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = th.handle;
@@ -341,6 +344,7 @@ export function drawEndCard(
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.font = `900 38px ${hasArabic(spec.handle) ? fam : 'Inter, sans-serif'}`;
+    ctx.direction = hasArabic(spec.handle) ? 'rtl' : 'ltr';
     ctx.fillStyle = '#0D111A';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

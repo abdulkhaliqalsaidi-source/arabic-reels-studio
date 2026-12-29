@@ -1,16 +1,23 @@
-"""Voice synthesis, mandatory Arabic diacritics check, and ElevenLabs tier guard."""
+"""Voice synthesis, mandatory Arabic diacritics check, and ElevenLabs tier guard.
+
+Delegates shared FFmpeg/HTTP/ElevenLabs transport to allskill_core.voice_compat.
+"""
 import hashlib
-import http.client
 import json
 import os
 import re
-import shutil
 import subprocess
-import time
+import sys
 import urllib.error
 import urllib.request
 
-RATE = 44100
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+
+from allskill_core import voice_compat as _vc  # noqa: E402
+
+RATE = _vc.RATE
 
 ELEVENLABS_VOICES = {
     'george': 'JBFqnCBsd6RMkjVDRZzb',
@@ -56,14 +63,7 @@ def clean_arabic_tts(text):
 
 
 def ffmpeg_bin():
-    exe = shutil.which('ffmpeg')
-    if exe:
-        return exe
-    try:
-        import imageio_ffmpeg
-        return imageio_ffmpeg.get_ffmpeg_exe()
-    except Exception:
-        raise SystemExit('ffmpeg not found. Install it or `pip install imageio-ffmpeg`.')
+    return _vc.ffmpeg_bin()
 
 
 def check_elevenlabs_subscription(api_key=None):
@@ -98,21 +98,7 @@ def check_elevenlabs_subscription(api_key=None):
 
 
 def _post_json(url, headers, body):
-    data = json.dumps(body).encode()
-    last_err = None
-    for attempt in range(3):
-        req = urllib.request.Request(url, data=data, headers=headers, method='POST')
-        try:
-            with urllib.request.urlopen(req, timeout=120) as r:
-                return r.read()
-        except urllib.error.HTTPError as e:
-            msg = e.read()[:300].decode('utf8', 'replace')
-            raise SystemExit(f'Voice API error {e.code}: {msg}')
-        except (http.client.RemoteDisconnected, urllib.error.URLError, ConnectionResetError, TimeoutError) as e:
-            last_err = e
-            if attempt < 2:
-                time.sleep(1.5 * (attempt + 1))
-    raise SystemExit(f'Voice API network error after 3 tries: {last_err}')
+    return _vc.post_json_with_retry(url, headers, body, retries=3)
 
 
 def _elevenlabs_keys():
@@ -128,32 +114,28 @@ def synthesize_elevenlabs(text, voice_preset, cache_dir, stability=0.48, style=0
     if preset_l in FORBIDDEN_FREE_VOICES:
         raise SystemExit(f'Voice {voice_preset!r} is forbidden by studio rules.')
     vid = ELEVENLABS_VOICES.get(preset_l, voice_preset)
-    try:
-        from allskill_core.arabic_tts import prepare_arabic_speech
-        cleaned = prepare_arabic_speech(text)
-    except Exception:
-        cleaned = clean_arabic_tts(text)
+    cleaned = _vc.prepare_ar_text(text, fallback_cleaner=clean_arabic_tts)
     model_id = os.environ.get('ELEVENLABS_MODEL') or 'eleven_multilingual_v2'
     h = hashlib.sha256(f'elevenlabs|{model_id}|{vid}|{stability}|{style}|{cleaned}'.encode('utf8')).hexdigest()[:16]
     os.makedirs(cache_dir, exist_ok=True)
     out = os.path.join(cache_dir, f'{h}.mp3')
     if os.path.exists(out) and os.path.getsize(out) > 256:
         return out
-    body = {
-        'text': cleaned,
-        'model_id': model_id,
-        'voice_settings': {
-            'stability': stability,
-            'similarity_boost': 0.80,
-            'style': style,
-            'use_speaker_boost': True,
-        },
-    }
-    url = f'https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_128'
     last_err = None
     for idx, key in enumerate(keys):
         try:
-            raw = _post_json(url, {'xi-api-key': key, 'Content-Type': 'application/json'}, body)
+            raw = _vc.synthesize_elevenlabs_bytes(
+                cleaned,
+                vid,
+                key,
+                model_id=model_id,
+                stability=stability,
+                similarity_boost=0.80,
+                style=style,
+                use_speaker_boost=True,
+                fallback_cleaner=clean_arabic_tts,
+                prepare=False,
+            )
             tmp = out + '.tmp'
             with open(tmp, 'wb') as fh:
                 fh.write(raw)

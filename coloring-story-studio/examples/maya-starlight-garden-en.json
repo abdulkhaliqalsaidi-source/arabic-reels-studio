@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "slug": "maya-starlight-garden-en",
+  "story_config": {
+    "title": "Maya and the Starlight Garden",
+    "subtitle": "A Preschool Children's Coloring Storybook (Ages 3–5)",
+    "language": "en",
+    "age_group": "3-5",
+    "category": "fantasy",
+    "page_count": 6,
+    "main_characters": ["maya", "mishmish"],
+    "location": "Starlight Wonder Garden",
+    "main_objective": "return the glowing little star back to the night sky",
+    "educational_message": "Noticing shapes and working kindly together helps everyone shine",
+    "moral_lesson": "Sharing kindness makes the whole world brighter",
+    "complexity": "simple",
+    "writing_style": "playful",
+    "narration_style": "interactive_questions",
+    "illustration_style": "simple_preschool",
+    "activities": ["connect_the_dots", "number_coloring"],
+    "include_intro_page": true,
+    "include_character_intro_page": true,
+    "include_closing_page": true,
+    "author": "Children's Coloring Storybook Studio",
+    "dedication": "For every young dreamer holding a box of crayons."
+  },
+  "layout_config": {
+    "page_format": "us_letter",
+    "dpi": 300,
+    "default_story_template": "text_below",
+    "font_family": "tajawal",
+    "font_size_pt": 19,
+    "text_alignment": "center",
+    "illustration_position": "top",
+    "margin_mm": 18,
+    "border_style": "rounded",
+    "page_background": "#FFFFFF",
+    "show_page_numbers": true
+  },
+  "provider_config": {
+    "image_provider": "local-lineart",
+    "image_model": "coloring-lineart-v1",
+    "fallback_providers": [],
+    "allow_paid_providers": false,
+    "max_budget_usd": null,
+    "story_provider": "offline"
+  }
+}

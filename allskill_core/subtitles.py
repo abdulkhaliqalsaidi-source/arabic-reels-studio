@@ -109,9 +109,15 @@ def wrap_subtitle_lines(text: str, max_chars_per_line: int = 32, max_lines: int 
     return lines
 
 
+def _wrap_bidi(text: str, rtl_mark: bool = False) -> str:
+    if not rtl_mark or not text or not has_arabic(text):
+        return text
+    return "\n".join(("\u200F" + ln) if ln.strip() else ln for ln in text.split("\n"))
+
+
 def format_srt(cues: Sequence[SubtitleCue], max_chars_per_line: Optional[int] = None,
-               include_speaker: bool = False) -> str:
-    """Serialize cues to SubRip (SRT) format."""
+               include_speaker: bool = False, rtl_mark: bool = False) -> str:
+    """Serialize cues to SubRip (SRT) format with optional Arabic RLM BiDi safety mark."""
     blocks: List[str] = []
     for idx, cue in enumerate(cues, start=1):
         if cue.end <= cue.start:
@@ -121,6 +127,7 @@ def format_srt(cues: Sequence[SubtitleCue], max_chars_per_line: Optional[int] = 
             body = "\n".join(wrap_subtitle_lines(body, max_chars_per_line=max_chars_per_line, max_lines=2))
         if include_speaker and cue.speaker:
             body = "%s: %s" % (cue.speaker, body)
+        body = _wrap_bidi(body, rtl_mark=rtl_mark)
         blocks.append("%d\n%s --> %s\n%s" % (
             idx,
             _format_timestamp(cue.start, comma=True),
@@ -131,7 +138,7 @@ def format_srt(cues: Sequence[SubtitleCue], max_chars_per_line: Optional[int] = 
 
 
 def format_vtt(cues: Sequence[SubtitleCue], max_chars_per_line: Optional[int] = None,
-               include_word_tags: bool = False) -> str:
+               include_word_tags: bool = False, rtl_mark: bool = False) -> str:
     """Serialize cues to WebVTT format with optional per-word timestamp tags."""
     lines = ["WEBVTT", ""]
     for idx, cue in enumerate(cues, start=1):
@@ -148,6 +155,7 @@ def format_vtt(cues: Sequence[SubtitleCue], max_chars_per_line: Optional[int] = 
             body = cue.text.strip()
             if max_chars_per_line:
                 body = "\n".join(wrap_subtitle_lines(body, max_chars_per_line=max_chars_per_line, max_lines=2))
+        body = _wrap_bidi(body, rtl_mark=rtl_mark)
         if cue.speaker:
             body = "<v %s>%s" % (cue.speaker, body)
         lines.append("%d" % idx)
@@ -158,6 +166,96 @@ def format_vtt(cues: Sequence[SubtitleCue], max_chars_per_line: Optional[int] = 
         lines.append(body)
         lines.append("")
     return "\n".join(lines)
+
+
+def _format_ass_time(seconds: float) -> str:
+    if not math.isfinite(seconds) or seconds < 0:
+        raise ValidationError("ASS timestamp must be finite and non-negative")
+    cs = int(round(seconds * 100.0))
+    hours, rem = divmod(cs, 360_000)
+    minutes, rem = divmod(rem, 6_000)
+    secs, centis = divmod(rem, 100)
+    return "%d:%02d:%02d.%02d" % (hours, minutes, secs, centis)
+
+
+def _hex_to_ass_color(hex_col: str, alpha: int = 0) -> str:
+    clean = hex_col.strip().lstrip("#")
+    if len(clean) == 3:
+        clean = "".join(c * 2 for c in clean)
+    if len(clean) != 6:
+        clean = "FFFFFF"
+    rr, gg, bb = clean[0:2], clean[2:4], clean[4:6]
+    return "&H%02X%s%s%s" % (max(0, min(255, alpha)), bb.upper(), gg.upper(), rr.upper())
+
+
+def format_ass(
+    cues: Sequence[SubtitleCue],
+    width: int = 1080,
+    height: int = 1920,
+    font_name: str = "Cairo",
+    font_size: int = 58,
+    primary_color: str = "#FFFFFF",
+    highlight_color: str = "#FFD54F",
+    outline_color: str = "#0A0E18",
+    outline_width: float = 4.5,
+    margin_v: int = 240,
+    max_chars_per_line: Optional[int] = 28,
+) -> str:
+    """Serialize cues to ASS (Advanced SubStation Alpha) with transparent outline & word karaoke.
+
+    Zero solid box background (`BorderStyle=1`), works natively with FFmpeg `libass`,
+    CapCut, Premiere, and DaVinci Resolve for broadcast Arabic RTL reels.
+    """
+    header = [
+        "[Script Info]",
+        "ScriptType: v4.00+",
+        "PlayResX: %d" % int(width),
+        "PlayResY: %d" % int(height),
+        "WrapStyle: 1",
+        "ScaledBorderAndShadow: yes",
+        "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+        "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+        "Alignment, MarginL, MarginR, MarginV, Encoding",
+        "Style: Default,%s,%d,%s,%s,%s,&H80000000,-1,0,0,0,100,100,0,0,1,%.1f,1.5,2,64,64,%d,1"
+        % (
+            font_name,
+            int(font_size),
+            _hex_to_ass_color(highlight_color),
+            _hex_to_ass_color(primary_color),
+            _hex_to_ass_color(outline_color),
+            float(outline_width),
+            int(margin_v),
+        ),
+        "",
+        "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ]
+    events: List[str] = []
+    for idx, cue in enumerate(cues, start=1):
+        if cue.end <= cue.start:
+            raise ValidationError("Subtitle cue %d end must be after start" % idx)
+        if cue.word_timings:
+            parts: List[str] = []
+            for wi, wt in enumerate(cue.word_timings):
+                dur_cs = max(5, int(round((wt.end - wt.start) * 100.0)))
+                word_txt = wt.word.replace("{", "(").replace("}", ")")
+                parts.append("{\\kf%d}%s" % (dur_cs, word_txt))
+            text = " ".join(parts)
+        else:
+            raw = cue.text.strip().replace("{", "(").replace("}", ")")
+            if max_chars_per_line:
+                raw = "\\N".join(wrap_subtitle_lines(raw, max_chars_per_line=max_chars_per_line, max_lines=2))
+            else:
+                raw = raw.replace("\n", "\\N")
+            text = raw
+        speaker = (cue.speaker or "").replace(",", " ")
+        events.append(
+            "Dialogue: 0,%s,%s,Default,%s,0,0,0,,%s"
+            % (_format_ass_time(cue.start), _format_ass_time(cue.end), speaker, text)
+        )
+    return "\n".join(header + events) + "\n"
 
 
 def parse_srt(content: str) -> List[SubtitleCue]:
@@ -215,16 +313,19 @@ def parse_vtt(content: str) -> List[SubtitleCue]:
 
 
 def write_subtitles(cues: Sequence[SubtitleCue], path: str, fmt: Optional[str] = None,
-                    max_chars_per_line: Optional[int] = None, include_word_tags: bool = False) -> Path:
+                    max_chars_per_line: Optional[int] = None, include_word_tags: bool = False,
+                    rtl_mark: bool = False) -> Path:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     format_name = (fmt or target.suffix.lstrip(".")).lower()
     if format_name == "srt":
-        payload = format_srt(cues, max_chars_per_line=max_chars_per_line)
+        payload = format_srt(cues, max_chars_per_line=max_chars_per_line, rtl_mark=rtl_mark)
     elif format_name == "vtt":
-        payload = format_vtt(cues, max_chars_per_line=max_chars_per_line, include_word_tags=include_word_tags)
+        payload = format_vtt(cues, max_chars_per_line=max_chars_per_line, include_word_tags=include_word_tags, rtl_mark=rtl_mark)
+    elif format_name == "ass":
+        payload = format_ass(cues, max_chars_per_line=max_chars_per_line)
     else:
-        raise ValidationError("Unsupported subtitle format: %s (expected srt or vtt)" % format_name)
+        raise ValidationError("Unsupported subtitle format: %s (expected srt, vtt, or ass)" % format_name)
     target.write_text(payload, encoding="utf-8")
     return target
 
@@ -329,11 +430,11 @@ def subtitles_to_timeline_track(
     base_style = {
         "font_size": 46 if profile.is_tall else 42,
         "color": "#FFFFFF",
-        "stroke_color": "#101622",
-        "stroke_width": 3,
+        "stroke_color": "#0A0E18",
+        "stroke_width": 4,
         "align": "center",
         "valign": "center",
-        "background": "#0B101CB0",
+        "background": None,
         "padding": 18,
     }
     base_style.update(style or {})

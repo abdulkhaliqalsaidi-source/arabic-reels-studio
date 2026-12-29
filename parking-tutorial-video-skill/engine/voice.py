@@ -1,4 +1,4 @@
-"""Voice-over for Parking Tutorial Studio (Arabic-first + English compatible).
+"""Voice-over for Parking Tutorial Studio (delegates shared transport to allskill_core.voice_compat).
 
 Providers:
   free        Microsoft Edge neural voices via `edge-tts`. No key, no cost.
@@ -6,23 +6,18 @@ Providers:
   openrouter  ElevenLabs voices through OpenRouter. Needs OPENROUTER_API_KEY.
   files       Your own recordings: voices/line01.mp3, line02.mp3 ... next to the lesson JSON.
   none        No voice: captions + sound effects only.
-
-Keys are read only from environment variables and are never written to disk.
 """
-import hashlib
-import json
 import os
-import shutil
-import subprocess
 import sys
-import urllib.request
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
+
+from allskill_core import voice_compat as _vc  # noqa: E402
 from allskill_core.audio_engine import clean_arabic_tts as _shared_clean_arabic_tts  # noqa: E402
 
-RATE = 44100
+RATE = _vc.RATE
 
 DEFAULTS = {
     'free': ['en-US-GuyNeural', 'en-US-ChristopherNeural', 'en-US-AnaNeural', 'en-US-JennyNeural'],
@@ -38,23 +33,8 @@ DEFAULTS_AR = {
 }
 
 VOICE_PRESETS = {
-    'hamed': 'ar-SA-HamedNeural',
-    'hamdan': 'ar-AE-HamdanNeural',
-    'saleh': 'ar-YE-SalehNeural',
-    'maryam': 'ar-YE-MaryamNeural',
-    'taim': 'ar-JO-TaimNeural',
-    'shakir': 'ar-EG-ShakirNeural',
-    'rami': 'ar-LB-RamiNeural',
-    'moaz': 'ar-QA-MoazNeural',
-    'fahed': 'ar-KW-FahedNeural',
-    'zariyah': 'ar-SA-ZariyahNeural',
-    'fatima': 'ar-AE-FatimaNeural',
-    'salma': 'ar-EG-SalmaNeural',
-    'sana': 'ar-JO-SanaNeural',
-    'george': 'JBFqnCBsd6RMkjVDRZzb',
-    'charlie': 'IKne3meq5aSn9XLyUdCD',
-    'adam': 'pNInz6obpgDQGcFmaJgB',
-    'sarah': 'EXAVITQu4vr4xnSDxMaL',
+    k: v for k, v in _vc.SHARED_VOICE_PRESETS.items()
+    if k not in ('laith', 'brian', 'daniel', 'bill')
 }
 
 _PARKING_PRON_MAP = {
@@ -69,91 +49,31 @@ def clean_arabic_tts(text):
 
 
 def resolve_voice_id(vid, pool, slot):
-    if not vid or vid == 'auto':
-        return pool[slot % len(pool)]
-    return VOICE_PRESETS.get(vid.lower(), vid)
+    return _vc.resolve_voice_id(vid, pool, slot, presets=VOICE_PRESETS)
 
 
 def ffmpeg_bin():
-    exe = shutil.which('ffmpeg')
-    if exe:
-        return exe
-    try:
-        import imageio_ffmpeg
-        return imageio_ffmpeg.get_ffmpeg_exe()
-    except Exception:
-        raise SystemExit('ffmpeg not found. Install it or `pip install imageio-ffmpeg`.')
+    return _vc.ffmpeg_bin()
 
 
 def _post(url, headers, body):
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method='POST')
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            return r.read()
-    except urllib.error.HTTPError as e:
-        msg = e.read()[:300].decode('utf8', 'replace')
-        raise SystemExit(f'Voice API error {e.code}: {msg}')
+    return _vc.post_json_with_retry(url, headers, body)
 
 
 def _prepare_ar_if_needed(text):
-    try:
-        from allskill_core.arabic import has_arabic
-        from allskill_core.arabic_tts import prepare_arabic_speech
-        return prepare_arabic_speech(text, custom_map=_PARKING_PRON_MAP) if has_arabic(text) else text
-    except Exception:
-        return clean_arabic_tts(text)
+    return _vc.prepare_ar_text(text, custom_map=_PARKING_PRON_MAP, fallback_cleaner=clean_arabic_tts)
 
 
 def _free(text, v, out):
-    text = _prepare_ar_if_needed(text)
-    if os.environ.get('SSL_CERT_FILE'):
-        try:
-            import certifi
-            certifi.where = lambda: os.environ['SSL_CERT_FILE']
-        except ImportError:
-            pass
-    try:
-        import edge_tts
-    except ImportError:
-        raise SystemExit('Free voice needs: pip install edge-tts')
-    import asyncio
-    kw = {k: v[k] for k in ('rate', 'pitch') if v.get(k)}
-    asyncio.run(edge_tts.Communicate(text, v['id'], **kw).save(out))
+    return _vc.synthesize_free_edge(text, v, out, custom_map=_PARKING_PRON_MAP, fallback_cleaner=clean_arabic_tts)
 
 
 def _elevenlabs(text, v, out):
-    key = os.environ.get('ELEVENLABS_API_KEY')
-    if not key:
-        raise SystemExit('Set ELEVENLABS_API_KEY first (ElevenLabs -> Profile -> API keys).')
-    text = _prepare_ar_if_needed(text)
-    model_id = v.get('model') or os.environ.get('ELEVENLABS_MODEL') or 'eleven_multilingual_v2'
-    body = {
-        'text': text,
-        'model_id': model_id,
-        'voice_settings': {'stability': 0.48, 'similarity_boost': 0.80, 'style': 0.08, 'use_speaker_boost': True},
-    }
-    data = _post(
-        f"https://api.elevenlabs.io/v1/text-to-speech/{v['id']}?output_format=mp3_44100_128",
-        {'xi-api-key': key, 'Content-Type': 'application/json'},
-        body,
-    )
-    with open(out, 'wb') as fh:
-        fh.write(data)
+    return _vc.synthesize_elevenlabs_file(text, v, out, custom_map=_PARKING_PRON_MAP, fallback_cleaner=clean_arabic_tts)
 
 
 def _openrouter(text, v, out):
-    text = _prepare_ar_if_needed(text)
-    key = os.environ.get('OPENROUTER_API_KEY')
-    if not key:
-        raise SystemExit('Set OPENROUTER_API_KEY first (openrouter.ai -> Keys).')
-    data = _post(
-        'https://openrouter.ai/api/v1/audio/speech',
-        {'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'},
-        {'model': v.get('model') or 'elevenlabs/eleven-v3', 'voice': v['id'], 'input': text,
-         'response_format': 'mp3'},
-    )
-    with open(out, 'wb') as fh:
-        fh.write(data)
+    return _vc.synthesize_openrouter_file(text, v, out, custom_map=_PARKING_PRON_MAP, fallback_cleaner=clean_arabic_tts)
 
 
 PROVIDERS = {'free': _free, 'elevenlabs': _elevenlabs, 'openrouter': _openrouter}
@@ -176,28 +96,6 @@ def voice_for(provider, member, slot=0, lang='ar'):
 
 def make_line(provider, text, v, cache_dir, src_file=None):
     """Returns path to a clean mono 44.1 kHz WAV (silence trimmed, pitch + speed applied)."""
-    os.makedirs(cache_dir, exist_ok=True)
-    tag = hashlib.sha1(json.dumps([provider, text, v], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
-    raw, wav = os.path.join(cache_dir, tag + '.mp3'), os.path.join(cache_dir, tag + '.wav')
-    if os.path.exists(wav):
-        return wav
-    if provider == 'files':
-        raw = src_file
-    elif not os.path.exists(raw):
-        tmp = raw + '.part'
-        PROVIDERS[provider](text, v, tmp)
-        if not os.path.exists(tmp) or os.path.getsize(tmp) < 500:
-            raise SystemExit('Voice service returned no audio. Check your internet / key and try again.')
-        os.replace(tmp, raw)
-    p, sp = v['cartoon'], v['speed']
-    af = ['silenceremove=start_periods=1:start_threshold=-45dB',
-          'areverse', 'silenceremove=start_periods=1:start_threshold=-45dB', 'areverse']
-    if abs(p - 1) > 0.01:
-        af += [f'asetrate={int(RATE * p)}', f'aresample={RATE}', f'atempo={1 / p:.4f}']
-    if abs(sp - 1) > 0.01:
-        af += [f'atempo={sp:.4f}']
-    subprocess.run(
-        [ffmpeg_bin(), '-y', '-v', 'error', '-i', raw, '-af', ','.join(af), '-ac', '1', '-ar', str(RATE), wav],
-        check=True,
+    return _vc.make_wav_line(
+        provider, text, v, cache_dir, PROVIDERS, src_file=src_file, sample_rate=RATE, ensure_ascii=False
     )
-    return wav

@@ -1,6 +1,7 @@
 """Lightweight Creative Showcase Studio: scans and serves all produced projects grouped by skill."""
 from __future__ import annotations
 
+import os
 import json
 import re
 from datetime import datetime
@@ -27,8 +28,15 @@ def _load_posts() -> dict[str, str]:
         return {}
 
 
+def _atomic_write_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def _save_posts(posts: dict[str, str]) -> None:
-    POSTS_FILE.write_text(json.dumps(posts, ensure_ascii=False, indent=2), encoding="utf-8")
+    _atomic_write_json(POSTS_FILE, posts)
 
 
 def _skill_out_dirs(skill: dict[str, Any]) -> list[Path]:
@@ -117,6 +125,15 @@ SKILLS: list[dict[str, Any]] = [
         "spec_dirs": [ROOT_DIR / "2d-animated-ad-creator-skill" / "examples"],
         "kind": "video",
     },
+    {
+        "id": "coloring-story-studio",
+        "name": "استوديو كتب القصص والتلوين للأطفال",
+        "short": "كتب التلوين",
+        "subtitle": "كتب قصص وتلوين أطفال عربية وإنجليزية قابلة للطباعة (PDF + صفحات عالية الدقة)",
+        "out_dir": ROOT_DIR / "coloring-story-studio" / "out",
+        "spec_dirs": [ROOT_DIR / "coloring-story-studio" / "examples"],
+        "kind": "book",
+    },
 ]
 
 SKILL_MAP = {s["id"]: s for s in SKILLS}
@@ -125,6 +142,7 @@ SKIP_DIRS = {"voice-samples", "voice-samples-ep3", "music-samples", "stages", ".
 VIDEO_EXTS = {".mp4", ".mov", ".webm"}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 AUDIO_EXTS = {".wav", ".mp3"}
+DOC_EXTS = {".pdf", ".zip"}
 
 SIZE_LABELS = {
     "square": "مربع 1:1",
@@ -161,6 +179,8 @@ FALLBACK_TITLES = {
     "parallel-park-ar": "الركن الموازي بين سيارتين",
     "yemeni-coffee-2d-ar": "صباحك مع البن اليمني (إعلان 2D)",
     "study-app-2d-ar": "نظّم مذاكرتك بهدوء — تطبيق مسار (إعلان 2D)",
+    "arnoub-forest-adventure-ar": "أرنوب وسرّ الفانوس المضيء (كتاب تلوين)",
+    "maya-starlight-garden-en": "Maya and the Starlight Garden (Coloring Book)",
 }
 
 
@@ -173,6 +193,8 @@ def _extract_title_from_json(path: Path) -> str | None:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             return None
+        if isinstance(data.get("story_config"), dict) and data["story_config"].get("title"):
+            return _clean_markup(str(data["story_config"]["title"]))
         if data.get("title"):
             t = data["title"]
             return _clean_markup(" ".join(t) if isinstance(t, list) else str(t))
@@ -240,6 +262,10 @@ def _arabic_asset_label(filename: str, ext: str) -> str:
         if "cached" in stem:
             return "ملف الصوت المحفوظ"
         return "معاينة الصوت"
+    if ext == ".pdf":
+        return "ملف الطباعة (PDF)"
+    if ext == ".zip":
+        return "حزمة الصفحات عالية الدقة (ZIP)"
     return stem
 
 
@@ -291,13 +317,18 @@ def _scan_skill_projects(skill: dict[str, Any], posts_map: dict[str, str]) -> li
                 videos: list[dict[str, Any]] = []
                 images: list[dict[str, Any]] = []
                 audios: list[dict[str, Any]] = []
+                documents: list[dict[str, Any]] = []
                 latest_mtime = 0.0
 
-                for f in sorted(child.iterdir()):
+                candidate_files = sorted(child.iterdir())
+                if skill["id"] == "coloring-story-studio" and (child / "pages").is_dir():
+                    candidate_files.extend(sorted((child / "pages").iterdir()))
+
+                for f in candidate_files:
                     if not f.is_file():
                         continue
                     ext = f.suffix.lower()
-                    if ext not in VIDEO_EXTS | IMAGE_EXTS | AUDIO_EXTS:
+                    if ext not in VIDEO_EXTS | IMAGE_EXTS | AUDIO_EXTS | DOC_EXTS:
                         continue
                     # Skip temporary debug stills if a final video exists
                     if f.name.startswith("check") and ext in IMAGE_EXTS:
@@ -318,13 +349,15 @@ def _scan_skill_projects(skill: dict[str, Any], posts_map: dict[str, str]) -> li
                         images.append(item)
                     elif ext in AUDIO_EXTS:
                         audios.append(item)
+                    elif ext in DOC_EXTS:
+                        documents.append(item)
 
-                if not (videos or images):
+                if not (videos or images or documents):
                     continue
 
                 seen_slugs.add(child.name)
                 # Pick best primary asset & thumbnail
-                primary_type = "video" if videos else "image"
+                primary_type = "video" if videos else ("book" if skill["kind"] == "book" else "image")
                 # For ad-studio, prefer square -> portrait -> first image
                 images.sort(key=lambda x: {"square": 0, "portrait": 1, "story": 2, "banner": 3}.get(Path(x["name"]).stem.lower(), 9))
                 thumb_url = ""
@@ -345,10 +378,11 @@ def _scan_skill_projects(skill: dict[str, Any], posts_map: dict[str, str]) -> li
                         "facebook_post": _resolve_facebook_post(skill, child.name, title, posts_map),
                         "type": primary_type,
                         "thumbnail": thumb_url,
-                        "primary_url": videos[0]["url"] if videos else images[0]["url"],
+                        "primary_url": videos[0]["url"] if videos else (images[0]["url"] if images else documents[0]["url"]),
                         "videos": videos,
                         "images": images,
                         "audios": audios,
+                        "documents": documents,
                         "updated_at": datetime.fromtimestamp(latest_mtime).strftime("%Y-%m-%d"),
                         "mtime": latest_mtime,
                     }
@@ -426,6 +460,8 @@ def get_gallery() -> dict[str, Any]:
 def save_post(skill_id: str, slug: str, req: PostUpdateRequest) -> dict[str, Any]:
     if skill_id not in SKILL_MAP:
         raise HTTPException(status_code=404, detail="Skill not found")
+    if not slug or ".." in slug or "/" in slug or "\\" in slug:
+        raise HTTPException(status_code=400, detail="Invalid project slug")
     posts = _load_posts()
     posts[f"{skill_id}/{slug}"] = req.text.strip()
     _save_posts(posts)
@@ -440,13 +476,92 @@ def serve_media(skill_id: str, file_path: str) -> FileResponse:
     for out_dir in _skill_out_dirs(skill):
         base = out_dir.resolve()
         target = (base / file_path).resolve()
-        if str(target).startswith(str(base)) and target.is_file():
+        if not target.is_relative_to(base):
+            continue
+        if target.is_file():
             if skill.get("shared_out") and out_dir == ROOT_DIR / "out":
                 top = Path(file_path).parts[0] if Path(file_path).parts else ""
                 if not top or not _belongs_to_skill_shared_out(skill, base / top):
                     continue
             return FileResponse(str(target))
     raise HTTPException(status_code=404, detail="File not found")
+
+
+@app.get("/api/engines")
+def get_engines() -> dict[str, Any]:
+    motion_dir = ROOT_DIR / "motion-engine"
+    motion_ready = (motion_dir / "render.mjs").is_file() and (motion_dir / "node_modules").is_dir()
+    return {
+        "engines": [
+            {"id": "pillow", "name": "Python / Pillow (خفيف وسريع)", "ready": True, "license": "MIT/HPND"},
+            {"id": "motion", "name": "Revideo Motion Graphics (Canvas2D + HarfBuzz RTL)", "ready": motion_ready, "license": "MIT"},
+        ]
+    }
+
+
+class TTSAuditRequest(BaseModel):
+    text: str
+
+
+@app.post("/api/tts-audit")
+def tts_audit(req: TTSAuditRequest) -> dict[str, Any]:
+    from allskill_core.arabic_tts import audit_arabic_tts_text, prepare_arabic_speech
+    return {
+        "audit": audit_arabic_tts_text(req.text),
+        "prepared": prepare_arabic_speech(req.text),
+    }
+
+
+@app.get("/api/pronunciation")
+def get_pronunciation() -> dict[str, Any]:
+    p = ROOT_DIR / "pronunciation_ar.json"
+    if not p.is_file():
+        return {"entries": {}}
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        entries = {str(k): str(v) for k, v in raw.items() if not str(k).startswith("_")} if isinstance(raw, dict) else {}
+        return {"entries": entries}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Invalid pronunciation_ar.json: {exc}") from exc
+
+
+class PronunciationUpdateRequest(BaseModel):
+    entries: dict[str, str]
+
+
+@app.put("/api/pronunciation")
+def save_pronunciation(req: PronunciationUpdateRequest) -> dict[str, Any]:
+    p = ROOT_DIR / "pronunciation_ar.json"
+    preserved_meta: dict[str, Any] = {}
+    if p.is_file():
+        try:
+            existing = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(existing, dict):
+                preserved_meta = {str(k): v for k, v in existing.items() if str(k).startswith("_")}
+        except Exception:
+            preserved_meta = {}
+    clean = {str(k).strip(): str(v).strip() for k, v in req.entries.items() if str(k).strip() and str(v).strip() and not str(k).strip().startswith("_")}
+    merged: dict[str, Any] = {**preserved_meta, **clean}
+    _atomic_write_json(p, merged)
+    return {"saved": True, "count": len(clean)}
+
+
+@app.get("/api/doctor")
+def get_doctor() -> dict[str, Any]:
+    import sys
+
+    if str(ROOT_DIR) not in sys.path:
+        sys.path.insert(0, str(ROOT_DIR))
+    from scripts.doctor import collect_diagnostics
+
+    return collect_diagnostics()
+
+
+@app.get("/api/gallery/export")
+def export_gallery_json() -> dict[str, Any]:
+    data = get_gallery()
+    data["exported_at"] = datetime.now().isoformat(timespec="seconds")
+    return data
 
 
 @app.get("/", response_class=HTMLResponse)

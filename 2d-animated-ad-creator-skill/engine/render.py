@@ -472,7 +472,7 @@ def render_endcard(spec, pack, width, height):
     return rgba.convert('RGB')
 
 
-def build_voice_assets(spec, pack, cache_dir, voice_preset=None):
+def build_voice_assets(spec, pack, cache_dir, voice_preset=None, auto_diacritize=False):
     prov = spec.get('voice', 'none')
     if prov == 'none':
         return {}
@@ -480,7 +480,11 @@ def build_voice_assets(spec, pack, cache_dir, voice_preset=None):
     preset = voice_preset or narr.get(prov) or 'ar_sa_hamed'
     voice_assets = {}
     for idx, sc in enumerate(pack['scenes']):
-        txt = clean_arabic_tts(sc.get('voiceover') or sc.get('on_screen_text') or '')
+        raw_txt = sc.get('voiceover') or sc.get('on_screen_text') or ''
+        if auto_diacritize and raw_txt:
+            from allskill_core.arabic_tts import pre_diacritize_with_openrouter
+            raw_txt = pre_diacritize_with_openrouter(raw_txt)
+        txt = clean_arabic_tts(raw_txt)
         if not txt:
             continue
         if prov == 'files':
@@ -552,6 +556,8 @@ def main():
     ap.add_argument('--auto-sfx', action='store_true', help='synthesize and sync transition SFX on scene cuts')
     ap.add_argument('--engine', choices=['pillow', 'motion'], default='pillow',
                     help='visual renderer: pillow (allskill_core default) or motion (Revideo MIT Canvas2D)')
+    ap.add_argument('--auto-diacritize', action='store_true',
+                    help='opt-in contextual Arabic diacritization via OpenRouter (requires OPENROUTER_API_KEY)')
     a = ap.parse_args()
 
     spec = load_spec(a.spec, a.brand, a.style, a.voice, a.size)
@@ -569,7 +575,7 @@ def main():
         return
 
     cache_dir = os.path.join(spec['_dir'], '.voice-cache')
-    voice_assets = build_voice_assets(spec, pack, cache_dir, a.voice_preset)
+    voice_assets = build_voice_assets(spec, pack, cache_dir, a.voice_preset, auto_diacritize=bool(a.auto_diacritize))
 
     if a.still is not None:
         t = max(0.0, a.still)

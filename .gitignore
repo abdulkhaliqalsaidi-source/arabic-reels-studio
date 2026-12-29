@@ -23,6 +23,8 @@ kids-stories/output/stages/
 # Audio caches & temp files
 .voice-cache/
 _render_tmp/
+.allskill/
+out/
 *.tmp
 dist/
 

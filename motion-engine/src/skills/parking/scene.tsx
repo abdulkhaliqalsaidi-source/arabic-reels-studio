@@ -2,7 +2,7 @@ import {Audio, makeScene2D, Node} from '@revideo/2d';
 import {createSignal, linear, useScene} from '@revideo/core';
 import '../../fonts.css';
 import {fontFamilyFor, hasArabic, stripTokens} from '../../theme';
-import {clamp, easeOutBack, hexToRgba, roundRectPath} from '../mony/motionHelpers';
+import {clamp, easeOutBack, hexToRgba, lerp, roundRectPath} from '../mony/motionHelpers';
 import type {ParkingFramePose, ParkingSpec} from './types';
 
 const PW = 1080;
@@ -44,13 +44,33 @@ class ParkingCanvasNode extends Node {
     ctx.scale(size.x / PW, size.y / PH);
     ctx.translate(-PW / 2, -PH / 2);
 
-    // Frame lookup
+    // Sub-frame interpolation with shortest-angle heading unwrap for silky 60fps motion
     const frames = spec.frames;
-    const idx = clamp(Math.floor(t * 30), 0, Math.max(0, frames.length - 1));
-    const cur: ParkingFramePose = frames[idx] ?? {t, cx: 540, cy: 960, hd: 0, steer: 0, gear: 'P', kind: 'intro'};
+    const fPos = clamp(t * 30, 0, Math.max(0, frames.length - 1));
+    const idx = Math.floor(fPos);
+    const nextIdx = Math.min(Math.max(0, frames.length - 1), idx + 1);
+    const frac = fPos - idx;
+    const f0: ParkingFramePose = frames[idx] ?? {t, cx: 540, cy: 960, hd: 0, steer: 0, gear: 'P', kind: 'intro'};
+    const f1: ParkingFramePose = frames[nextIdx] ?? f0;
+    const sameKind = f0.kind === f1.kind;
+    let dHd = ((f1.hd - f0.hd + 540) % 360) - 180;
+    if (dHd < -180) dHd += 360;
+    const cur: ParkingFramePose = sameKind
+      ? {
+          ...f0,
+          t,
+          cx: lerp(f0.cx, f1.cx, frac),
+          cy: lerp(f0.cy, f1.cy, frac),
+          hd: f0.hd + dHd * frac,
+          steer: lerp(f0.steer, f1.steer, frac),
+          obs_dist: f0.obs_dist !== undefined && f1.obs_dist !== undefined ? lerp(f0.obs_dist, f1.obs_dist, frac) : f0.obs_dist,
+        }
+      : f0;
 
     if (cur.kind === 'card') {
-      this.drawEndCard(ctx, fam, isAr);
+      const cardStartIdx = frames.findIndex((fr) => fr.kind === 'card');
+      const cardElapsed = cardStartIdx >= 0 ? Math.max(0, t - cardStartIdx / 30) : 0.5;
+      this.drawEndCard(ctx, fam, isAr, cardElapsed);
       ctx.restore();
       return;
     }
@@ -88,12 +108,18 @@ class ParkingCanvasNode extends Node {
       ctx.lineCap = 'round';
       ctx.setLineDash([14, 14]);
       ctx.beginPath();
+      let started = false;
       for (let i = start; i <= idx; i += 2) {
         const pt = frames[i];
         if (!pt || pt.kind !== cur.kind) continue;
-        if (i === start) ctx.moveTo(pt.cx, pt.cy);
-        else ctx.lineTo(pt.cx, pt.cy);
+        if (!started) {
+          ctx.moveTo(pt.cx, pt.cy);
+          started = true;
+        } else {
+          ctx.lineTo(pt.cx, pt.cy);
+        }
       }
+      if (started) ctx.lineTo(cur.cx, cur.cy);
       ctx.stroke();
       ctx.restore();
     }
@@ -127,11 +153,14 @@ class ParkingCanvasNode extends Node {
 
     // Top HUD steering wheel + gear + step pill + transparent Arabic text (ZERO box bg!)
     this.drawHud(ctx, cur, fam, isAr, t);
-    this.drawBackupPip(ctx, cur, fam, isAr, t);
+    if (cur.gear === 'R' && cur.kind !== 'intro') {
+      this.drawBackupPip(ctx, cur, fam, isAr, t);
+    }
 
     if (spec.handle) {
       ctx.save();
       ctx.font = `900 28px ${fam}`;
+      ctx.direction = hasArabic(spec.handle) ? 'rtl' : 'ltr';
       ctx.textAlign = 'center';
       ctx.strokeStyle = 'rgba(0,0,0,0.75)';
       ctx.lineWidth = 6;
@@ -205,6 +234,29 @@ class ParkingCanvasNode extends Node {
     roundRectPath(ctx, -20, -24, 34, 48, 6);
     ctx.fill();
 
+    // Reverse white ground light cones OR red brake glow behind rear bumper
+    if (cur.gear === 'R') {
+      const rg = ctx.createLinearGradient(-CAR_L / 2, 0, -CAR_L / 2 - 120, 0);
+      rg.addColorStop(0, 'rgba(255,255,255,0.40)');
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(-CAR_L / 2 + 6, -CAR_W / 2 + 16);
+      ctx.lineTo(-CAR_L / 2 - 120, -CAR_W / 2 - 28);
+      ctx.lineTo(-CAR_L / 2 - 120, CAR_W / 2 + 28);
+      ctx.lineTo(-CAR_L / 2 + 6, CAR_W / 2 - 16);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      const bgGlow = ctx.createRadialGradient(-CAR_L / 2 - 6, 0, 8, -CAR_L / 2 - 6, 0, 72);
+      bgGlow.addColorStop(0, 'rgba(238,77,77,0.34)');
+      bgGlow.addColorStop(1, 'rgba(238,77,77,0)');
+      ctx.fillStyle = bgGlow;
+      ctx.beginPath();
+      ctx.arc(-CAR_L / 2 - 6, 0, 72, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Reverse/brake taillights
     ctx.fillStyle = cur.gear === 'R' ? '#FFFFFF' : '#EE4D4D';
     ctx.fillRect(-CAR_L / 2 - 2, -CAR_W / 2 + 12, 10, 22);
@@ -243,8 +295,24 @@ class ParkingCanvasNode extends Node {
     ctx.fill();
     ctx.restore();
 
+    // Steering lock progress arc around wheel
+    if (Math.abs(cur.steer) > 2) {
+      const lockFrac = clamp(Math.abs(cur.steer) / 35, 0, 1);
+      const dir = cur.steer > 0 ? 1 : -1;
+      ctx.save();
+      ctx.strokeStyle = Math.abs(cur.steer) > 28 ? '#F4C430' : '#3AC77B';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(wx, wy, 92, -Math.PI / 2, -Math.PI / 2 + dir * lockFrac * Math.PI * 0.9, dir < 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Gear pill + turn counter
     const gearCol = cur.gear === 'R' ? '#EE4D4D' : cur.gear === 'D' ? '#3AC77B' : '#9CA3AF';
+    ctx.save();
+    ctx.direction = isAr ? 'rtl' : 'ltr';
     roundRectPath(ctx, wx - 64, 294, 128, 44, 22);
     ctx.fillStyle = gearCol;
     ctx.fill();
@@ -273,6 +341,7 @@ class ParkingCanvasNode extends Node {
     ctx.font = `900 20px ${fam}`;
     ctx.fillStyle = '#F8FAFC';
     ctx.fillText(turnTxt, wx, 368);
+    ctx.restore();
 
     // Phase pill top-right
     if (cur.pill) {
@@ -345,12 +414,26 @@ class ParkingCanvasNode extends Node {
       ctx.stroke();
     }
     ctx.font = `900 18px ${fam}`;
+    ctx.direction = isAr ? 'rtl' : 'ltr';
     ctx.fillStyle = '#E2E8F0';
-    ctx.textAlign = 'left';
-    ctx.fillText(isAr ? 'كاميرا خلفية' : 'REAR CAM', px + 16, py + 26);
+    ctx.textAlign = isAr ? 'right' : 'left';
+    ctx.fillText(isAr ? 'كاميرا خلفية' : 'REAR CAM', isAr ? px + pw - 16 : px + 16, py + 26);
     ctx.fillStyle = statusCol;
-    ctx.textAlign = 'right';
-    ctx.fillText(statusTxt, px + pw - 16, py + 26);
+    ctx.textAlign = isAr ? 'left' : 'right';
+    ctx.fillText(statusTxt, isAr ? px + 16 : px + pw - 16, py + 26);
+
+    // Ultrasonic proximity LED bar meter inside backup PiP
+    const barCount = 5;
+    const activeBars = dist < 35 ? 5 : dist < 60 ? 4 : dist < 95 ? 3 : dist < 130 ? 2 : 1;
+    const bw = 18;
+    const bxStart = px + pw / 2 - ((barCount * (bw + 6)) - 6) / 2;
+    for (let bi = 0; bi < barCount; bi++) {
+      const lit = bi < activeBars;
+      const bCol = bi >= 3 ? '#EE4D4D' : bi === 2 ? '#F59E0B' : '#3AC77B';
+      ctx.fillStyle = lit ? bCol : 'rgba(255,255,255,0.14)';
+      roundRectPath(ctx, bxStart + bi * (bw + 6), py + ph - 18, bw, 8, 4);
+      ctx.fill();
+    }
     void t;
     ctx.restore();
   }
@@ -370,27 +453,36 @@ class ParkingCanvasNode extends Node {
     return out;
   }
 
-  private drawEndCard(ctx: CanvasRenderingContext2D, fam: string, isAr: boolean): void {
+  private drawEndCard(ctx: CanvasRenderingContext2D, fam: string, isAr: boolean, elapsed = 0.5): void {
+    const u = easeOutBack(clamp(elapsed / 0.45, 0, 1));
     ctx.fillStyle = '#0C101A';
     ctx.fillRect(0, 0, PW, PH);
+    ctx.save();
+    ctx.translate(PW / 2, PH / 2);
+    ctx.scale(u, u);
+    ctx.translate(-PW / 2, -PH / 2);
     roundRectPath(ctx, 104, 540, 872, 820, 44);
     ctx.fillStyle = '#14192A';
     ctx.fill();
     ctx.strokeStyle = '#F4C430';
     ctx.lineWidth = 5;
     ctx.stroke();
+    ctx.direction = isAr ? 'rtl' : 'ltr';
     ctx.font = `900 54px ${fam}`;
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
-    ctx.fillText(this.spec.end_text ?? (isAr ? 'تابع للمزيد من دروس الركن' : 'FOLLOW FOR MORE'), PW / 2, 870);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.spec.end_text ?? (isAr ? 'تابع للمزيد من دروس الركن' : 'FOLLOW FOR MORE'), PW / 2, 860);
     if (this.spec.handle) {
       roundRectPath(ctx, 270, 990, 540, 100, 50);
       ctx.fillStyle = '#F4C430';
       ctx.fill();
+      ctx.direction = hasArabic(this.spec.handle) ? 'rtl' : 'ltr';
       ctx.fillStyle = '#0C101A';
       ctx.font = `900 38px ${fam}`;
-      ctx.fillText(this.spec.handle, PW / 2, 1054);
+      ctx.fillText(this.spec.handle, PW / 2, 1042);
     }
+    ctx.restore();
   }
 }
 

@@ -561,6 +561,183 @@
         color: var(--dim);
         font-size: 14px;
       }
+
+      /* Tools Drawer (Engines / TTS Audit / Pronunciation Dictionary) */
+      .tools-bar {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 12px 24px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .engine-pills {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .engine-pill {
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+
+      .engine-pill.selected {
+        border-color: rgba(52, 211, 153, 0.55);
+        color: #f4f4f5;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #52525b;
+      }
+
+      .status-dot.ready {
+        background: #34d399;
+      }
+
+      .tools-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .tool-panel {
+        max-width: 1240px;
+        margin: 14px auto 0;
+        padding: 0 24px;
+        display: none;
+      }
+
+      .tool-panel.open {
+        display: block;
+      }
+
+      .tool-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .tool-card h3 {
+        font-size: 15px;
+        font-weight: 800;
+      }
+
+      .tool-card p.hint {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .audit-metrics {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .metric-chip {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-size: 12px;
+        color: var(--text);
+      }
+
+      .metric-chip.ok {
+        border-color: rgba(52, 211, 153, 0.45);
+        color: #6ee7b7;
+      }
+
+      .metric-chip.warn {
+        border-color: rgba(251, 191, 36, 0.45);
+        color: #fde68a;
+      }
+
+      .audit-warnings {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: #fde68a;
+      }
+
+      .prepared-box {
+        background: #09090c;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 14px;
+        line-height: 1.8;
+        color: #e4e4e7;
+        min-height: 56px;
+        white-space: pre-wrap;
+      }
+
+      .dict-list {
+        max-height: 300px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-left: 4px;
+      }
+
+      .dict-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .dict-input {
+        background: #09090c;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        color: var(--text);
+        font-family: inherit;
+        font-size: 13px;
+        padding: 7px 11px;
+        outline: none;
+        width: 100%;
+      }
+
+      .dict-input:focus {
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+
+      .btn-danger-mini {
+        background: rgba(239, 68, 68, 0.14);
+        color: #fca5a5;
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body>
@@ -583,6 +760,76 @@
         </div>
       </div>
     </header>
+
+    <div class="tools-bar">
+      <div id="enginePills" class="engine-pills">
+        <span style="font-size:12px;color:var(--dim)">جاري فحص المحركات...</span>
+      </div>
+      <div class="tools-actions">
+        <button class="btn-refresh" onclick="toggleToolPanel('doctorPanel')">تشخيص الجاهزية</button>
+        <button class="btn-refresh" onclick="toggleToolPanel('ttsAuditPanel')">مدقق النطق العربي</button>
+        <button class="btn-refresh" onclick="toggleToolPanel('dictPanel')">قاموس النطق</button>
+        <a class="btn-refresh" style="text-decoration:none" href="/api/gallery/export" download="studio-gallery-backup.json">تصدير الفهرس</a>
+      </div>
+    </div>
+
+    <section id="doctorPanel" class="tool-panel">
+      <div class="tool-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div>
+            <h3>تشخيص جاهزية الإنتاج (<code>scripts/doctor.py</code>)</h3>
+            <p class="hint">فحص قراءة فقط للبيئة والخطوط وFFmpeg والخرائط ومحرك الموشن (لا يعرض أي مفاتيح سرّية).</p>
+          </div>
+          <button class="modal-close" onclick="toggleToolPanel('doctorPanel')" aria-label="إغلاق">×</button>
+        </div>
+        <div id="doctorChecks" class="audit-metrics"></div>
+        <div id="doctorOptional" class="prepared-box" style="min-height:auto;font-size:12px"></div>
+      </div>
+    </section>
+
+    <section id="ttsAuditPanel" class="tool-panel">
+      <div class="tool-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div>
+            <h3>مدقق النطق العربي (قبل التوليد الصوتي)</h3>
+            <p class="hint">يعرض نسبة التشكيل، الأرقام أو الكلمات اللاتينية غير المحوّلة، ومعاينة النص النهائي المنطوق عبر <code>/api/tts-audit</code>.</p>
+          </div>
+          <button class="modal-close" onclick="toggleToolPanel('ttsAuditPanel')" aria-label="إغلاق">×</button>
+        </div>
+        <textarea id="ttsAuditInput" class="post-textarea" style="min-height:92px" placeholder="الصق نص التعليق الصوتي هنا... مثال: في 2026 ارتفع النمو بنسبة 12.5% باستخدام AI و4K."></textarea>
+        <div class="post-actions">
+          <button class="btn-primary" style="flex:0 0 auto" onclick="runTtsAudit()">فحص ومعاينة</button>
+          <button class="btn-secondary" onclick="copyPreparedTts()">نسخ النص المهيّأ</button>
+          <span id="ttsAuditStatus" style="font-size:12px;color:#34d399;font-weight:700"></span>
+        </div>
+        <div id="ttsAuditMetrics" class="audit-metrics"></div>
+        <ul id="ttsAuditWarnings" class="audit-warnings"></ul>
+        <div id="ttsPreparedPreview" class="prepared-box" style="display:none"></div>
+      </div>
+    </section>
+
+    <section id="dictPanel" class="tool-panel">
+      <div class="tool-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div>
+            <h3>قاموس النطق المخصّص (<code>pronunciation_ar.json</code>)</h3>
+            <p class="hint">يُطبَّق تلقائياً على جميع المهارات السبع قبل توليد الصوت (أسماء مدن، علامات تجارية، أو مصطلحات خاصة).</p>
+          </div>
+          <button class="modal-close" onclick="toggleToolPanel('dictPanel')" aria-label="إغلاق">×</button>
+        </div>
+        <div class="dict-row" style="grid-template-columns:1fr 1fr auto">
+          <input id="dictNewKey" class="dict-input" placeholder="الكلمة الأصلية (مثل: أرطغرل)" />
+          <input id="dictNewVal" class="dict-input" placeholder="النطق المضبوط (مثل: أَرْطُغْرُل)" />
+          <button class="btn-secondary" onclick="addDictRow()">إضافة</button>
+        </div>
+        <div id="dictRows" class="dict-list"></div>
+        <div class="post-actions">
+          <button class="btn-primary" style="flex:0 0 auto" onclick="savePronunciationDict()">حفظ القاموس</button>
+          <button class="btn-secondary" onclick="loadPronunciationDict()">إعادة تحميل</button>
+          <span id="dictStatus" style="font-size:12px;color:#34d399;font-weight:700"></span>
+        </div>
+      </div>
+    </section>
 
     <div id="filterBar" class="filter-bar"></div>
     <main id="galleryRoot"></main>
@@ -699,11 +946,14 @@
 
       function renderCard(p) {
         const isVideo = p.type === 'video'
+        const isBook = p.type === 'book'
         const badge = isVideo
           ? p.videos[0]?.size || 'فيديو'
-          : p.images.length > 1
-            ? `${p.images.length} مقاسات`
-            : p.images[0]?.label || 'صورة'
+          : isBook
+            ? `PDF • ${Math.max(1, (p.images || []).length - 1)} صفحة`
+            : p.images.length > 1
+              ? `${p.images.length} مقاسات`
+              : p.images[0]?.label || 'صورة'
 
         const mediaHtml = p.thumbnail
           ? `<img src="${p.thumbnail}" alt="${escapeHtml(p.title)}" loading="lazy" />`
@@ -751,6 +1001,7 @@
         document.getElementById('postStatus').textContent = ''
 
         const assets = [
+          ...(currentProject.documents || []).map((d) => ({ ...d, kind: d.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'zip' })),
           ...currentProject.videos.map((v) => ({ ...v, kind: 'video' })),
           ...currentProject.images.map((i) => ({ ...i, kind: 'image' })),
           ...currentProject.audios.map((a) => ({ ...a, kind: 'audio' })),
@@ -794,6 +1045,10 @@
           stage.innerHTML = `<video src="${asset.url}" controls autoplay playsinline></video>`
         } else if (asset.kind === 'audio') {
           stage.innerHTML = `<audio src="${asset.url}" controls autoplay style="width:100%;max-width:480px"></audio>`
+        } else if (asset.kind === 'pdf') {
+          stage.innerHTML = `<iframe src="${asset.url}" style="width:100%;height:520px;border:0;border-radius:10px;background:#fff" title="${escapeHtml(currentProject.title)}"></iframe>`
+        } else if (asset.kind === 'zip') {
+          stage.innerHTML = `<div style="padding:32px;text-align:center;color:#e4e4e7"><p style="font-size:16px;font-weight:700;margin-bottom:8px">📦 ${escapeHtml(asset.label)}</p><p style="font-size:13px;color:#a1a1aa">${escapeHtml(asset.name)} (${escapeHtml(asset.size)})</p></div>`
         } else {
           stage.innerHTML = `<img src="${asset.url}" alt="${escapeHtml(currentProject.title)}" />`
         }
@@ -807,7 +1062,7 @@
           variants.innerHTML = allAssets
             .map((a, idx) => {
               const active = a.url === asset.url ? 'active' : ''
-              const icon = a.kind === 'video' ? '▶ ' : a.kind === 'audio' ? '♪ ' : ''
+              const icon = a.kind === 'video' ? '▶ ' : a.kind === 'audio' ? '♪ ' : a.kind === 'pdf' ? '📄 ' : a.kind === 'zip' ? '📦 ' : ''
               return `<button class="variant-btn ${active}" onclick='switchAsset(${idx})'>${icon}${escapeHtml(a.label)}</button>`
             })
             .join('')
@@ -840,6 +1095,184 @@
         if (e.key === 'Escape') closeModal()
       })
 
+      let selectedEngine = localStorage.getItem('ars_engine') || 'motion'
+      let pronunciationEntries = []
+
+      async function loadEngines() {
+        try {
+          const res = await fetch('/api/engines')
+          const data = await res.json()
+          const box = document.getElementById('enginePills')
+          box.innerHTML = (data.engines || [])
+            .map((e) => {
+              const isSel = selectedEngine === e.id
+              const readyTxt = e.ready ? 'جاهز' : 'غير مثبّت'
+              return `<button class="engine-pill ${isSel ? 'selected' : ''}" onclick="selectEngine('${e.id}')" title="${escapeHtml(e.license || '')}">
+                <span class="status-dot ${e.ready ? 'ready' : ''}"></span>
+                <span>${escapeHtml(e.name)}</span>
+                <span style="opacity:0.65;font-size:11px">(${readyTxt})</span>
+              </button>`
+            })
+            .join('')
+        } catch {
+          document.getElementById('enginePills').innerHTML = '<span style="font-size:12px;color:#fca5a5">تعذّر فحص المحركات</span>'
+        }
+      }
+
+      function selectEngine(id) {
+        selectedEngine = id
+        localStorage.setItem('ars_engine', id)
+        loadEngines()
+      }
+
+      function toggleToolPanel(id) {
+        const panel = document.getElementById(id)
+        const willOpen = !panel.classList.contains('open')
+        document.querySelectorAll('.tool-panel').forEach((p) => p.classList.remove('open'))
+        if (willOpen) {
+          panel.classList.add('open')
+          if (id === 'dictPanel') loadPronunciationDict()
+          if (id === 'doctorPanel') loadDoctor()
+        }
+      }
+
+      async function loadDoctor() {
+        const checksBox = document.getElementById('doctorChecks')
+        const optBox = document.getElementById('doctorOptional')
+        checksBox.innerHTML = '<span class="metric-chip">جاري الفحص...</span>'
+        try {
+          const res = await fetch('/api/doctor')
+          const data = await res.json()
+          checksBox.innerHTML = (data.checks || [])
+            .map(
+              (c) =>
+                `<span class="metric-chip ${c.ok ? 'ok' : 'warn'}" title="${escapeHtml(c.detail || '')}">${c.ok ? '✓' : '!'} ${escapeHtml(c.name)}</span>`,
+            )
+            .join('')
+          const opts = Object.entries(data.optional || {}).map(([k, v]) => {
+            const label = v === true ? 'مفعّل' : v === false ? 'غير مضبوط' : String(v)
+            return `${k}: ${label}`
+          })
+          optBox.textContent = `الحالة العامة: ${data.ready ? 'جاهز للإنتاج ✓' : 'يحتاج مراجعة'} | ${opts.join(' • ')}`
+        } catch {
+          checksBox.innerHTML = '<span class="metric-chip warn">تعذّر الاتصال بـ /api/doctor</span>'
+        }
+      }
+
+      async function runTtsAudit() {
+        const text = document.getElementById('ttsAuditInput').value || ''
+        const status = document.getElementById('ttsAuditStatus')
+        const metrics = document.getElementById('ttsAuditMetrics')
+        const warns = document.getElementById('ttsAuditWarnings')
+        const preview = document.getElementById('ttsPreparedPreview')
+        if (!text.trim()) {
+          status.textContent = 'اكتب نصاً أولاً'
+          return
+        }
+        status.textContent = 'جاري الفحص...'
+        try {
+          const res = await fetch('/api/tts-audit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text }),
+          })
+          const data = await res.json()
+          const a = data.audit || {}
+          const pct = Math.round((a.diacritization_ratio || 0) * 100)
+          metrics.innerHTML = `
+            <span class="metric-chip ${a.ready ? 'ok' : 'warn'}">${a.ready ? 'جاهز للنطق ✓' : 'يحتاج مراجعة'}</span>
+            <span class="metric-chip">نسبة التشكيل: ${pct}%</span>
+            <span class="metric-chip">أرقام خام: ${(a.raw_digits || []).length}</span>
+            <span class="metric-chip">كلمات لاتينية: ${(a.latin_tokens || []).length}</span>
+            <span class="metric-chip">جمل طويلة: ${a.long_clauses || 0}</span>
+          `
+          warns.innerHTML = (a.warnings || []).map((w) => `<li>• ${escapeHtml(w)}</li>`).join('')
+          preview.style.display = 'block'
+          preview.textContent = data.prepared || ''
+          status.textContent = 'تم الفحص ✓'
+        } catch {
+          status.textContent = 'تعذّر الاتصال بالخادم'
+        }
+      }
+
+      async function copyPreparedTts() {
+        const txt = document.getElementById('ttsPreparedPreview').textContent || ''
+        if (!txt.trim()) return
+        await navigator.clipboard.writeText(txt)
+        const status = document.getElementById('ttsAuditStatus')
+        status.textContent = 'تم نسخ النص المهيّأ ✓'
+        setTimeout(() => (status.textContent = ''), 1800)
+      }
+
+      async function loadPronunciationDict() {
+        const status = document.getElementById('dictStatus')
+        status.textContent = 'جاري التحميل...'
+        try {
+          const res = await fetch('/api/pronunciation')
+          const data = await res.json()
+          const entries = data.entries || {}
+          pronunciationEntries = Object.entries(entries).map(([k, v]) => ({ k, v }))
+          renderDictRows()
+          status.textContent = `${pronunciationEntries.length} مدخل`
+        } catch {
+          status.textContent = 'تعذّر التحميل'
+        }
+      }
+
+      function renderDictRows() {
+        const box = document.getElementById('dictRows')
+        box.innerHTML = pronunciationEntries
+          .map(
+            (row, idx) => `
+          <div class="dict-row">
+            <input class="dict-input" value="${escapeHtml(row.k)}" oninput="pronunciationEntries[${idx}].k = this.value" />
+            <input class="dict-input" value="${escapeHtml(row.v)}" oninput="pronunciationEntries[${idx}].v = this.value" />
+            <button class="btn-danger-mini" onclick="removeDictRow(${idx})">حذف</button>
+          </div>`,
+          )
+          .join('')
+      }
+
+      function addDictRow() {
+        const kEl = document.getElementById('dictNewKey')
+        const vEl = document.getElementById('dictNewVal')
+        const k = (kEl.value || '').trim()
+        const v = (vEl.value || '').trim()
+        if (!k || !v) return
+        pronunciationEntries.unshift({ k, v })
+        kEl.value = ''
+        vEl.value = ''
+        renderDictRows()
+      }
+
+      function removeDictRow(idx) {
+        pronunciationEntries.splice(idx, 1)
+        renderDictRows()
+      }
+
+      async function savePronunciationDict() {
+        const status = document.getElementById('dictStatus')
+        const obj = {}
+        for (const row of pronunciationEntries) {
+          const k = (row.k || '').trim()
+          const v = (row.v || '').trim()
+          if (k && v) obj[k] = v
+        }
+        status.textContent = 'جاري الحفظ...'
+        try {
+          const res = await fetch('/api/pronunciation', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ entries: obj }),
+          })
+          const data = await res.json()
+          status.textContent = res.ok ? `تم الحفظ ✓ (${data.count || 0} مدخل)` : 'تعذّر الحفظ'
+        } catch {
+          status.textContent = 'تعذّر الحفظ'
+        }
+      }
+
+      loadEngines()
       loadGallery()
     </script>
   </body>

@@ -422,9 +422,9 @@ class TestCoreQualityAndDirector(unittest.TestCase):
             TimelineRenderer().render(camera, {"camera": str(camera_asset)}, str(camera_path))
             camera_early = frame_at(camera_path, 0.1, "camera-early.png")
             camera_late = frame_at(camera_path, 0.8, "camera-late.png")
-            early_yellow = sum(1 for pixel in camera_early.getdata()
+            early_yellow = sum(1 for pixel in camera_early.get_flattened_data()
                                if pixel[0] > 180 and pixel[1] > 180 and pixel[2] < 80)
-            late_yellow = sum(1 for pixel in camera_late.getdata()
+            late_yellow = sum(1 for pixel in camera_late.get_flattened_data()
                               if pixel[0] > 180 and pixel[1] > 180 and pixel[2] < 80)
             self.assertGreater(late_yellow, early_yellow * 1.2)
 
@@ -535,7 +535,7 @@ class TestCoreQualityAndDirector(unittest.TestCase):
                 check=True, timeout=30,
             )
             with Image.open(frame_path) as frame:
-                bright = sum(1 for pixel in frame.convert("RGB").getdata()
+                bright = sum(1 for pixel in frame.convert("RGB").get_flattened_data()
                              if pixel[0] > 180 and pixel[1] > 180 and pixel[2] > 180)
             self.assertGreater(bright, 100)
 

@@ -53,6 +53,7 @@ testpaths = [
     "ad-studio/tests",
     "parking-tutorial-video-skill/tests",
     "2d-animated-ad-creator-skill/tests",
+    "coloring-story-studio/tests",
 ]
 addopts = "-v"
 

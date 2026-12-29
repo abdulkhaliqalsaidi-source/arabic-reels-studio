@@ -1,6 +1,6 @@
 import type {ThemePalette} from '../../theme';
 import type {StageName} from '../../types';
-import {clamp, hexToRgba, roundRectPath, seededRand} from './motionHelpers';
+import {clamp, drawFilmGrain, drawVolumetricShaft, hexToRgba, roundRectPath, seededRand} from './motionHelpers';
 
 export const STAGE_W = 1080;
 export const STAGE_H = 1920;
@@ -116,13 +116,33 @@ export function drawAtmosphericBackdrop(
   else if (stage === 'street') drawStreetStage(ctx, th, t, lights);
   else if (stage === 'split') drawSplitStage(ctx, th, t);
 
-  // Crisp glowing horizon line
+  // Crisp glowing horizon line + subtle floor specular reflection band
   const hg = ctx.createLinearGradient(0, 0, STAGE_W, 0);
   hg.addColorStop(0, hexToRgba(th.line, 0.2));
-  hg.addColorStop(0.5, hexToRgba(th.accent, th.light ? 0.55 : 0.72));
+  hg.addColorStop(0.5, hexToRgba(th.accent, th.light ? 0.55 : 0.78));
   hg.addColorStop(1, hexToRgba(th.line, 0.2));
   ctx.fillStyle = hg;
   ctx.fillRect(0, GROUND_Y - 2, STAGE_W, 4);
+
+  const floorRef = ctx.createLinearGradient(0, GROUND_Y, 0, GROUND_Y + 260);
+  floorRef.addColorStop(0, hexToRgba(th.accent, th.light ? 0.08 : 0.16));
+  floorRef.addColorStop(0.45, hexToRgba(th.struct, th.light ? 0.03 : 0.06));
+  floorRef.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = floorRef;
+  ctx.fillRect(0, GROUND_Y + 2, STAGE_W, 260);
+
+  // Subtle moving sheen sweep along polished studio floor
+  const sweepX = (((t * 140) % (STAGE_W + 520)) - 260);
+  const shG = ctx.createLinearGradient(sweepX - 180, GROUND_Y, sweepX + 180, GROUND_Y + 140);
+  shG.addColorStop(0, 'rgba(255,255,255,0)');
+  shG.addColorStop(0.5, hexToRgba('#FFFFFF', th.light ? 0.09 : 0.06));
+  shG.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = shG;
+  ctx.fillRect(0, GROUND_Y + 2, STAGE_W, 220);
+
+  // Volumetric angled cinema god-ray atmosphere
+  drawVolumetricShaft(ctx, STAGE_W * 0.16, 0, 55, 290, GROUND_Y + 80, th.accent, th.light ? 0.055 : 0.085, 210);
+  drawVolumetricShaft(ctx, STAGE_W * 0.84, 0, 45, 240, GROUND_Y + 60, '#3CD8E6', th.light ? 0.03 : 0.065, -180);
 
   // Dynamic spotlights / cones
   const spotMain = lights.spot ?? 0.5;
@@ -162,6 +182,9 @@ export function drawAtmosphericBackdrop(
     ctx.fill();
   }
   ctx.restore();
+
+  // Organic film grain polish
+  drawFilmGrain(ctx, STAGE_W, STAGE_H, t, th.light ? 0.022 : 0.032);
 }
 
 function drawSpotCone(

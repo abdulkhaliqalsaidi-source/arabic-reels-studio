@@ -1,7 +1,7 @@
 import {makeScene2D, Node} from '@revideo/2d';
 import {createSignal, linear, useScene} from '@revideo/core';
 import '../../fonts.css';
-import {clamp, drawSparkle, easeOutBack, easeSmooth, roundRectPath} from '../mony/motionHelpers';
+import {clamp, drawSparkle, drawVolumetricShaft, easeOutBack, easeSmooth, roundRectPath} from '../mony/motionHelpers';
 import type {KidsSceneChar, KidsStorySpec} from './types';
 
 const CHAR_IDS = ['arnoub', 'boma', 'salma', 'karim', 'mishmish', 'jaddo'] as const;
@@ -44,7 +44,8 @@ class KidsCanvasNode extends Node {
     ctx.translate(-W / 2, -H / 2);
 
     if (frame >= storyEndFrames) {
-      this.drawClosingCard(ctx, W, H, t, scale);
+      const closeElapsed = Math.max(0, (frame - storyEndFrames) / fps);
+      this.drawClosingCard(ctx, W, H, t, closeElapsed, scale);
       ctx.restore();
       return;
     }
@@ -58,8 +59,9 @@ class KidsCanvasNode extends Node {
     const env = `${sc.bg ?? sc.environment ?? 'meadow'} ${sc.time ?? ''}`.toLowerCase();
 
     this.drawEnvironment(ctx, W, H, env, t, vertical, scale);
+    this.drawWeatherAndFx(ctx, W, H, sc.weather, sc.fx, t, scale);
 
-    // Draw characters with bouncy storybook squash/stretch animation!
+    // Draw characters with bouncy storybook squash/stretch + mouthFrames lip-sync pulse!
     const rawChars = sc.cast ?? sc.characters ?? [];
     const chars: KidsSceneChar[] = rawChars.map((c, idx) => {
       if (typeof c === 'string') {
@@ -69,18 +71,22 @@ class KidsCanvasNode extends Node {
       return c;
     });
 
+    const mfIdx = clamp(Math.floor(lf), 0, Math.max(0, (sc.mouthFrames?.length ?? 1) - 1));
+    const mouthOpen = sc.mouthFrames?.[mfIdx]?.o ?? 0;
+
     const defaultFloorY = vertical ? H * 0.72 : H * 0.80;
     chars.forEach((ch, idx) => {
       const sprite = this.sprites[ch.id];
       if (!sprite) return;
       const isSpeaking = sc.speaker === ch.id;
+      const talkAmp = isSpeaking ? (sc.mouthFrames?.length ? mouthOpen : 0.5 + 0.5 * Math.sin(t * 12)) : 0;
       const xNorm = vertical ? (ch.vertical_x ?? ch.x) : ch.x;
       const yNorm = vertical ? (ch.vertical_y ?? ch.y) : ch.y;
       const cx = (xNorm ?? (chars.length === 1 ? 0.5 : 0.3 + idx * 0.4)) * W;
       const charY = yNorm !== undefined ? yNorm * H : defaultFloorY;
-      const hop = isSpeaking ? Math.abs(Math.sin(t * 7.5)) * 22 * scale : Math.sin(t * 2.2 + idx * 1.4) * 6 * scale;
-      const sx = isSpeaking ? 1 + 0.04 * Math.sin(t * 15) : 1;
-      const sy = isSpeaking ? 1 - 0.04 * Math.sin(t * 15) : 1;
+      const hop = isSpeaking ? Math.abs(Math.sin(t * 7.5)) * (12 + talkAmp * 18) * scale : Math.sin(t * 2.2 + idx * 1.4) * 6 * scale;
+      const sx = isSpeaking ? 1 + 0.05 * talkAmp : 1;
+      const sy = isSpeaking ? 1 - 0.04 * talkAmp : 1;
       const cScale = ch.scale ?? 1.0;
       const drawH = (vertical ? 360 : 380) * scale * cScale;
       const drawW = drawH * ((sprite.naturalWidth || 200) / Math.max(1, sprite.naturalHeight || 200));
@@ -149,7 +155,7 @@ class KidsCanvasNode extends Node {
       let curLn = '';
       for (const w of words) {
         const test = curLn ? `${curLn} ${w}` : w;
-        if (ctx.measureText(test).width > W * 0.88 && curLn) {
+        if (ctx.measureText(test.replace(/\*/g, '')).width > W * 0.88 && curLn) {
           lines.push(curLn);
           curLn = w;
         } else curLn = test;
@@ -183,18 +189,20 @@ class KidsCanvasNode extends Node {
       let wc = 0;
       lines.forEach((ln, li) => {
         const lWords = ln.split(/\s+/).filter(Boolean);
-        const widths = lWords.map((w) => ctx.measureText(w).width);
+        const widths = lWords.map((w) => ctx.measureText(w.replace(/\*/g, '')).width);
         const totalW = widths.reduce((a, b) => a + b, 0) + spW * Math.max(0, lWords.length - 1);
         let cursor = W / 2 + totalW / 2;
         const ly = cy + (li - (lines.length - 1) / 2) * lineStep;
         ctx.textAlign = 'right';
         lWords.forEach((w, i) => {
           const isAct = wc + i === activeIdx;
+          const isStar = w.includes('*');
+          const cleanW = w.replace(/\*/g, '');
           ctx.strokeStyle = 'rgba(20,16,12,0.92)';
           ctx.lineWidth = Math.max(5, 10 * scale);
-          ctx.strokeText(w, cursor, ly);
-          ctx.fillStyle = isAct ? '#FFD54F' : '#FFFFFF';
-          ctx.fillText(w, cursor, ly);
+          ctx.strokeText(cleanW, cursor, ly);
+          ctx.fillStyle = isAct ? '#FFD54F' : isStar ? '#FDE68A' : '#FFFFFF';
+          ctx.fillText(cleanW, cursor, ly);
           cursor -= widths[i] + spW;
         });
         wc += lWords.length;
@@ -237,6 +245,21 @@ class KidsCanvasNode extends Node {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
+    // Subtle twinkling stars in night storybook scenes
+    if (isNight) {
+      ctx.save();
+      for (let i = 0; i < 28; i++) {
+        const sx = ((i * 157 + 40) % W);
+        const sy = 40 * scale + ((i * 113) % (H * 0.45));
+        const tw = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.6 + i * 1.7), 2);
+        ctx.fillStyle = `rgba(255,248,210,${tw})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, (2 + (i % 3)) * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // Sun clear of top-right title badge on 16:9!
     const sunX = vertical ? W * 0.22 : W * 0.14;
     const sunY = H * 0.16;
@@ -253,6 +276,12 @@ class KidsCanvasNode extends Node {
     ctx.beginPath();
     ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
     ctx.fill();
+
+    // Soft volumetric sunbeams radiating downward in daytime scenes
+    if (!isNight) {
+      drawVolumetricShaft(ctx, sunX, sunY + sunR * 0.4, 34, 210, H * 0.72, '#FFF3B0', 0.12, 180);
+      drawVolumetricShaft(ctx, sunX, sunY + sunR * 0.4, 22, 140, H * 0.62, '#FFE066', 0.08, -70);
+    }
 
     // Fluffy drifting clouds (separate beginPath per puff so zero connecting artifacts!)
     ctx.fillStyle = isNight ? 'rgba(220,235,255,0.28)' : 'rgba(255,255,255,0.92)';
@@ -280,7 +309,7 @@ class KidsCanvasNode extends Node {
       ctx.fillStyle = sea;
       ctx.fillRect(0, horizon, W, H * 0.2);
 
-      // Soft warm golden sand beach
+      // Soft warm golden sand beach with shimmering animated wave foam crest
       ctx.fillStyle = '#FCD98B';
       ctx.beginPath();
       ctx.moveTo(0, H * 0.7);
@@ -291,6 +320,16 @@ class KidsCanvasNode extends Node {
       ctx.lineTo(0, H);
       ctx.closePath();
       ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+      ctx.lineWidth = Math.max(4, 10 * scale);
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 40) {
+        const wy = H * 0.69 + Math.sin(x * 0.012 + t * 2.2) * 14 * scale;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
     } else {
       ctx.fillStyle = '#5CB85C';
       ctx.beginPath();
@@ -299,16 +338,123 @@ class KidsCanvasNode extends Node {
       ctx.fill();
       ctx.fillStyle = '#7ED957';
       ctx.fillRect(0, H * 0.72, W, H * 0.3);
+
+      // Animated fluttering butterflies in daytime meadow scenes
+      if (!isNight) {
+        for (let b = 0; b < 4; b++) {
+          const bx = ((b * 280 + t * (48 + b * 11)) % (W + 120)) - 60;
+          const by = H * (0.48 + 0.08 * (b % 2)) + Math.sin(t * 2.8 + b * 1.9) * 28 * scale;
+          const flap = 0.25 + 0.75 * Math.abs(Math.sin(t * 11 + b));
+          const col = ['#F472B6', '#FBBF24', '#38BDF8', '#A78BFA'][b];
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.ellipse(-9 * scale, 0, 11 * scale * flap, 8 * scale, -0.4, 0, Math.PI * 2);
+          ctx.ellipse(9 * scale, 0, 11 * scale * flap, 8 * scale, 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Soft swaying foreground grass blades along bottom edge (storybook parallax depth)
+      ctx.save();
+      ctx.fillStyle = isNight ? 'rgba(20,58,40,0.65)' : 'rgba(62,158,64,0.58)';
+      for (let gx = 0; gx <= W; gx += 46 * scale) {
+        const sway = Math.sin(t * 2.1 + gx * 0.02) * 10 * scale;
+        const gh = (34 + ((Math.round(gx) * 13) % 28)) * scale;
+        ctx.beginPath();
+        ctx.moveTo(gx - 8 * scale, H);
+        ctx.quadraticCurveTo(gx + sway, H - gh * 0.65, gx + sway * 1.4, H - gh);
+        ctx.quadraticCurveTo(gx + sway * 0.6 + 6 * scale, H - gh * 0.5, gx + 8 * scale, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Soft glowing drifting fireflies in night scenes
+    if (isNight) {
+      ctx.save();
+      for (let f = 0; f < 10; f++) {
+        const fx = ((f * 137 + t * 22 + Math.sin(t * 1.4 + f) * 40) % W + W) % W;
+        const fy = H * 0.52 + ((f * 79) % Math.max(80, Math.round(H * 0.34))) + Math.cos(t * 1.8 + f) * 20 * scale;
+        const glow = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * 3.1 + f * 2.1), 2);
+        const fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, 18 * scale);
+        fg.addColorStop(0, `rgba(255,244,150,${glow})`);
+        fg.addColorStop(1, 'rgba(255,244,150,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 18 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
   }
 
-  private drawClosingCard(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, scale: number): void {
+  private drawWeatherAndFx(
+    ctx: CanvasRenderingContext2D,
+    W: number,
+    H: number,
+    weather: string | undefined,
+    fx: string[] | undefined,
+    t: number,
+    scale: number,
+  ): void {
+    const w = (weather ?? '').toLowerCase();
+    ctx.save();
+    if (w === 'leaves') {
+      const cols = ['#84CC16', '#22C55E', '#F59E0B', '#F97316'];
+      for (let i = 0; i < 16; i++) {
+        const lx = ((i * 97 + t * (28 + (i % 4) * 10) + Math.sin(t * 1.8 + i) * 35) % (W + 80)) - 40;
+        const ly = ((i * 113 + t * (58 + (i % 3) * 18)) % (H + 80)) - 40;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(t * 1.4 + i);
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.globalAlpha = 0.78;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14 * scale, 7 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (w === 'rain') {
+      ctx.strokeStyle = 'rgba(186,230,253,0.68)';
+      ctx.lineWidth = Math.max(2, 3 * scale);
+      for (let i = 0; i < 36; i++) {
+        const rx = (i * 71 + t * 180) % W;
+        const ry = (i * 131 + t * 820) % H;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 10 * scale, ry + 34 * scale);
+        ctx.stroke();
+      }
+    }
+    if ((fx ?? []).includes('sparkles')) {
+      for (let i = 0; i < 8; i++) {
+        const sx = ((i * 183 + 90) % W);
+        const sy = 180 * scale + ((i * 197) % (H * 0.55));
+        const pulse = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 3.8 + i * 1.3), 2);
+        drawSparkle(ctx, sx, sy, 18 * scale * pulse, '#FFF5B8', pulse * 0.9);
+      }
+    }
+    ctx.restore();
+  }
+
+  private drawClosingCard(
+    ctx: CanvasRenderingContext2D,
+    W: number,
+    H: number,
+    t: number,
+    closeElapsed: number,
+    scale: number,
+  ): void {
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, '#2B2D42');
     bg.addColorStop(1, '#4B3F72');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    const u = easeOutBack(0.95);
+    const u = easeOutBack(clamp(closeElapsed / 0.55, 0, 1));
     ctx.save();
     ctx.translate(W / 2, H / 2);
     ctx.scale(u, u);

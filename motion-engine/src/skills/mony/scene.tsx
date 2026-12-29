@@ -4,7 +4,24 @@ import '../../fonts.css';
 import {getTheme, hasArabic} from '../../theme';
 import type {FlowType, MonyBeat, MonyProps, MonySideState, MonyStorySpec} from '../../types';
 import {drawActor, drawCoinFlow} from './drawActor';
-import {drawAnimatedChartCard, drawBills, drawCoinPile, drawCoinTree, drawDebtBag, drawGoldBars, drawLiquidJarAndGauge, drawWallet} from './drawProps';
+import {
+  drawAnimatedChartCard,
+  drawBills,
+  drawCar,
+  drawCoinPile,
+  drawCoinTree,
+  drawCreditCard,
+  drawCrowd,
+  drawDebtBag,
+  drawGoldBars,
+  drawHammock,
+  drawHourglass,
+  drawLiquidJarAndGauge,
+  drawPhoneProp,
+  drawShoppingBags,
+  drawTV,
+  drawWallet,
+} from './drawProps';
 import {drawAtmosphericBackdrop, drawStormAndLightning, GROUND_Y, STAGE_H, STAGE_W} from './drawStage';
 import {drawBeatOverlays, drawEndCard} from './drawTextAndHud';
 import {clamp, easeSmooth, lerp} from './motionHelpers';
@@ -105,11 +122,25 @@ class MonyCanvasNode extends Node {
       return {sideKey, cs, x, face, at, vals};
     });
 
+    // Party crowd silhouettes bouncing behind spender when cur.crowd > 0
+    const crowdN = lerp(prev.crowd ?? 0, cur.crowd ?? 0, u);
+    if (crowdN > 0.25) {
+      const leftX = lerp(prev.left?.x ?? 290, cur.left?.x ?? 290, u);
+      drawCrowd(ctx, leftX, crowdN, t);
+    }
+
     for (const s of sides) {
       if (s.cs.show === false) continue;
-      if (s.vals.tree > 0.02) drawCoinTree(ctx, s.x + (s.at.tree ?? -150), s.vals.tree, s.vals.fruit, t);
+      if (s.vals.tree > 0.02) {
+        const tx = s.x + (s.at.tree ?? -150);
+        drawCoinTree(ctx, tx, s.vals.tree, s.vals.fruit, t);
+        if (s.cs.props?.hammock) drawHammock(ctx, tx, s.x + 85, t);
+      }
       if (Math.abs(s.vals.chart) > 0.02) drawAnimatedChartCard(ctx, s.x + (s.at.chart ?? 185), GROUND_Y - 305, s.vals.chart, t, easeSmooth(lt / 0.65), th, isAr);
       if (s.vals.bills > 0.05) drawBills(ctx, s.x + (s.at.bills ?? -160), s.vals.bills, t, isAr, th);
+      if (s.cs.props?.tv) drawTV(ctx, s.x + (s.at.tv ?? -165), t);
+      if (s.cs.props?.car) drawCar(ctx, s.x + (s.at.car ?? -160), String(s.cs.props.car).toLowerCase() === 'owned', t);
+      if (s.cs.props?.hourglass) drawHourglass(ctx, s.x + (s.at.hourglass ?? -145), t);
     }
 
     // Pass 2: foreground props, living heroes, and coin particle flows
@@ -118,6 +149,9 @@ class MonyCanvasNode extends Node {
       if (s.vals.debt > 0.04) drawDebtBag(ctx, s.x + (s.at.debt ?? -125), s.vals.debt, t, isAr);
       if (s.vals.jar > 0.02) drawLiquidJarAndGauge(ctx, s.x + (s.at.jar ?? 165), s.vals.jar, t, th, isAr);
       if (s.vals.wallet > 0.02) drawWallet(ctx, s.x + (s.at.wallet ?? -175), s.vals.wallet, t, th);
+      if (s.vals.bags > 0.2) drawShoppingBags(ctx, s.x + (s.at.bags ?? 115), s.vals.bags, t);
+      if (s.cs.props?.phone) drawPhoneProp(ctx, s.x + (s.at.phone ?? 140), t);
+      if (s.cs.props?.card) drawCreditCard(ctx, s.x + (s.at.card ?? -130), s.cs.props.card, t, isAr);
       if (s.vals.pile > 0.2) drawCoinPile(ctx, s.x + (s.at.pile ?? 110), s.vals.pile, t);
       if (s.vals.bars > 0.2) drawGoldBars(ctx, s.x + (s.at.bars ?? 185), s.vals.bars, t, easeSmooth(lt / 0.65));
 

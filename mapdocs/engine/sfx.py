@@ -20,11 +20,14 @@ def whoosh():
 
 
 def radar():
-    """Subtle maritime / geopolitical radar ping."""
-    t = _t(0.75)
-    s = (np.sin(2 * np.pi * 1180 * t) + 0.35 * np.sin(2 * np.pi * 2360 * t)) * np.exp(-t * 6.5)
-    s *= (1.0 - np.exp(-t * 240))
-    return (0.20 * s).astype(np.float32)
+    """Subtle two-ping maritime / geopolitical sonar echo."""
+    t = _t(0.95)
+    s1 = (np.sin(2 * np.pi * 1180 * t) + 0.32 * np.sin(2 * np.pi * 2360 * t)) * np.exp(-t * 6.8)
+    t2 = np.maximum(0.0, t - 0.27)
+    m2 = (t >= 0.27).astype(np.float32)
+    s2 = m2 * 0.42 * np.sin(2 * np.pi * 1180 * t2) * np.exp(-t2 * 5.8)
+    env = (1.0 - np.exp(-t * 240))
+    return (0.20 * (s1 + s2) * env).astype(np.float32)
 
 
 def boom():
@@ -125,4 +128,9 @@ def music(sec, mood='documentary'):
                 out[j0:j0 + len(pl_fit)] += pl_fit
         tpos += bar
         bi += 1
-    return out[:int(RATE * (sec + 0.6))]
+    out = out[:int(RATE * (sec + 0.6))]
+    # Warm documentary low-pass + subtle analog limiting keeps voiceover crisp
+    wk = np.hanning(11).astype(np.float32)
+    wk /= wk.sum()
+    out = np.convolve(out, wk, mode='same')
+    return np.tanh(out * 1.15).astype(np.float32) * 0.92

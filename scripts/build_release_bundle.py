@@ -31,6 +31,7 @@ SKIP_DIR_NAMES = {
     ".venv",
     "venv",
     "node_modules",
+    "_render_tmp",
     "__pycache__",
     ".pytest_cache",
     ".mypy_cache",
@@ -191,7 +192,7 @@ def _sha256_file(path: Path) -> str:
 def build_bundle(
     root: Path = ROOT_DIR,
     out_dir: Path | None = None,
-    version: str = "1.0.0",
+    version: str = "1.1.0",
 ) -> Dict[str, object]:
     out_dir = Path(out_dir or (root / "dist")).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -220,7 +221,7 @@ def build_bundle(
         if leaks:
             raise RuntimeError("Release bundle leak check FAILED:\n  - " + "\n  - ".join(leaks))
 
-        # Check required buyer docs are present
+        # Check required buyer docs & v1.1 assets are present
         required = (
             "START_HERE_AR.md",
             "EULA_AR.md",
@@ -229,6 +230,12 @@ def build_bundle(
             "install.ps1",
             "install.sh",
             "requirements-studio.txt",
+            "pronunciation_ar.json",
+            "motion-engine/package.json",
+            "motion-engine/render.mjs",
+            "scripts/sync_motion_assets.py",
+            "scripts/doctor.py",
+            "scripts/validate_specs.py",
         )
         missing = [r for r in required if not (stage / r).is_file()]
         if missing:
@@ -249,11 +256,21 @@ def build_bundle(
                 "parking-tutorial-video-skill",
                 "2d-animated-ad-creator-skill",
             ],
+            "engines": {
+                "pillow": "built-in Python/Pillow default renderer",
+                "motion": "optional Revideo 0.11.0 MIT motion-graphics engine (motion-engine/, run `npm install` + `scripts/sync_motion_assets.py`)",
+            },
+            "tts_pipeline": {
+                "module": "allskill_core/arabic_tts.py",
+                "dictionary": "pronunciation_ar.json",
+                "opt_in_auto_diacritize": "--auto-diacritize (requires OPENROUTER_API_KEY)",
+            },
             "white_label_verified": True,
             "seller_warnings": [
                 "Review mony/SKILL.md third-party credit (warmupacc.com) before commercial distribution.",
                 "Fill in seller name/support email inside EULA_AR.md before publishing.",
                 "edge-tts free voices remain flagged commercial_allowed=False; advise buyers to use ElevenLabs or recordings for commercial ads.",
+                "Optional motion-engine ships source-only (without node_modules); buyers run `cd motion-engine && npm install` with system Chrome/Edge.",
             ],
         }
         (stage / "RELEASE_MANIFEST.json").write_text(
@@ -276,7 +293,7 @@ def build_bundle(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build a White-Label store-ready commercial release ZIP.")
-    parser.add_argument("--version", default="1.0.0")
+    parser.add_argument("--version", default="1.1.0")
     parser.add_argument("--out-dir", default=str(ROOT_DIR / "dist"))
     args = parser.parse_args()
     result = build_bundle(ROOT_DIR, Path(args.out_dir), args.version)

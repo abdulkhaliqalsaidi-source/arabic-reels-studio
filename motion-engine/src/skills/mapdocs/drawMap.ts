@@ -1,4 +1,4 @@
-import {hexToRgba} from '../mony/motionHelpers';
+import {drawFilmGrain, hexToRgba} from '../mony/motionHelpers';
 import type {GeoCountry, MapThemeName} from './types';
 
 export const MAP_W = 1080;
@@ -193,10 +193,15 @@ export function drawMapBase(
   const useSat = th.satellite && satImg !== null && satImg.naturalWidth > 0;
   if (useSat && satImg) {
     drawSatelliteMercatorStrips(ctx, satImg, cx, cy, scale);
-    // Subtle cinematic Earth grade
+    // Subtle high-zoom clarity grade & micro-contour contrast when zoomed past zoom=18
     ctx.save();
-    ctx.fillStyle = 'rgba(4,12,24,0.12)';
+    ctx.fillStyle = zoom >= 18 ? 'rgba(4,12,24,0.18)' : 'rgba(4,12,24,0.12)';
     ctx.fillRect(0, 0, MAP_W, MAP_H);
+    if (zoom >= 18) {
+      ctx.globalCompositeOperation = 'overlay';
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillRect(0, 0, MAP_W, MAP_H);
+    }
     ctx.restore();
   } else {
     const og = ctx.createRadialGradient(MAP_W / 2, MAP_H * 0.48, 80, MAP_W / 2, MAP_H / 2, 1180);
@@ -301,7 +306,89 @@ export function drawMapBase(
   ctx.fillStyle = botS;
   ctx.fillRect(0, MAP_H - 540, MAP_W, 540);
 
+  // Subtle atmospheric Earth-horizon cyan glow on satellite theme
+  if (useSat) {
+    const atm = ctx.createLinearGradient(0, 0, 0, 260);
+    atm.addColorStop(0, 'rgba(56,189,248,0.16)');
+    atm.addColorStop(1, 'rgba(56,189,248,0)');
+    ctx.fillStyle = atm;
+    ctx.fillRect(0, 0, MAP_W, 260);
+    // Faint sweeping tactical radar ring
+    const rPulse = ((t * 0.24) % 1);
+    ctx.save();
+    ctx.strokeStyle = `rgba(125,211,252,${(1 - rPulse) * 0.22})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(MAP_W / 2, MAP_H / 2, 120 + rPulse * 680, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Minimalist animated Compass Rose HUD (top-left clear of title & year pills)
+  drawCompassRose(ctx, 88, 128, 36, t, th);
+
+  // Authentic documentary film grain texture
+  drawFilmGrain(ctx, MAP_W, MAP_H, t, 0.024);
+
   return {cx, cy, scale};
+}
+
+function drawCompassRose(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  t: number,
+  th: MapThemePalette,
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = th.pillBg;
+  ctx.strokeStyle = hexToRgba(th.accent, 0.65);
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Subtle compass ticks
+  ctx.strokeStyle = hexToRgba(th.muted, 0.55);
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * (r - 6), Math.sin(a) * (r - 6));
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    ctx.stroke();
+  }
+
+  // Gently oscillating North needle
+  ctx.rotate(Math.sin(t * 0.85) * 0.045);
+  ctx.fillStyle = '#EE4D4D';
+  ctx.beginPath();
+  ctx.moveTo(0, -r + 6);
+  ctx.lineTo(-6, 0);
+  ctx.lineTo(6, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = th.muted;
+  ctx.beginPath();
+  ctx.moveTo(0, r - 6);
+  ctx.lineTo(-6, 0);
+  ctx.lineTo(6, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = th.text;
+  ctx.beginPath();
+  ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.font = '900 13px Inter, sans-serif';
+  ctx.fillStyle = th.accent;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('N', 0, -r - 15);
+  ctx.restore();
 }
 
 function drawSatelliteMercatorStrips(

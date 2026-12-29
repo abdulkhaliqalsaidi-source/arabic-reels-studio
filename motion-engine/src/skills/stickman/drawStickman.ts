@@ -240,6 +240,7 @@ export function drawStickmanSceneBg(
     ctx.lineWidth = 5;
     ctx.stroke();
     ctx.font = '900 38px Cairo, Inter, sans-serif';
+    ctx.direction = /[\u0600-\u06FF]/.test(sign) ? 'rtl' : 'ltr';
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -334,20 +335,32 @@ export function drawStickmanCharacter(
     lHand = [-f * 116, -295];
   } else if (pose === 'think' || pose === 'facepalm') rHand = [f * 28, -405];
 
-  const drawArm = (sx: number, sy: number, hx: number, hy: number) => {
+  const drawArm = (sx: number, sy: number, hx: number, hy: number, bendDir = 1) => {
+    // 2-bone articulated arm curve with natural elbow bend
+    const mx = (sx + hx) * 0.5;
+    const my = (sy + hy) * 0.5;
+    const dx = hx - sx;
+    const dy = hy - sy;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const ex = mx + (-dy / len) * 18 * bendDir;
+    const ey = my + (dx / len) * 18 * bendDir;
+
     ctx.strokeStyle = '#111827';
     ctx.lineWidth = 22;
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(sx, sy);
-    ctx.lineTo(hx, hy);
+    ctx.quadraticCurveTo(ex, ey, hx, hy);
     ctx.stroke();
+
     ctx.strokeStyle = shirt;
     ctx.lineWidth = 10;
     ctx.beginPath();
-    ctx.moveTo(sx + (hx - sx) * 0.14, sy + (hy - sy) * 0.14);
-    ctx.lineTo(sx + (hx - sx) * 0.52, sy + (hy - sy) * 0.52);
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(ex, ey, hx, hy);
     ctx.stroke();
+
     ctx.fillStyle = '#FFFFFF';
     ctx.strokeStyle = '#111827';
     ctx.lineWidth = 6;
@@ -356,8 +369,8 @@ export function drawStickmanCharacter(
     ctx.fill();
     ctx.stroke();
   };
-  drawArm(-f * 50, shY + 26, lHand[0], lHand[1]);
-  drawArm(f * 50, shY + 26, rHand[0], rHand[1]);
+  drawArm(-f * 50, shY + 26, lHand[0], lHand[1], -f);
+  drawArm(f * 50, shY + 26, rHand[0], rHand[1], f);
 
   // Handheld animated props
   if (prop === 'phone') {

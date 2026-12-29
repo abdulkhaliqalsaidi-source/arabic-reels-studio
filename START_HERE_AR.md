@@ -7,7 +7,32 @@
 ## 1. المتطلبات
 - **Python 3.10 أو أحدث** (على ويندوز فعّل خيار `Add Python to PATH` أثناء التثبيت).
 - **FFmpeg** (يُثبّت تلقائياً عبر `imageio-ffmpeg` داخل البيئة الافتراضية).
-- **اختياري:** **Node.js 18+** فقط إذا كنت ستُصدّر فيديوهات `kids-stories` عبر Remotion.
+- **اختياري:** **Node.js 20+** لتفعيل محرك الموشن جرافيكس المشترك **`--engine motion`** (`motion-engine/` — **Revideo MIT** لجميع المهارات السبع، وبدون قيود ترخيص Remotion للشركات).
+
+---
+
+## 2.5 تفعيل محرك الموشن جرافيكس (اختياري)
+```powershell
+cd motion-engine
+$env:PUPPETEER_SKIP_DOWNLOAD="true"
+npm install --no-audit --no-fund
+cd ..
+```
+*(يستخدم تلقائياً Google Chrome أو Microsoft Edge المثبّت على جهازك!)*
+
+بعدها يمكنك تشغيل أي مهارة بخيار **`--engine motion`**، ومثال ذلك:
+- `.\.venv\Scripts\python.exe mony/engine/render.py mony/examples/emergency-fund-ar.json --voice none --engine motion`
+- `.\.venv\Scripts\python.exe mapdocs/engine/render.py mapdocs/examples/suez-vs-hormuz-2026-ar.json --theme satellite --voice none --engine motion`
+- `.\.venv\Scripts\python.exe kids-stories/engine/renderer/render.py kids-stories/examples/arnoub-learns-sharing/story-shorts-ar.json --format vertical --voice none --allow-unvoiced-render --engine motion`
+
+---
+
+## 2.6 تحسين النطق العربي وإضافة أسماء علامتك
+عدّل ملف **`pronunciation_ar.json`** في جذر المشروع (أو من داخل واجهة `studio/` عبر زر **قاموس النطق**) لإضافة أي أسماء براندات أو مدن أو مصطلحات خاصة بك بالتشكيل الصحيح.
+- لفحص جاهزية بيئتك بالكامل في أي وقت: `.\.venv\Scripts\python.exe scripts/doctor.py`
+- للتحقق من تطابق خطوط وخرائط الموشن: `.\.venv\Scripts\python.exe scripts/sync_motion_assets.py --check`
+- خيار اختياري للتشكيل السياقي قبل توليد الصوت: `--auto-diacritize` (يتطلب `OPENROUTER_API_KEY` مع cache محلي على القرص).
+- لمشتركي ElevenLabs: عيّن متغير البيئة `ELEVENLABS_MODEL=eleven_v3` لاستخدام أحدث نموذج عربي.
 
 ---
 

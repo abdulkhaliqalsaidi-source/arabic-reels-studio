@@ -218,7 +218,7 @@ _TEENS = [
 _TENS = ["", "", "عِشْرُون", "ثَلَاثُون", "أَرْبَعُون", "خَمْسُون", "سِتُّون", "سَبْعُون", "ثَمَانُون", "تِسْعُون"]
 _HUNDREDS = [
     "", "مِئَة", "مِئَتَان", "ثَلَاثُمِئَة", "أَرْبَعُمِئَة", "خَمْسُمِئَة",
-    "سِتُّومِئَة", "سَبْعُمِئَة", "ثَمَانُمِئَة", "تِسْعُمِئَة",
+    "سِتُّمِئَة", "سَبْعُمِئَة", "ثَمَانُمِئَة", "تِسْعُمِئَة",
 ]
 
 
@@ -293,26 +293,92 @@ def verbalize_arabic_numbers(text: str) -> str:
 
     # Percentages: 12.5% or 12%
     def _pct(m: re.Match[str]) -> str:
-        num = m.group(1)
-        if "." in num:
-            a, b = num.split(".", 1)
-            frac = "وَنِصْف" if b == "5" else f"وَفَاصِلَة {int_to_arabic_words(int(b))}"
-            return f"{int_to_arabic_words(int(a))} {frac} بِالْمِئَة"
-        return f"{int_to_arabic_words(int(num))} بِالْمِئَة"
+        return f"{_num_str(m.group(1))} بِالْمِئَة"
 
     out = re.sub(r"(\d+(?:\.\d+)?)\s*%", _pct, out)
 
-    # Currencies
+    # Hijri / Gregorian year suffixes (e.g. 1447هـ / 2026م)
+    out = re.sub(
+        r"(?<![A-Za-z0-9])(\d{3,4})\s*هـ?(?![\u0621-\u064A])",
+        lambda m: f"{int_to_arabic_words(int(m.group(1)))} هِجْرِيَّة",
+        out,
+    )
+    out = re.sub(
+        r"(?<![A-Za-z0-9])(\d{3,4})\s*م(?![\u0621-\u064A])",
+        lambda m: f"{int_to_arabic_words(int(m.group(1)))} مِيلَادِيَّة",
+        out,
+    )
+
+    # Clock times (e.g. 10:30, 08:15, 09:00)
+    def _clock(m: re.Match[str]) -> str:
+        hh, mm = int(m.group(1)), int(m.group(2))
+        if hh > 23 or mm > 59:
+            return m.group(0)
+        h_word = int_to_arabic_words(hh)
+        if mm == 0:
+            return f"السَّاعَة {h_word} تَمَاماً"
+        if mm == 15:
+            return f"{h_word} وَالرُّبْع"
+        if mm == 30:
+            return f"{h_word} وَالنِّصْف"
+        return f"{h_word} وَ{int_to_arabic_words(mm)} دَقِيقَة"
+
+    out = re.sub(r"(?<!\d)(\d{1,2}):(\d{2})(?!\d)", _clock, out)
+
+    # Common Arabic & ISO currencies
     out = re.sub(r"\$\s*(\d+(?:\.\d+)?)", lambda m: f"{_num_str(m.group(1))} دُولَار", out)
     out = re.sub(r"(\d+(?:\.\d+)?)\s*\$", lambda m: f"{_num_str(m.group(1))} دُولَار", out)
     out = re.sub(r"€\s*(\d+(?:\.\d+)?)", lambda m: f"{_num_str(m.group(1))} يُورُو", out)
-    out = re.sub(r"(\d+(?:\.\d+)?)\s*ر\.س\.?", lambda m: f"{_num_str(m.group(1))} رِيَال سُعُودِي", out)
+    out = re.sub(r"£\s*(\d+(?:\.\d+)?)", lambda m: f"{_num_str(m.group(1))} جُنَيْه إِسْتِرْلِينِي", out)
+    currency_map = (
+        (r"ر\.س\.?", "رِيَال سُعُودِي"),
+        (r"ر\.ي\.?", "رِيَال يَمَنِي"),
+        (r"د\.إ\.?", "دِرْهَم إِمَارَاتِي"),
+        (r"ج\.م\.?", "جُنَيْه مِصْرِي"),
+        (r"د\.ك\.?", "دِينَار كُوَيْتِي"),
+        (r"ر\.ق\.?", "رِيَال قَطَرِي"),
+        (r"ر\.ع\.?", "رِيَال عُمَانِي"),
+        (r"د\.أ\.?", "دِينَار أُرْدُنِي"),
+        (r"د\.ب\.?", "دِينَار بَحْرَيْنِي"),
+        (r"SAR", "رِيَال سُعُودِي"),
+        (r"YER", "رِيَال يَمَنِي"),
+        (r"AED", "دِرْهَم إِمَارَاتِي"),
+        (r"EGP", "جُنَيْه مِصْرِي"),
+        (r"KWD", "دِينَار كُوَيْتِي"),
+        (r"QAR", "رِيَال قَطَرِي"),
+        (r"OMR", "رِيَال عُمَانِي"),
+        (r"JOD", "دِينَار أُرْدُنِي"),
+        (r"USD", "دُولَار أَمْرِيكِي"),
+        (r"EUR", "يُورُو"),
+    )
+    for pat, spoken in currency_map:
+        out = re.sub(
+            rf"(\d+(?:\.\d+)?)\s*{pat}(?![A-Za-z])",
+            lambda m, sp=spoken: f"{_num_str(m.group(1))} {sp}",
+            out,
+            flags=re.IGNORECASE,
+        )
+
+    # Common simple fractions & budget splits (50/30/20, 1/2, 1/4, 3/4, 1/3)
+    out = re.sub(
+        r"(?<!\d)(\d{1,3})/(\d{1,3})/(\d{1,3})(?!\d)",
+        lambda m: (
+            f"{int_to_arabic_words(int(m.group(1)))}، "
+            f"{int_to_arabic_words(int(m.group(2)))}، "
+            f"{int_to_arabic_words(int(m.group(3)))}"
+        ),
+        out,
+    )
+    frac_map = {"1/2": "نِصْف", "1/4": "رُبْع", "3/4": "ثَلَاثَة أَرْبَاع", "1/3": "ثُلُث", "2/3": "ثُلُثَان"}
+    for frac, spoken in frac_map.items():
+        out = re.sub(rf"(?<![\d/]){re.escape(frac)}(?![\d/])", spoken, out)
 
     # Common metric units right after numbers
     unit_map = {
         "كم": "كِيلُومِتْر",
         "كلم": "كِيلُومِتْر",
         "سم": "سَنْتِيمِتْر",
+        "مم": "مِلِّيمِتْر",
         "كجم": "كِيلُوجِرَام",
         "كغ": "كِيلُوجِرَام",
     }
@@ -343,6 +409,14 @@ def _num_str(num: str) -> str:
             return f"{int_to_arabic_words(int(a))} وَنِصْف"
         if b == "25":
             return f"{int_to_arabic_words(int(a))} وَرُبْع"
+        if b == "75":
+            return f"{int_to_arabic_words(int(a))} وَثَلَاثَة أَرْبَاع"
+        # Preserve leading zeros in fractional part (e.g. 12.05 -> فَاصِلَة صِفْر خَمْسَة)
+        if b.startswith("0") and len(b) > 1:
+            zeros = " ".join("صِفْر" for _ in b[: len(b) - len(b.lstrip("0"))])
+            tail = b.lstrip("0")
+            tail_w = f" {int_to_arabic_words(int(tail))}" if tail else ""
+            return f"{int_to_arabic_words(int(a))} فَاصِلَة {zeros}{tail_w}"
         return f"{int_to_arabic_words(int(a))} فَاصِلَة {int_to_arabic_words(int(b))}"
     return int_to_arabic_words(int(num))
 
@@ -481,30 +555,112 @@ def prepare_arabic_speech(
     return re.sub(r"\s+", " ", out).strip()
 
 
+def pre_diacritize_with_openrouter(
+    text: str,
+    model: str = "google/gemini-2.0-flash-001",
+    api_key: Optional[str] = None,
+    timeout: int = 30,
+    cache_dir: Optional[Path] = None,
+) -> str:
+    """Opt-in contextual Arabic diacritization via OpenRouter LLM (requires OPENROUTER_API_KEY).
+
+    Includes SHA-256 disk caching (so re-renders never pay twice), markdown-fence stripping,
+    and a word-count drift guard so hallucinated commentary never leaks into narration audio.
+    """
+    import hashlib
+    import urllib.request
+
+    key = api_key or os.environ.get("OPENROUTER_API_KEY")
+    if not key or not text or not text.strip():
+        return text
+
+    cdir = Path(cache_dir) if cache_dir else (REPO_ROOT / ".text-cache" / "tashkeel")
+    digest = hashlib.sha256(f"{model}|{text}".encode("utf-8")).hexdigest()[:24]
+    cpath = cdir / f"{digest}.txt"
+    if cpath.is_file():
+        cached = cpath.read_text(encoding="utf-8").strip()
+        if cached:
+            return cached
+
+    payload = {
+        "model": model,
+        "temperature": 0.1,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are an expert Arabic broadcast linguist. Add accurate contextual tashkeel (diacritics) "
+                    "to the Arabic text for natural TTS pronunciation. Preserve words and punctuation verbatim; "
+                    "return ONLY the diacritized Arabic text with no commentary."
+                ),
+            },
+            {"role": "user", "content": text},
+        ],
+    }
+    req = urllib.request.Request(
+        "https://openrouter.ai/api/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        out = str(data["choices"][0]["message"]["content"]).strip()
+        # Strip accidental markdown code fences
+        out = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", out).strip()
+        if not out:
+            return text
+        # Safety guard: reject LLM output if word count drifts >15% from source
+        src_words = max(1, len(text.split()))
+        out_words = len(out.split())
+        if abs(out_words - src_words) > max(2, int(src_words * 0.15)):
+            return text
+        try:
+            cdir.mkdir(parents=True, exist_ok=True)
+            cpath.write_text(out, encoding="utf-8")
+        except OSError:
+            pass
+        return out
+    except Exception:
+        return text
+
+
 def audit_arabic_tts_text(text: str) -> Dict[str, object]:
     """Audit Arabic narration script before spending TTS credits."""
-    letters = len(_AR_LETTER_RE.findall(text or ""))
-    diacs = len(_DIAC_RE.findall(text or ""))
+    raw = text or ""
+    letters = len(_AR_LETTER_RE.findall(raw))
+    diacs = len(_DIAC_RE.findall(raw))
     ratio = (diacs / letters) if letters else 0.0
-    digits = re.findall(r"\d+", (text or "").translate(_AR_INDIC_DIGITS))
-    latin = re.findall(r"[A-Za-z]{2,}", text or "")
-    clauses = [c.strip() for c in re.split(r"[،؛\.؟!]", text or "") if c.strip()]
+    digits = re.findall(r"\d+", raw.translate(_AR_INDIC_DIGITS))
+    latin = re.findall(r"[A-Za-z]{2,}", raw)
+    times = re.findall(r"(?<!\d)\d{1,2}:\d{2}(?!\d)", raw.translate(_AR_INDIC_DIGITS))
+    has_tatweel = "\u0640" in raw
+    clauses = [c.strip() for c in re.split(r"[،؛\.؟!]", raw) if c.strip()]
     long_clauses = [c for c in clauses if len(c.split()) > 16]
     warnings: List[str] = []
     if letters >= 15 and ratio < 0.12:
         warnings.append("نسبة التشكيل منخفضة — يُنصح باستخدام prepare_arabic_speech أو كتابة التشكيل الكامل في حقل tts.")
     if digits:
         warnings.append(f"أرقام غير منطوقة نصياً: {digits[:5]}")
+    if times:
+        warnings.append(f"أوقات بصيغة رقمية (ستُحوّل تلقائياً): {times[:4]}")
     if latin:
         warnings.append(f"كلمات لاتينية قد تضعف النطق: {latin[:5]}")
+    if has_tatweel:
+        warnings.append("يحتوي النص على كشيدة/تطويل (ـ) قد يشوّه النطق.")
     if long_clauses:
         warnings.append("توجد جمل طويلة (>16 كلمة) بدون فاصلة — أضف فواصل لتحسين التنفّس.")
+    if raw.strip() and letters >= 12 and raw.strip()[-1] not in ".؟!،؛:":
+        warnings.append("يُفضّل إنهاء الفقرة بعلامة وقف (. أو ؟ أو !) لضبط التوقّف الصوتي.")
     return {
         "arabic_letters": letters,
         "diacritics": diacs,
         "diacritization_ratio": round(ratio, 3),
         "raw_digits": digits,
+        "time_tokens": times,
         "latin_tokens": latin,
+        "has_tatweel": has_tatweel,
         "long_clauses": len(long_clauses),
         "warnings": warnings,
         "ready": len(warnings) == 0,

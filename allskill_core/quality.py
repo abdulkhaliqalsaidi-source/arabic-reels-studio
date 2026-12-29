@@ -518,14 +518,25 @@ def inspect_video(
     if not resolution_match:
         resolution_match = re.search(r"\b(\d{2,5})x(\d{2,5})\b", details)
     fps_match = re.search(r"(\d+(?:\.\d+)?)\s*fps", details)
+    codec_match = re.search(r"Video:\s*([A-Za-z0-9_]+)", details)
+    pixfmt_match = re.search(r"Video:.*?\b(yuv420p|yuvj420p|yuv422p|yuv444p|nv12|rgb24|rgba|bgra|argb)\b", details)
     duration = _duration_seconds(details)
     audio_present = bool(re.search(r"\bAudio:", details))
     metadata: Dict[str, Any] = {
         "duration_seconds": duration,
         "audio_present": audio_present,
         "fps": float(fps_match.group(1)) if fps_match else None,
+        "video_codec": codec_match.group(1).lower() if codec_match else None,
+        "pixel_format": pixfmt_match.group(1).lower() if pixfmt_match else None,
         "ocr_backend": detect_ocr_backend(),
     }
+    if metadata["pixel_format"] and metadata["pixel_format"] not in ("yuv420p", "yuvj420p", "nv12"):
+        checks.append(Check(
+            "mobile_pixel_format", "WARN",
+            "pixel format %s may fail on Instagram/WhatsApp/iOS; prefer yuv420p" % metadata["pixel_format"],
+        ))
+    elif metadata["pixel_format"]:
+        checks.append(Check("mobile_pixel_format", "PASS", "pixel format %s" % metadata["pixel_format"]))
     if resolution_match:
         metadata["width"], metadata["height"] = map(int, resolution_match.groups())
         checks.append(Check("resolution", "PASS", "%sx%s" % (metadata["width"], metadata["height"])))
