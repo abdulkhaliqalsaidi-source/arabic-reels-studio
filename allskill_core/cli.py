@@ -211,7 +211,21 @@ def build_parser():
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv and raw_argv[0] == "coloring-book":
+        import importlib.util
+        from pathlib import Path
+        cli_file = Path(__file__).resolve().parents[1] / "coloring-story-studio" / "engine" / "cli.py"
+        spec = importlib.util.spec_from_file_location("coloring_story_studio_cli", str(cli_file))
+        if spec is None or spec.loader is None:
+            raise RuntimeError("Could not load coloring-story-studio CLI at %s" % cli_file)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        forwarded = raw_argv[1:]
+        if forwarded and forwarded[0] == "--":
+            forwarded = forwarded[1:]
+        return int(mod.main(forwarded))
+    args = build_parser().parse_args(raw_argv)
     config = CoreConfig.from_env()
     try:
         if args.command == "providers":

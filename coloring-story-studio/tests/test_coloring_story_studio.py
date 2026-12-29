@@ -488,6 +488,18 @@ class TestProjectWorkflowLayoutPDFAndCLI(unittest.TestCase):
             self.assertNotIn("api_key", raw_json.lower())
             self.assertNotIn("secret", raw_json.lower())
 
+    def test_all_character_presets_render_cleanly_in_both_facing_directions(self):
+        from engine.character_bible import DEFAULT_CHARACTER_PRESETS, _preset_to_profile
+        from engine.coloring_lineart import render_character_reference
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for key, preset in DEFAULT_CHARACTER_PRESETS.items():
+                prof = _preset_to_profile(preset, "ar")
+                out = Path(tmp) / f"{key}-ref.png"
+                render_character_reference(prof, out, age_group="6-8", style="classic_coloring_book", width=600, height=600)
+                qc = validate_coloring_illustration(out, expected_width=600, expected_height=600, age_group="6-8")
+                self.assertNotEqual(qc.status, "FAIL", f"Preset {key} failed QC: {qc.checks}")
+
     def test_allskill_cli_integration(self):
         spec_path = str(SKILL_ROOT / "examples" / "arnoub-forest-adventure-ar.json")
         buf = StringIO()

@@ -383,8 +383,10 @@ def _compose_ar_page_text(
     edu: str,
     moral: str,
     extra_index: int = 0,
+    friend_is_female: bool = False,
 ) -> str:
-    duo = f"{hero} وصديقه {friend}" if friend else hero
+    companion_word = "وصديقته" if friend_is_female else "وصديقه"
+    duo = f"{hero} {companion_word} {friend}" if friend else hero
     if age_group == "3-5":
         templates = {
             "introduction": f"في صباحٍ مشرقٍ جميل، استيقظ {hero} في {location}.",
@@ -677,6 +679,7 @@ class StoryEngine:
                         edu,
                         moral,
                         extra_index=extra_i,
+                        friend_is_female=bool(friend and (friend.species or "").lower() in ("girl", "owl", "turtle")),
                     )
                     heading = _STAGE_HEADINGS_AR[stage]
                 else:

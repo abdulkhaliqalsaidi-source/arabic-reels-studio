@@ -35,6 +35,7 @@ DEFAULT_CHARACTER_PRESETS: Dict[str, Dict[str, Any]] = {
         "distinctive_features": ["tall upright ears with one slight tip curve", "big cheerful eyes", "fluffy round tail"],
         "body_proportions": {"head_ratio": 0.42, "torso_ratio": 0.34, "limb_ratio": 0.24, "height_scale": 0.95},
         "personality": "curious, cheerful, generous, and eager to help friends",
+        "personality_ar": "فضولي ومرح وكريم، ويحب مساعدة أصدقائه دائماً",
         "visual_instructions": "Always show tall rabbit ears, round cheeks, and buttoned overalls with small carrot emblem on the chest pocket.",
     },
     "salma": {
@@ -50,6 +51,7 @@ DEFAULT_CHARACTER_PRESETS: Dict[str, Dict[str, Any]] = {
         "distinctive_features": ["large hair bow on top left", "star emblem on dress front", "bright expressive smile"],
         "body_proportions": {"head_ratio": 0.39, "torso_ratio": 0.35, "limb_ratio": 0.26, "height_scale": 1.02},
         "personality": "imaginative, observant, kind, and courageous",
+        "personality_ar": "ذكية وخيالية، لطيفة وشجاعة وتحب الاستكشاف",
         "visual_instructions": "Keep ribbon hair bow, wavy hair length, and star-emblem dress identical in every scene.",
     },
     "karim": {
@@ -65,6 +67,7 @@ DEFAULT_CHARACTER_PRESETS: Dict[str, Dict[str, Any]] = {
         "distinctive_features": ["neat round glasses", "curly front wave", "two-pocket explorer vest"],
         "body_proportions": {"head_ratio": 0.39, "torso_ratio": 0.35, "limb_ratio": 0.26, "height_scale": 1.04},
         "personality": "thoughtful, inventive, loyal, and enthusiastic about discovery",
+        "personality_ar": "مبتكر ومحب للاكتشاف، مخلص ومتحمس لتجربة الأفكار الجديدة",
         "visual_instructions": "Keep round glasses, short curly hair, and pocketed explorer vest identical across all pages.",
     },
     "mishmish": {
@@ -80,6 +83,7 @@ DEFAULT_CHARACTER_PRESETS: Dict[str, Dict[str, Any]] = {
         "distinctive_features": ["pointed cat ears", "three forehead stripes", "round collar bell", "long curved tail"],
         "body_proportions": {"head_ratio": 0.43, "torso_ratio": 0.33, "limb_ratio": 0.24, "height_scale": 0.88},
         "personality": "playful, gentle, agile, and affectionate",
+        "personality_ar": "لعوب ولطيف ورشيق، ينشر البهجة أينما ذهب",
         "visual_instructions": "Always keep pointed ears, whiskers, three forehead stripes, and bell collar visible.",
     },
     "hekma": {
@@ -95,6 +99,7 @@ DEFAULT_CHARACTER_PRESETS: Dict[str, Dict[str, Any]] = {
         "distinctive_features": ["large round glasses", "scalloped belly feathers", "small tufted ears"],
         "body_proportions": {"head_ratio": 0.46, "torso_ratio": 0.38, "limb_ratio": 0.16, "height_scale": 0.92},
         "personality": "wise, patient, warm storyteller who encourages children",
+        "personality_ar": "حكيمة وصبورة، تحب القصص وتشجّع الأطفال بلطف",
         "visual_instructions": "Preserve large round spectacles, scalloped chest feathers, and cozy scarf in every appearance.",
     },
     "fofo": {
@@ -110,6 +115,7 @@ DEFAULT_CHARACTER_PRESETS: Dict[str, Dict[str, Any]] = {
         "distinctive_features": ["big bushy tail", "pointed ears", "friendly snout", "explorer hat"],
         "body_proportions": {"head_ratio": 0.41, "torso_ratio": 0.34, "limb_ratio": 0.25, "height_scale": 0.96},
         "personality": "clever, upbeat, helpful, and adventurous",
+        "personality_ar": "ذكي ومتفائل، يحب المغامرة ومساعدة الجميع",
         "visual_instructions": "Always draw pointed fox ears, big bushy tail with tip outline, and adventure tunic.",
     },
     "dobo": {
@@ -125,6 +131,7 @@ DEFAULT_CHARACTER_PRESETS: Dict[str, Dict[str, Any]] = {
         "distinctive_features": ["round ears", "friendly oval muzzle", "star-patch sweater"],
         "body_proportions": {"head_ratio": 0.40, "torso_ratio": 0.38, "limb_ratio": 0.22, "height_scale": 1.12},
         "personality": "warm-hearted, calm, strong, and protective of friends",
+        "personality_ar": "طيب القلب وهادئ، قوي ويحمي أصدقاءه بحب",
         "visual_instructions": "Keep round bear ears, broad huggable torso, and star-patch sweater consistent.",
     },
     "lulu": {
@@ -140,6 +147,7 @@ DEFAULT_CHARACTER_PRESETS: Dict[str, Dict[str, Any]] = {
         "distinctive_features": ["geometric hexagonal shell", "gentle smile", "small bow on shell rim"],
         "body_proportions": {"head_ratio": 0.35, "torso_ratio": 0.45, "limb_ratio": 0.20, "height_scale": 0.85},
         "personality": "patient, steady, kind, and thoughtful",
+        "personality_ar": "صبورة وهادئة، لطيفة وتفكّر بحكمة قبل كل خطوة",
         "visual_instructions": "Keep the geometric hexagonal shell pattern and bow consistent on every page.",
     },
     "maya": {
@@ -155,6 +163,7 @@ DEFAULT_CHARACTER_PRESETS: Dict[str, Dict[str, Any]] = {
         "distinctive_features": ["two curly pigtails", "cloud-shaped pocket on dress", "joyful big eyes"],
         "body_proportions": {"head_ratio": 0.43, "torso_ratio": 0.33, "limb_ratio": 0.24, "height_scale": 0.96},
         "personality": "gentle, curious, imaginative, and caring",
+        "personality_ar": "لطيفة وفضولية، تحب الخيال والاعتناء بمن حولها",
         "visual_instructions": "Always show twin curly pigtails with star clips and cloud-pocket pinafore dress.",
     },
 }
@@ -472,10 +481,11 @@ def build_character_bible_from_config(
 
 def _preset_to_profile(preset: Dict[str, Any], language: str) -> CharacterProfile:
     name = preset["name_ar"] if language == "ar" else preset["name_en"]
+    desc = preset.get("personality_ar", preset["personality"]) if language == "ar" else preset["personality"]
     return CharacterProfile(
         character_id=preset["character_id"],
         name=name,
-        description=preset["personality"],
+        description=desc,
         species=preset["species"],
         age_category=preset["age_category"],
         face_shape=preset["face_shape"],

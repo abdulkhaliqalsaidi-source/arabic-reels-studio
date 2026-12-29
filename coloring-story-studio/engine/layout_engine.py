@@ -160,7 +160,9 @@ def _add_page_border(
     bx = margin_pt * 0.55
     by = margin_pt * 0.55
     bw = w_pt - bx * 2
-    bh = h_pt - by * 2
+    # Keep generous bottom clearance so centered page numbers never touch the border
+    bottom_pad = max(by, 28.0)
+    bh = h_pt - by - bottom_pad
     if border_style == "clean":
         shapes.append(VectorShapeElement("rect", bx, by, bw, bh, stroke_width_pt=1.2))
     elif border_style == "rounded":
@@ -741,7 +743,7 @@ class BookLayoutEngine:
             num_font = load_truetype_font(num_font_path, max(12, pt_to_px(11.0, dpi)))
             num_txt = str(page.display_page_number)
             tw = draw.textlength(num_txt, font=num_font)
-            draw.text(((w_px - tw) / 2.0, h_px - pt_to_px(24.0, dpi)), num_txt, fill=(40, 40, 40), font=num_font)
+            draw.text(((w_px - tw) / 2.0, h_px - pt_to_px(22.0, dpi)), num_txt, fill=(40, 40, 40), font=num_font)
 
         out = Path(output_path)
         out.parent.mkdir(parents=True, exist_ok=True)

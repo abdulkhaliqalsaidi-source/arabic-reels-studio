@@ -303,8 +303,12 @@ def draw_consistent_character(
         draw.ellipse((tx - torso_rx * 0.95, ty - torso_h * 0.42, tx + torso_rx * 0.95, ty + torso_h * 0.34), fill=(255, 255, 255), outline=(0, 0, 0), width=lw)
         draw.arc((tx - torso_rx * 0.72, ty - torso_h * 0.28, tx + torso_rx * 0.12, ty + torso_h * 0.20), 110, 260, fill=(0, 0, 0), width=max(2, lw - 2))
     elif species == "cat":
-        draw.arc((cx - facing * torso_rx * 2.1, torso_top + torso_h * 0.1, cx - facing * torso_rx * 0.3, torso_bot + leg_h * 0.3), 140, 340, fill=(0, 0, 0), width=lw + 3)
-        draw.arc((cx - facing * torso_rx * 2.1, torso_top + torso_h * 0.1, cx - facing * torso_rx * 0.3, torso_bot + leg_h * 0.3), 140, 340, fill=(255, 255, 255), width=max(2, lw - 2))
+        x_a = cx - facing * torso_rx * 2.1
+        x_b = cx - facing * torso_rx * 0.3
+        tx0, tx1 = (x_a, x_b) if x_a <= x_b else (x_b, x_a)
+        start_ang, end_ang = (140, 340) if facing >= 0 else (200, 40)
+        draw.arc((tx0, torso_top + torso_h * 0.1, tx1, torso_bot + leg_h * 0.3), start_ang, end_ang, fill=(0, 0, 0), width=lw + 3)
+        draw.arc((tx0, torso_top + torso_h * 0.1, tx1, torso_bot + leg_h * 0.3), start_ang, end_ang, fill=(255, 255, 255), width=max(2, lw - 2))
     elif species == "rabbit":
         tr = torso_rx * 0.38
         tx = cx - facing * torso_rx * 0.95
@@ -759,27 +763,31 @@ def render_scene_illustration(
             by = H * (0.14 + 0.04 * (1 - abs(bx - 0.5) * 4))
             draw.polygon([(W * (bx - 0.03), by), (W * (bx + 0.03), by), (W * bx, by + H * 0.08)], fill=(255, 255, 255), outline=(0, 0, 0), width=max(3, lw - 2))
 
-    # 3. Important scene props placed cleanly in non-overlapping midground/foreground zones
-    prop_slots = [
-        (0.84, 0.78),
-        (0.16, 0.79),
-        (0.50, 0.30),
-        (0.28, 0.32),
-        (0.72, 0.34),
-    ]
+    # 3. Important scene props placed cleanly in sky vs ground slots (never floating flowers!)
+    sky_props = {"butterfly", "star", "kite", "bird", "heart", "crown"}
+    sky_slots = [(0.30, 0.30), (0.70, 0.30), (0.50, 0.24)]
+    ground_slots = [(0.84, 0.80), (0.16, 0.80), (0.74, 0.86), (0.26, 0.86)]
     skip_bg_props = {"sun", "moon", "cloud", "tree", "house", "archway", "bridge"}
-    drawn_props = 0
+    sky_i = 0
+    ground_i = 0
     for prop in scene.important_objects:
-        if prop.lower() in skip_bg_props:
+        low_p = prop.lower()
+        if low_p in skip_bg_props:
             continue
-        if prop.lower() == "rainbow":
-            _draw_rainbow(draw, W * 0.50, horizon_y + H * 0.04, W * 0.32, lw)
+        if low_p == "rainbow":
+            _draw_rainbow(draw, W * 0.50, horizon_y + H * 0.02, W * 0.32, lw)
             continue
-        if drawn_props >= len(prop_slots):
-            break
-        px_f, py_f = prop_slots[drawn_props]
-        _draw_prop(draw, prop, W * px_f, H * py_f, min(W, H) * 0.068, lw)
-        drawn_props += 1
+        if low_p in sky_props:
+            if sky_i >= len(sky_slots):
+                continue
+            px_f, py_f = sky_slots[sky_i]
+            sky_i += 1
+        else:
+            if ground_i >= len(ground_slots):
+                continue
+            px_f, py_f = ground_slots[ground_i]
+            ground_i += 1
+        _draw_prop(draw, prop, W * px_f, H * py_f, min(W, H) * 0.062, lw)
 
     # 4. Characters placed according to StoryboardScene.character_positions
     pos_x_map = {
@@ -844,8 +852,9 @@ def render_cover_illustration(
     pad = int(W * 0.03)
     draw.rounded_rectangle((pad, pad, W - pad, H - pad), radius=64, fill=(255, 255, 255), outline=(0, 0, 0), width=lw)
     horizon_y = int(H * 0.65)
-    _draw_environment(draw, environment, W, H, horizon_y, lw, age_group, style)
+    # Draw rainbow softly in the background BEFORE environment houses/trees & characters
     _draw_rainbow(draw, W * 0.50, horizon_y + H * 0.02, W * 0.34, lw)
+    _draw_environment(draw, environment, W, H, horizon_y, lw, age_group, style)
     _draw_butterfly(draw, W * 0.24, H * 0.30, min(W, H) * 0.048, lw)
     _draw_butterfly(draw, W * 0.78, H * 0.30, min(W, H) * 0.045, lw)
 

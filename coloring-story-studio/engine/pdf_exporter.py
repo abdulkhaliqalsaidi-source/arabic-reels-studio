@@ -387,7 +387,7 @@ class VectorPDFWriter:
             num_pt = 11.0
             nw = width_1000 * num_pt / 1000.0
             tx = (w - nw) / 2.0
-            ops.append(f"BT 0.16 0.16 0.16 rg /{alias} {num_pt:.2f} Tf 1 0 0 1 {tx:.2f} 14.00 Tm {hex_gids} Tj ET")
+            ops.append(f"BT 0.16 0.16 0.16 rg /{alias} {num_pt:.2f} Tf 1 0 0 1 {tx:.2f} 11.00 Tm {hex_gids} Tj ET")
 
         stream_bytes = zlib.compress(("\n".join(ops) + "\n").encode("ascii"), level=6)
         content_id = self._add_obj(
