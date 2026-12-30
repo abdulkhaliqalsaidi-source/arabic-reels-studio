@@ -1,4 +1,4 @@
-import {drawFilmGrain, hexToRgba} from '../mony/motionHelpers';
+import {drawFilmGrain, hexToRgba, roundRectPath} from '../mony/motionHelpers';
 import type {GeoCountry, MapThemeName} from './types';
 
 export const MAP_W = 1080;
@@ -327,10 +327,85 @@ export function drawMapBase(
   // Minimalist animated Compass Rose HUD (top-left clear of title & year pills)
   drawCompassRose(ctx, 88, 128, 36, t, th);
 
+  // Sleek Inset World Mini-Map showing exact global location when zoomed into a strait/region!
+  if (zoom >= 4.0) {
+    drawInsetMiniMap(ctx, countries, satImg, lon, lat, zoom, t, th);
+  }
+
   // Authentic documentary film grain texture
   drawFilmGrain(ctx, MAP_W, MAP_H, t, 0.024);
 
   return {cx, cy, scale};
+}
+
+function drawInsetMiniMap(
+  ctx: CanvasRenderingContext2D,
+  countries: GeoCountry[],
+  satImg: HTMLImageElement | null,
+  lon: number,
+  lat: number,
+  zoom: number,
+  t: number,
+  th: MapThemePalette,
+): void {
+  const mw = 176;
+  const mh = 96;
+  const mx0 = MAP_W - mw - 38;
+  const my0 = 92;
+  ctx.save();
+  roundRectPath(ctx, mx0, my0, mw, mh, 14);
+  ctx.fillStyle = th.pillBg;
+  ctx.fill();
+  ctx.save();
+  roundRectPath(ctx, mx0, my0, mw, mh, 14);
+  ctx.clip();
+
+  if (th.satellite && satImg && satImg.naturalWidth > 0) {
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(satImg, mx0, my0, mw, mh);
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.fillStyle = th.ocean1;
+    ctx.fillRect(mx0, my0, mw, mh);
+    ctx.fillStyle = hexToRgba(th.land, 0.9);
+    for (const c of countries) {
+      for (const poly of c.polys) {
+        if (poly.ring.length < 3) continue;
+        ctx.beginPath();
+        poly.ring.forEach(([rx, ry], idx) => {
+          const px = mx0 + rx * mw;
+          const py = my0 + ry * mh;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+
+  // Live red crosshair + viewport rectangle at active camera target
+  const [txNorm, tyNorm] = lonLatToMerc(lon, lat);
+  const px = mx0 + txNorm * mw;
+  const py = my0 + (th.satellite ? ((90 - lat) / 180) * mh : tyNorm * mh);
+  const boxW = Math.max(10, mw / zoom);
+  const boxH = Math.max(14, (mh * 1.77) / zoom);
+  const pulse = 0.7 + 0.3 * Math.sin(t * 5);
+
+  ctx.strokeStyle = `rgba(238,77,77,${0.75 + 0.25 * pulse})`;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(px - boxW / 2, py - boxH / 2, boxW, boxH);
+  ctx.fillStyle = '#EE4D4D';
+  ctx.beginPath();
+  ctx.arc(px, py, 3.5 + pulse * 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  roundRectPath(ctx, mx0, my0, mw, mh, 14);
+  ctx.strokeStyle = hexToRgba(th.accent, 0.72);
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawCompassRose(
@@ -391,6 +466,9 @@ function drawCompassRose(
   ctx.restore();
 }
 
+let _satCacheCanvas: HTMLCanvasElement | null = null;
+let _satCacheKey = '';
+
 function drawSatelliteMercatorStrips(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -398,7 +476,36 @@ function drawSatelliteMercatorStrips(
   cy: number,
   scale: number,
 ): void {
-  // Fast GPU-accelerated horizontal strip resampling from Equirectangular to Web Mercator!
+  // Fast GPU-accelerated horizontal strip resampling + frame-level canvas cache for static cameras!
+  const cacheKey = `${cx.toFixed(6)}|${cy.toFixed(6)}|${scale.toFixed(2)}`;
+  if (typeof document !== 'undefined') {
+    if (_satCacheCanvas && _satCacheKey === cacheKey) {
+      ctx.drawImage(_satCacheCanvas, 0, 0);
+      return;
+    }
+    if (!_satCacheCanvas) {
+      _satCacheCanvas = document.createElement('canvas');
+      _satCacheCanvas.width = MAP_W;
+      _satCacheCanvas.height = MAP_H;
+    }
+    const cctx = _satCacheCanvas.getContext('2d');
+    if (cctx) {
+      renderSatelliteStripsDirect(cctx, img, cx, cy, scale);
+      _satCacheKey = cacheKey;
+      ctx.drawImage(_satCacheCanvas, 0, 0);
+      return;
+    }
+  }
+  renderSatelliteStripsDirect(ctx, img, cx, cy, scale);
+}
+
+function renderSatelliteStripsDirect(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  cx: number,
+  cy: number,
+  scale: number,
+): void {
   const sw = img.naturalWidth;
   const sh = img.naturalHeight;
   const stripH = 6; // px in screen space — visually indistinguishable & super fast

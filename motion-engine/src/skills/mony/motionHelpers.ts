@@ -248,3 +248,39 @@ export function drawSpeedLines(
   }
   ctx.restore();
 }
+
+export interface WordTimingEntry {
+  word: string;
+  start: number;
+  end: number;
+}
+
+/**
+ * Resolve active karaoke word index using real provider/acoustic word timings when available,
+ * gracefully falling back to proportional timing when unvoiced.
+ */
+export function resolveActiveWordIndex(
+  lt: number,
+  wordCount: number,
+  speechDur: number,
+  wordTimings?: WordTimingEntry[] | null,
+  leadDelay = 0.1,
+): number {
+  if (wordCount <= 0) return -1;
+  if (wordTimings && wordTimings.length > 0) {
+    const tRel = Math.max(0, lt - leadDelay);
+    let active = 0;
+    for (let i = 0; i < wordTimings.length; i++) {
+      const wt = wordTimings[i];
+      if (tRel >= wt.start) {
+        active = i;
+        if (tRel <= wt.end) break;
+      } else {
+        break;
+      }
+    }
+    return clamp(active, 0, wordCount - 1);
+  }
+  const prog = clamp((lt - leadDelay) / Math.max(0.2, speechDur), 0, 0.999);
+  return Math.floor(prog * wordCount);
+}

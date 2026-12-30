@@ -14,6 +14,7 @@ export interface ActorParams {
   t: number;
   th: ThemePalette;
   arabic: boolean;
+  mouthAmp?: number;
 }
 
 export function drawActor(ctx: CanvasRenderingContext2D, p: ActorParams): void {
@@ -132,8 +133,8 @@ export function drawActor(ctx: CanvasRenderingContext2D, p: ActorParams): void {
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  // Expressive face
-  drawExpression(ctx, f * 8, headY, expr, f, blink, th.light ? '#F8F5EE' : '#151822');
+  // Expressive face (with optional real-audio RMS lip-sync!)
+  drawExpression(ctx, f * 8, headY, expr, f, blink, th.light ? '#F8F5EE' : '#151822', p.mouthAmp);
 
   ctx.restore();
   ctx.restore();
@@ -171,6 +172,7 @@ function drawExpression(
   f: number,
   blink: boolean,
   ink: string,
+  mouthAmp?: number,
 ): void {
   ctx.save();
   ctx.fillStyle = ink;
@@ -223,8 +225,24 @@ function drawExpression(
     ctx.stroke();
   }
 
-  // Mouth
+  // Mouth (animated RMS lip-sync when speaking audio is active!)
   const my = ey + 13;
+  if (typeof mouthAmp === 'number' && mouthAmp > 0.08) {
+    const openH = 3.2 + clamp(mouthAmp, 0, 1) * 9.5;
+    const openW = 7.0 + clamp(mouthAmp, 0, 1) * 5.0;
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.ellipse(ex, my + 1, openW, openH, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (openH > 5.5) {
+      ctx.fillStyle = '#E05A6D';
+      ctx.beginPath();
+      ctx.ellipse(ex, my + openH * 0.35, openW * 0.52, openH * 0.32, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
   ctx.beginPath();
   if (expr === 'happy' || expr === 'confident') {
     ctx.arc(ex, my - 4, 11, 0.2, Math.PI - 0.2);

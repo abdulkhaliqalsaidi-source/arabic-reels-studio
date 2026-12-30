@@ -24,7 +24,7 @@ import {
 } from './drawProps';
 import {drawAtmosphericBackdrop, drawStormAndLightning, GROUND_Y, STAGE_H, STAGE_W} from './drawStage';
 import {drawBeatOverlays, drawEndCard} from './drawTextAndHud';
-import {clamp, easeSmooth, lerp} from './motionHelpers';
+import {clamp, easeOutCubic, easeSmooth, lerp} from './motionHelpers';
 
 const NUM_KEYS: Array<keyof MonyProps> = ['tree', 'fruit', 'pile', 'bars', 'jar', 'debt', 'bills', 'bags', 'chart', 'wallet'];
 
@@ -78,10 +78,32 @@ class MonyCanvasNode extends Node {
     const lt = Math.max(0, t - (cur.t0 ?? 0));
     const u = easeSmooth(lt / Math.max(0.1, cur.ease ?? 1.05));
 
-    // Smooth camera transform (zoom + subtle continuous push-in + focus pan + shake)
-    const camZoom = lerp(cur.cam?.zoom ?? 1, (cur.cam?.zoom ?? 1) + (cur.cam?.push ?? 0.035), clamp(lt / Math.max(0.5, cur.dur), 0, 1));
+    // Smooth camera transform (zoom + subtle continuous push-in + focus pan + cinematic beat transitions + shake)
+    const prevFocus = prev.cam?.focus ?? 'center';
     const focus = cur.cam?.focus ?? 'center';
-    const targetPanX = focus === 'left' ? 140 : focus === 'right' ? -140 : 0;
+    const focusPanX = (fc: string) => (fc === 'left' ? 140 : fc === 'right' ? -140 : 0);
+    const transDur = 0.36;
+    const tu = i > 0 ? clamp(lt / transDur, 0, 1) : 1;
+    const inferredTrans =
+      cur.transition ??
+      (i > 0 && prevFocus !== focus ? 'whip_pan' : i > 0 ? 'fade' : 'none');
+
+    let transPanX = 0;
+    let transZoomMul = 1;
+    if (i > 0 && tu < 1) {
+      const rem = 1 - easeOutCubic(tu);
+      if (inferredTrans === 'whip_pan') {
+        const dir = focus === 'right' ? -1 : 1;
+        transPanX = dir * rem * 320;
+        transZoomMul = 1 + Math.sin(tu * Math.PI) * 0.05;
+      } else if (inferredTrans === 'zoom_through') {
+        transZoomMul = 1 + rem * 0.24;
+      }
+    }
+
+    const baseZoom = lerp(prev.cam?.zoom ?? 1, cur.cam?.zoom ?? 1, easeSmooth(clamp(lt / 0.55, 0, 1)));
+    const camZoom = lerp(baseZoom, baseZoom + (cur.cam?.push ?? 0.035), clamp(lt / Math.max(0.5, cur.dur), 0, 1)) * transZoomMul;
+    const targetPanX = lerp(focusPanX(prevFocus), focusPanX(focus), easeSmooth(clamp(lt / 0.55, 0, 1)));
     let shakeX = 0;
     let shakeY = 0;
     if ((cur.shake || cur.cam?.shake) && lt < 0.45) {
@@ -98,7 +120,7 @@ class MonyCanvasNode extends Node {
     }
 
     ctx.save();
-    ctx.translate(STAGE_W / 2 + shakeX, STAGE_H / 2 + shakeY);
+    ctx.translate(STAGE_W / 2 + shakeX + transPanX, STAGE_H / 2 + shakeY);
     ctx.scale(camZoom, camZoom);
     ctx.translate(-STAGE_W / 2 + targetPanX * 0.25, -STAGE_H / 2);
 
@@ -155,6 +177,19 @@ class MonyCanvasNode extends Node {
       if (s.vals.pile > 0.2) drawCoinPile(ctx, s.x + (s.at.pile ?? 110), s.vals.pile, t);
       if (s.vals.bars > 0.2) drawGoldBars(ctx, s.x + (s.at.bars ?? 185), s.vals.bars, t, easeSmooth(lt / 0.65));
 
+      // Real RMS lip-sync envelope synced with voice start (+0.25s) on active hero
+      let mouthAmp: number | undefined;
+      const speechT = lt - 0.25;
+      const isFocusedActor =
+        focus === s.sideKey ||
+        (focus === 'center' && (s.sideKey === 'right' || cur.right?.show === false));
+      if (isFocusedActor && cur.mouth && cur.mouth.length > 0 && speechT >= 0) {
+        const mIdx = Math.floor(speechT * 30);
+        if (mIdx >= 0 && mIdx < cur.mouth.length) {
+          mouthAmp = cur.mouth[mIdx];
+        }
+      }
+
       drawActor(ctx, {
         x: s.x,
         face: s.face,
@@ -166,6 +201,7 @@ class MonyCanvasNode extends Node {
         t,
         th,
         arabic: isAr,
+        mouthAmp,
       });
 
       const flow: FlowType = s.cs.flow ?? 'none';
@@ -177,6 +213,36 @@ class MonyCanvasNode extends Node {
     }
 
     ctx.restore(); // end camera transform
+
+    // Cinematic transition streak / cross-dissolve accent between beats
+    if (i > 0 && tu < 1) {
+      const env = Math.sin(tu * Math.PI);
+      if (inferredTrans === 'whip_pan') {
+        ctx.save();
+        ctx.globalAlpha = env * 0.26;
+        ctx.fillStyle = th.light ? '#FFFFFF' : th.accent;
+        for (let s = 0; s < 10; s++) {
+          const sy = 140 + s * 168 + ((s * 53) % 40);
+          const sw = 280 + ((s * 97) % 340);
+          const sx = ((s * 211 + tu * 900) % (STAGE_W + sw)) - sw;
+          ctx.fillRect(sx, sy, sw, 3 + (s % 3));
+        }
+        ctx.restore();
+      } else if (inferredTrans === 'zoom_through') {
+        ctx.save();
+        const zg = ctx.createRadialGradient(STAGE_W / 2, STAGE_H / 2, 180, STAGE_W / 2, STAGE_H / 2, 980);
+        zg.addColorStop(0, 'rgba(255,255,255,0)');
+        zg.addColorStop(1, th.light ? `rgba(255,252,244,${env * 0.38})` : `rgba(6,10,18,${env * 0.48})`);
+        ctx.fillStyle = zg;
+        ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+        ctx.restore();
+      } else if (inferredTrans === 'fade') {
+        ctx.save();
+        ctx.fillStyle = th.light ? `rgba(248,244,236,${(1 - tu) * 0.32})` : `rgba(6,10,18,${(1 - tu) * 0.36})`;
+        ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+        ctx.restore();
+      }
+    }
 
     // Soft top & bottom subtle vignette so transparent Arabic text pops effortlessly
     const topV = ctx.createLinearGradient(0, 0, 0, 340);
@@ -235,7 +301,11 @@ export default makeScene2D('mony-motion', function* (view) {
     view.add(<Audio src={audioUrl} play={true} />);
   }
 
-  const timeSig = createSignal(0);
+  const rStart = Array.isArray(rawSpec._range) ? clamp(Number(rawSpec._range[0]) || 0, 0, Math.max(0, totalDur - 0.1)) : 0;
+  const rEnd = Array.isArray(rawSpec._range) ? clamp(Number(rawSpec._range[1]) || totalDur, rStart + 0.1, totalDur) : totalDur;
+  const clipDur = Math.max(0.1, rEnd - rStart);
+
+  const timeSig = createSignal(rStart);
   view.add(new MonyCanvasNode(timeSig, rawSpec, timedBeats, endBeats, cardDur));
-  yield* timeSig(totalDur, totalDur, linear);
+  yield* timeSig(rEnd, clipDur, linear);
 });

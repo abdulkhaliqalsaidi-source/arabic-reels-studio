@@ -1,6 +1,6 @@
 import {fontFamilyFor, hasArabic, parseTokens, resolveColor, stripTokens, type ThemePalette} from '../../theme';
 import type {MonyBeat, MonyStorySpec} from '../../types';
-import {clamp, drawSparkle, easeOutBack, easeSmooth, hexToRgba, roundRectPath} from './motionHelpers';
+import {clamp, drawSparkle, easeOutBack, easeSmooth, hexToRgba, resolveActiveWordIndex, roundRectPath} from './motionHelpers';
 import {STAGE_H, STAGE_W} from './drawStage';
 
 function fitFontSize(
@@ -233,8 +233,7 @@ export function drawBeatOverlays(
     const lines = wrapLines(ctx, cur.say, 920, capSize, fam);
     const allWords = lines.flatMap((ln) => ln.split(/\s+/).filter(Boolean));
     const speechDur = cur._speech_dur ?? Math.max(0.8, (cur.dur ?? 3.5) - 0.6);
-    const prog = clamp((lt - 0.12) / Math.max(0.2, speechDur), 0, 0.999);
-    const activeIdx = allWords.length > 0 ? Math.floor(prog * allWords.length) : -1;
+    const activeIdx = resolveActiveWordIndex(lt, allWords.length, speechDur, cur.word_timings, 0.12);
     const sy = cur.say_y ?? 1500;
     const step = isAr ? 76 : 68;
     let wordCounter = 0;

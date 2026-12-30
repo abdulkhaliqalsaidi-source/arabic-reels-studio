@@ -21,9 +21,12 @@ cd ..
 *(يستخدم تلقائياً Google Chrome أو Microsoft Edge المثبّت على جهازك!)*
 
 بعدها يمكنك تشغيل أي مهارة بخيار **`--engine motion`**، ومثال ذلك:
-- `.\.venv\Scripts\python.exe mony/engine/render.py mony/examples/emergency-fund-ar.json --voice none --engine motion`
-- `.\.venv\Scripts\python.exe mapdocs/engine/render.py mapdocs/examples/suez-vs-hormuz-2026-ar.json --theme satellite --voice none --engine motion`
+- `.\.venv\Scripts\python.exe mony/engine/render.py mony/examples/emergency-fund-ar.json --voice none --engine motion --publish-pack`
+- `.\.venv\Scripts\python.exe mapdocs/engine/render.py mapdocs/examples/suez-vs-hormuz-2026-ar.json --theme satellite --voice none --engine motion --publish-pack`
 - `.\.venv\Scripts\python.exe kids-stories/engine/renderer/render.py kids-stories/examples/arnoub-learns-sharing/story-shorts-ar.json --format vertical --voice none --allow-unvoiced-render --engine motion`
+- لتسريع الإنتاج المتتالي بمحرك الموشن (خادم رندر دافئ): `cd motion-engine && npm run serve` ثم عيّن `MOTION_SERVER_URL=http://127.0.0.1:4177`.
+- لتوليد سكربت وفيديو من فكرة بسطر واحد: `.\.venv\Scripts\python.exe scripts/idea_to_video.py --skill mony --topic "كيف تحمي راتبك من التضخم" --render --fast`
+- لتصدير فيديو واحد بعدة مقاسات (`9:16 + 16:9 + 1:1`): `.\.venv\Scripts\python.exe scripts/multi_aspect_export.py --skill mony --spec mony/examples/emergency-fund-ar.json --aspects 9:16,16:9,1:1 --fast`
 
 ---
 

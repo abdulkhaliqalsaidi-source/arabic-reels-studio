@@ -472,39 +472,50 @@ def render_endcard(spec, pack, width, height):
     return rgba.convert('RGB')
 
 
-def build_voice_assets(spec, pack, cache_dir, voice_preset=None, auto_diacritize=False):
+def build_voice_assets(spec, pack, cache_dir, voice_preset=None, auto_diacritize=False, tts_workers=4):
     prov = spec.get('voice', 'none')
     if prov == 'none':
         return {}
+    from allskill_core.voice_compat import synthesize_lines_parallel
     narr = dict(spec.get('narrator') or {})
     preset = voice_preset or narr.get(prov) or 'ar_sa_hamed'
-    voice_assets = {}
+    tasks = []
     for idx, sc in enumerate(pack['scenes']):
         raw_txt = sc.get('voiceover') or sc.get('on_screen_text') or ''
+        if raw_txt.strip():
+            tasks.append((idx, sc, raw_txt))
+
+    def _synth_scene(item):
+        idx, sc, raw_txt = item
         if auto_diacritize and raw_txt:
             from allskill_core.arabic_tts import pre_diacritize_with_openrouter
             raw_txt = pre_diacritize_with_openrouter(raw_txt)
         txt = clean_arabic_tts(raw_txt)
         if not txt:
-            continue
+            return idx, None, None
         if prov == 'files':
             src = os.path.join(spec['_dir'], 'voices', f'line{idx + 1:02d}.mp3')
             if os.path.isfile(src):
                 res = LocalFileTTSProvider().synthesize(
                     txt, BUILTIN_VOICE_PROFILES['ar_sa_hamed'], cache_dir, source_file=src
                 )
-                voice_assets[idx] = res.audio_path
-                sc['voice_dur'] = res.duration_seconds
+                return idx, res.audio_path, res.duration_seconds
+            return idx, None, None
         elif prov == 'free':
             prof = BUILTIN_VOICE_PROFILES.get(preset) or VoiceProfile(
                 id='custom-edge', provider='edge-tts', voice_id=str(preset),
                 rate=narr.get('rate'), pitch=narr.get('pitch'), license='edge-tts-unverified', commercial_allowed=False,
             )
             res = EdgeTTSProvider().synthesize(txt, prof, cache_dir)
-            voice_assets[idx] = res.audio_path
-            sc['voice_dur'] = res.duration_seconds
+            return idx, res.audio_path, res.duration_seconds
         else:
             raise SystemExit(f"Use allskill_core.audio_engine directly for paid provider '{prov}' with credentials configured.")
+
+    voice_assets = {}
+    for idx, apath, dur in synthesize_lines_parallel(tasks, _synth_scene, max_workers=tts_workers):
+        if apath:
+            voice_assets[idx] = apath
+            pack['scenes'][idx]['voice_dur'] = dur
     return voice_assets
 
 
@@ -558,6 +569,11 @@ def main():
                     help='visual renderer: pillow (allskill_core default) or motion (Revideo MIT Canvas2D)')
     ap.add_argument('--auto-diacritize', action='store_true',
                     help='opt-in contextual Arabic diacritization via OpenRouter (requires OPENROUTER_API_KEY)')
+    ap.add_argument('--broadcast-audio', action='store_true',
+                    help='apply two-pass EBU R128 (-14 LUFS) broadcast loudness mastering')
+    ap.add_argument('--publish-pack', action='store_true',
+                    help='also export thumbnail.png, subtitles.ass, subtitles.srt, and post.txt next to the MP4')
+    ap.add_argument('--tts-workers', type=int, default=4, help='concurrent TTS synthesis threads (default: 4)')
     a = ap.parse_args()
 
     spec = load_spec(a.spec, a.brand, a.style, a.voice, a.size)
@@ -575,7 +591,7 @@ def main():
         return
 
     cache_dir = os.path.join(spec['_dir'], '.voice-cache')
-    voice_assets = build_voice_assets(spec, pack, cache_dir, a.voice_preset, auto_diacritize=bool(a.auto_diacritize))
+    voice_assets = build_voice_assets(spec, pack, cache_dir, a.voice_preset, auto_diacritize=bool(a.auto_diacritize), tts_workers=max(1, int(a.tts_workers)))
 
     if a.still is not None:
         t = max(0.0, a.still)
@@ -639,6 +655,9 @@ def main():
             mix[i0:i0 + len(seg), 1] += seg
         wav_tmp = out + '.wav'
         _write_wav(wav_tmp, mix)
+        if a.broadcast_audio:
+            from allskill_core.publish_pack import master_wav_broadcast
+            master_wav_broadcast(wav_tmp, target_lufs=float(a.loudness_target or -14.0))
         pal = (pack.get('visual_bible') or {}).get('palette') or {}
         scenes_payload = []
         for idx, sc in enumerate(pack['scenes']):
@@ -701,6 +720,10 @@ def main():
                 if os.path.exists(tmp_p):
                     os.remove(tmp_p)
         print(f'2d ad motion ({profile.name} {W}x{H}) -> {out}')
+        if a.publish_pack:
+            from allskill_core.publish_pack import export_publish_pack
+            segs = [{'t0': sc['start'], 't1': sc['end'], 'text': sc.get('on_screen_text') or sc.get('voiceover') or ''} for sc in pack['scenes']]
+            export_publish_pack(out, title=str(spec.get('title') or pack['title']), segments=segs, handle=spec.get('handle'), total_duration=total_dur)
         return
 
     asset_dir = os.path.splitext(os.path.abspath(out))[0] + '-scene-assets'
@@ -760,6 +783,10 @@ def main():
         cache_dir=os.path.join(asset_dir, '.text-cache'),
     )
     print(f'2d ad ({profile.name} {W}x{H}) -> {result.path} [{result.quality.status}] | project: {proj_path}')
+    if a.publish_pack:
+        from allskill_core.publish_pack import export_publish_pack
+        segs = [{'t0': sc['start'], 't1': sc['end'], 'text': sc.get('on_screen_text') or sc.get('voiceover') or ''} for sc in pack['scenes']]
+        export_publish_pack(result.path, title=str(spec.get('title') or pack['title']), segments=segs, handle=spec.get('handle'), total_duration=total_dur)
 
 
 if __name__ == '__main__':

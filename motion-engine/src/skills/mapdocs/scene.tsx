@@ -174,7 +174,11 @@ export default makeScene2D('mapdocs-motion', function* (view) {
     view.add(<Audio src={audioUrl} play={true} />);
   }
 
-  const timeSig = createSignal(0);
+  const rStart = Array.isArray(rawSpec._range) ? clamp(Number(rawSpec._range[0]) || 0, 0, Math.max(0, totalDur - 0.1)) : 0;
+  const rEnd = Array.isArray(rawSpec._range) ? clamp(Number(rawSpec._range[1]) || totalDur, rStart + 0.1, totalDur) : totalDur;
+  const clipDur = Math.max(0.1, rEnd - rStart);
+
+  const timeSig = createSignal(rStart);
   view.add(new MapDocsCanvasNode(timeSig, rawSpec, timedBeats, endBeats, cardDur, countries, satImg));
-  yield* timeSig(totalDur, totalDur, linear);
+  yield* timeSig(rEnd, clipDur, linear);
 });

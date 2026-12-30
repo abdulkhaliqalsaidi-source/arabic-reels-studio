@@ -204,16 +204,18 @@ def build_bundle(
         stage = Path(tmp) / bundle_name
         stage.mkdir(parents=True, exist_ok=True)
         copied = 0
-        for src in sorted(root.rglob("*")):
-            if src.is_dir():
-                continue
-            rel = src.relative_to(root)
-            if _should_skip_rel(rel):
-                continue
-            dst = stage / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
-            copied += 1
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIR_NAMES)
+            base_p = Path(dirpath)
+            for fname in sorted(filenames):
+                src = base_p / fname
+                rel = src.relative_to(root)
+                if _should_skip_rel(rel):
+                    continue
+                dst = stage / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                copied += 1
 
         _scrub_staged_copy(stage)
 
@@ -233,9 +235,15 @@ def build_bundle(
             "pronunciation_ar.json",
             "motion-engine/package.json",
             "motion-engine/render.mjs",
+            "motion-engine/server.mjs",
+            "mapdocs/data/cities_ar.json",
             "scripts/sync_motion_assets.py",
             "scripts/doctor.py",
             "scripts/validate_specs.py",
+            "scripts/batch_render.py",
+            "scripts/idea_to_video.py",
+            "scripts/multi_aspect_export.py",
+            "scripts/kids_to_coloring_bridge.py",
         )
         missing = [r for r in required if not (stage / r).is_file()]
         if missing:

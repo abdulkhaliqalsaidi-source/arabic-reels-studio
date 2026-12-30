@@ -50,6 +50,9 @@ export interface MonyBeat {
   say?: string;
   say_y?: number;
   _speech_dur?: number;
+  word_timings?: Array<{word: string; start: number; end: number}>;
+  mouth?: number[];
+  transition?: 'none' | 'fade' | 'whip_pan' | 'zoom_through';
   lights?: Record<string, number>;
   cam?: {zoom?: number; focus?: 'left' | 'right' | 'center'; push?: number; shake?: boolean | number};
   storm?: number;
@@ -82,6 +85,7 @@ export interface MonyStorySpec {
   _card?: number;
   _len?: number;
   _ar?: boolean;
+  _range?: [number, number];
   audio_path?: string;
   cast?: {
     left?: MonySideState;

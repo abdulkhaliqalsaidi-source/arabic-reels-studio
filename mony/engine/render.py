@@ -131,10 +131,17 @@ def decode(path):
     return np.frombuffer(out, dtype=np.float32).copy()
 
 
-def build_voice(st, voice_preset=None, auto_diacritize=False):
+def build_voice(st, voice_preset=None, auto_diacritize=False, broadcast_audio=False, tts_workers=4):
     prov = st['voice']
     if prov == 'none':
         return
+    from allskill_core.audio_engine import polish_voice_pcm
+    from allskill_core.voice_compat import (
+        compute_mouth_envelope,
+        load_or_estimate_word_timings,
+        synthesize_lines_parallel,
+    )
+
     cache = os.path.join(st['_dir'], '.voice-cache')
     narr = dict(st.get('narrator', {}))
     if voice_preset:
@@ -143,8 +150,9 @@ def build_voice(st, voice_preset=None, auto_diacritize=False):
     lang = 'ar' if st.get('_ar') else 'en'
     # Deterministic variety per story when narrator voice is "auto"
     slot = sum(ord(ch) for ch in os.path.basename(st.get('_path', ''))) % 6
+    tasks = []
     n = 0
-    for b in st['_states']:
+    for idx, b in enumerate(st['_states']):
         spoken = b.get('tts') or b.get('say')
         if not spoken:
             continue
@@ -154,14 +162,33 @@ def build_voice(st, voice_preset=None, auto_diacritize=False):
             raise SystemExit(f'Missing {src} (files mode needs one recording per "say" line).')
         v = (voice.voice_for(prov, member, slot, lang=lang, beat=b) if prov != 'files'
              else {'id': '', 'cartoon': 1.0, 'speed': float(b.get('speed', narr.get('speed', 1.0)))})
+        tasks.append((idx, b, spoken, v, src))
+
+    def _synth_one(item):
+        idx, b, spoken, v, src = item
         clean = re.sub(r'[*^_~]', '', spoken)
         if lang == 'ar':
             if auto_diacritize:
                 from allskill_core.arabic_tts import pre_diacritize_with_openrouter
                 clean = pre_diacritize_with_openrouter(clean)
             clean = voice.clean_arabic_tts(clean)
-        b['_pcm'] = decode(voice.make_line(prov, clean, v, cache, src))
-        b['_speech_dur'] = len(b['_pcm']) / RATE
+        wav_path = voice.make_line(prov, clean, v, cache, src)
+        pcm = decode(wav_path)
+        if broadcast_audio:
+            pcm = polish_voice_pcm(pcm, sample_rate=RATE)
+        disp = b.get('say') or spoken
+        timings = load_or_estimate_word_timings(wav_path, disp, pcm=pcm, sample_rate=RATE)
+        mouth = compute_mouth_envelope(pcm, sample_rate=RATE, fps=30)
+        return idx, pcm, timings, mouth
+
+    for idx, pcm, timings, mouth in synthesize_lines_parallel(tasks, _synth_one, max_workers=tts_workers):
+        b = st['_states'][idx]
+        b['_pcm'] = pcm
+        b['_speech_dur'] = len(pcm) / RATE
+        if timings:
+            b['word_timings'] = timings
+        if mouth:
+            b['mouth'] = mouth
         b['dur'] = max(b['dur'], b['_speech_dur'] + 0.7)
 
 
@@ -805,6 +832,14 @@ def main():
                     help='visual renderer: pillow (lightweight default) or motion (Revideo MIT Canvas2D motion graphics)')
     ap.add_argument('--auto-diacritize', action='store_true',
                     help='opt-in contextual Arabic diacritization via OpenRouter (requires OPENROUTER_API_KEY)')
+    ap.add_argument('--beat', type=int, default=None,
+                    help='render ONLY a single 1-indexed beat for instant 2-3s visual iteration')
+    ap.add_argument('--broadcast-audio', action='store_true',
+                    help='apply voice clarity polish + two-pass EBU R128 (-14 LUFS) broadcast loudness mastering')
+    ap.add_argument('--publish-pack', action='store_true',
+                    help='also export thumbnail.png, subtitles.ass, subtitles.srt, and post.txt next to the MP4')
+    ap.add_argument('--tts-workers', type=int, default=4,
+                    help='concurrent TTS synthesis threads (default: 4)')
     ap.add_argument('--export-project', help='write the editable schema-v1 project JSON when using --scene-timeline')
     add_broadcast_args(ap)
     a = ap.parse_args()
@@ -814,8 +849,16 @@ def main():
         ap.error('--engine motion requires a full video render')
     st = load(a.story, a.voice, a.music, a.brand, a.theme)
     if a.still is None:
-        build_voice(st, a.voice_preset, auto_diacritize=bool(a.auto_diacritize))
+        build_voice(
+            st, a.voice_preset,
+            auto_diacritize=bool(a.auto_diacritize),
+            broadcast_audio=bool(a.broadcast_audio or a.voice_polish),
+            tts_workers=max(1, int(a.tts_workers)),
+        )
     timeline(st)
+    if a.beat is not None:
+        if a.beat < 1 or a.beat > len(st['_states']):
+            ap.error(f'--beat must be between 1 and {len(st["_states"])}')
     r = Renderer(st)
     base = os.path.splitext(os.path.abspath(a.story))[0]
     name = os.path.splitext(os.path.basename(a.story))[0]
@@ -877,9 +920,28 @@ def main():
         out = os.path.join('out', name, 'video.mp4')
     else:
         out = base + '.mp4'
+    from allskill_core.publish_pack import (
+        build_video_encode_args,
+        export_publish_pack,
+        master_wav_broadcast,
+        pcm_audio_summary,
+    )
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     wav = out + '.wav'
-    write_wav(wav, r.audio())
+    mixed_pcm = r.audio()
+    t_range = None
+    if a.beat is not None:
+        tb = st['_states'][a.beat - 1]
+        t_range = (float(tb['t0']), float(tb['t0'] + tb['dur']))
+        s0 = int(t_range[0] * RATE)
+        s1 = int(t_range[1] * RATE)
+        mixed_pcm = mixed_pcm[s0:s1]
+    write_wav(wav, mixed_pcm)
+    if a.broadcast_audio:
+        m_res = master_wav_broadcast(wav, target_lufs=float(a.loudness_target or -14.0))
+        if m_res.get('mastered'):
+            print(f"broadcast audio -> {m_res.get('integrated_lufs')} LUFS | {m_res.get('true_peak_dbtp')} dBTP")
+    dur_s, peak_db, vol_st = pcm_audio_summary(mixed_pcm, RATE)
     size = (540, 960) if a.fast else (W, H)
     if a.engine == 'motion':
         motion_dir = os.path.join(REPO_ROOT, 'motion-engine')
@@ -896,20 +958,19 @@ def main():
         vid_tmp = out + '.silent.mp4'
         with open(spec_tmp, 'w', encoding='utf-8') as fh:
             json.dump(st_lite, fh, ensure_ascii=False, indent=2)
+        node_cmd = [
+            'node', render_script,
+            '--skill', 'mony',
+            '--spec', spec_tmp,
+            '--out', os.path.abspath(vid_tmp),
+            '--width', str(size[0]),
+            '--height', str(size[1]),
+            '--fps', str(a.fps),
+        ]
+        if t_range is not None:
+            node_cmd.extend(['--range', f'{t_range[0]:.3f},{t_range[1]:.3f}'])
         try:
-            subprocess.run(
-                [
-                    'node', render_script,
-                    '--skill', 'mony',
-                    '--spec', spec_tmp,
-                    '--out', os.path.abspath(vid_tmp),
-                    '--width', str(size[0]),
-                    '--height', str(size[1]),
-                    '--fps', str(a.fps),
-                ],
-                check=True,
-                cwd=motion_dir,
-            )
+            subprocess.run(node_cmd, check=True, cwd=motion_dir)
             subprocess.run(
                 [
                     voice.ffmpeg_bin(), '-y', '-v', 'error',
@@ -924,34 +985,42 @@ def main():
             for tmp_p in (spec_tmp, vid_tmp, wav):
                 if os.path.exists(tmp_p):
                     os.remove(tmp_p)
-        print(f'\nmotion video -> {out} ({st["_len"]:.1f}s)')
-        verify_video(out)
+        print(f'\nmotion video -> {out} ({dur_s:.1f}s)')
+        print(f'verify -> duration: {dur_s:.1f}s | max_volume: {peak_db:.1f} dB | {vol_st}')
+        if a.publish_pack:
+            segs = [{'t0': b['t0'], 'dur': b['dur'], 'text': b.get('say') or '', 'word_timings': b.get('word_timings')} for b in st['_states']]
+            pp = export_publish_pack(out, title=str(st.get('title') or name), segments=segs, handle=st.get('handle'), total_duration=dur_s)
+            print('publish pack ->', ', '.join(sorted(pp.keys())))
         return
     resize_to = size if a.fast else None
-    total = int(st['_len'] * a.fps)
+    start_f = int(t_range[0] * a.fps) if t_range else 0
+    end_f = int(t_range[1] * a.fps) if t_range else int(st['_len'] * a.fps)
+    frame_indices = list(range(start_f, max(start_f + 1, end_f)))
+    total = len(frame_indices)
     workers = a.workers if a.workers > 0 else min(os.cpu_count() or 2, 6)
-    print(f'rendering {total} frames ({st["_len"]:.1f}s at {a.fps} fps, {workers} workers)...')
+    ff_exe = voice.ffmpeg_bin()
+    v_enc = build_video_encode_args(ff_exe, fast=bool(a.fast), fps=float(a.fps), hwaccel=bool(a.hwaccel))
+    print(f'rendering {total} frames ({dur_s:.1f}s at {a.fps} fps, {workers} workers, {v_enc[1]})...')
     render_out = out
     temporary_dir = None
     if a.shared_timeline:
         temporary_dir = tempfile.TemporaryDirectory(prefix='allskill-mony-source-')
         render_out = os.path.join(temporary_dir.name, 'mony-render.mp4')
-    ff = subprocess.Popen([voice.ffmpeg_bin(), '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
-                           '-s', f'{size[0]}x{size[1]}', '-r', str(a.fps), '-i', '-', '-i', wav, '-c:v', 'libx264',
-                           '-preset', 'veryfast' if a.fast else 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
-                           '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', render_out], stdin=subprocess.PIPE)
+    ff = subprocess.Popen([ff_exe, '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
+                           '-s', f'{size[0]}x{size[1]}', '-r', str(a.fps), '-i', '-', '-i', wav,
+                           *v_enc, '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', render_out], stdin=subprocess.PIPE)
     if workers > 1 and total >= 30:
         from concurrent.futures import ProcessPoolExecutor
         st_lite = dict(st)
         st_lite['_states'] = [{k: v for k, v in b.items() if k != '_pcm'} for b in st['_states']]
         with ProcessPoolExecutor(max_workers=workers, initializer=_init_worker, initargs=(st_lite, a.fps, resize_to)) as ex:
-            for i, raw in enumerate(ex.map(_render_frame, range(total), chunksize=6)):
+            for i, raw in enumerate(ex.map(_render_frame, frame_indices, chunksize=6)):
                 ff.stdin.write(raw)
                 if i % 60 == 0:
                     print(f'\rframe {i}/{total}', end='', flush=True)
     else:
-        for i in range(total):
-            im = r.frame(i / a.fps)
+        for i, fi in enumerate(frame_indices):
+            im = r.frame(fi / a.fps)
             if a.fast:
                 im = im.resize(size, Image.BILINEAR)
             ff.stdin.write(im.tobytes())
@@ -964,8 +1033,12 @@ def main():
         if temporary_dir:
             temporary_dir.cleanup()
         raise SystemExit('ffmpeg failed')
-    print(f'\nvideo -> {render_out} ({st["_len"]:.1f}s)')
-    verify_video(render_out)
+    print(f'\nvideo -> {render_out} ({dur_s:.1f}s)')
+    print(f'verify -> duration: {dur_s:.1f}s | max_volume: {peak_db:.1f} dB | {vol_st}')
+    if a.publish_pack and not a.shared_timeline:
+        segs = [{'t0': b['t0'], 'dur': b['dur'], 'text': b.get('say') or '', 'word_timings': b.get('word_timings')} for b in st['_states']]
+        pp = export_publish_pack(render_out, title=str(st.get('title') or name), segments=segs, handle=st.get('handle'), total_duration=dur_s)
+        print('publish pack ->', ', '.join(sorted(pp.keys())))
     if a.shared_timeline:
         try:
             width, height = size

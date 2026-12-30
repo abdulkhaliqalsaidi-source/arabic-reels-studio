@@ -4,6 +4,11 @@ from __future__ import annotations
 import os
 import json
 import re
+import subprocess
+import sys
+import threading
+import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -562,6 +567,250 @@ def export_gallery_json() -> dict[str, Any]:
     data = get_gallery()
     data["exported_at"] = datetime.now().isoformat(timespec="seconds")
     return data
+
+
+# ------------------------------------------------------------------ Live Background Render Queue
+_RENDER_JOBS: dict[str, dict[str, Any]] = {}
+_JOBS_LOCK = threading.Lock()
+_JOB_SEMAPHORE = threading.Semaphore(2)  # Limit to 2 simultaneous renders so machine stays responsive
+
+
+def _studio_python_exe() -> str:
+    venv_win = ROOT_DIR / ".venv" / "Scripts" / "python.exe"
+    if venv_win.is_file():
+        return str(venv_win)
+    venv_nix = ROOT_DIR / ".venv" / "bin" / "python"
+    if venv_nix.is_file():
+        return str(venv_nix)
+    return sys.executable
+
+
+@app.get("/api/specs")
+def list_specs() -> dict[str, Any]:
+    """List available JSON specs per skill (examples + generated) for the Studio launcher & editor."""
+    out: dict[str, list[dict[str, str]]] = {}
+    gen_dir = ROOT_DIR / "out" / "generated"
+    for skill in SKILLS:
+        items: list[dict[str, str]] = []
+        seen: set[str] = set()
+        for sdir in skill["spec_dirs"]:
+            if not sdir.exists():
+                continue
+            for p in sorted(sdir.rglob("*.json")):
+                if not p.is_file() or p.name.startswith("."):
+                    continue
+                rel = p.relative_to(ROOT_DIR).as_posix()
+                if rel in seen:
+                    continue
+                seen.add(rel)
+                items.append({
+                    "path": rel,
+                    "slug": p.stem,
+                    "title": _extract_title_from_json(p) or p.stem,
+                })
+        if gen_dir.is_dir():
+            prefix = f"{skill['id']}-"
+            for p in sorted(gen_dir.glob("*.json")):
+                if not p.is_file():
+                    continue
+                if not p.name.startswith(prefix) and not (skill["id"] == "kids-stories" and p.name.startswith("story-")):
+                    continue
+                rel = p.relative_to(ROOT_DIR).as_posix()
+                if rel in seen:
+                    continue
+                seen.add(rel)
+                items.insert(0, {
+                    "path": rel,
+                    "slug": p.stem,
+                    "title": f"✨ {_extract_title_from_json(p) or p.stem}",
+                })
+        out[skill["id"]] = items
+    return {"specs": out}
+
+
+def _is_editable_spec_path(target: Path, skill: dict[str, Any]) -> bool:
+    if target.suffix.lower() != ".json":
+        return False
+    allowed_roots = [d.resolve() for d in skill["spec_dirs"]] + [(ROOT_DIR / "out" / "generated").resolve()]
+    return any(target.is_relative_to(root) for root in allowed_roots)
+
+
+@app.get("/api/spec-content")
+def get_spec_content(path: str) -> dict[str, Any]:
+    target = (ROOT_DIR / path).resolve()
+    if not target.is_relative_to(ROOT_DIR.resolve()) or target.suffix.lower() != ".json" or not target.is_file():
+        raise HTTPException(status_code=400, detail="Invalid or missing JSON spec path")
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to parse JSON: {exc}") from exc
+    return {"path": target.relative_to(ROOT_DIR.resolve()).as_posix(), "content": data}
+
+
+class SpecSaveRequest(BaseModel):
+    skill_id: str
+    path: str
+    content: dict[str, Any]
+
+
+@app.put("/api/spec-content")
+def save_spec_content(req: SpecSaveRequest) -> dict[str, Any]:
+    skill = SKILL_MAP.get(req.skill_id)
+    if not skill:
+        raise HTTPException(status_code=404, detail="Skill not found")
+    target = (ROOT_DIR / req.path).resolve()
+    if not target.is_relative_to(ROOT_DIR.resolve()) or not _is_editable_spec_path(target, skill):
+        raise HTTPException(status_code=400, detail="Spec path must be a JSON file inside skill examples or out/generated")
+    if str(ROOT_DIR) not in sys.path:
+        sys.path.insert(0, str(ROOT_DIR))
+    from allskill_core.errors import ValidationError
+    from allskill_core.schema_validation import validate_skill_document
+
+    try:
+        validate_skill_document(req.skill_id, req.content, document_path=str(target))
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    _atomic_write_json(target, req.content)
+    return {"saved": True, "path": target.relative_to(ROOT_DIR.resolve()).as_posix()}
+
+
+class CreateSpecFromIdeaRequest(BaseModel):
+    skill_id: str
+    topic: str
+    provider: str = "offline"
+    voice: str = "free"
+    theme: str | None = None
+
+
+@app.post("/api/specs/create")
+def create_spec_from_idea(req: CreateSpecFromIdeaRequest) -> dict[str, Any]:
+    if not req.topic or not req.topic.strip():
+        raise HTTPException(status_code=400, detail="topic is required")
+    if req.provider not in ("offline", "auto", "openrouter", "gemini"):
+        raise HTTPException(status_code=400, detail="invalid provider")
+    if req.voice not in ("none", "free", "elevenlabs", "openrouter", "files"):
+        raise HTTPException(status_code=400, detail="invalid voice provider")
+    if str(ROOT_DIR) not in sys.path:
+        sys.path.insert(0, str(ROOT_DIR))
+    from scripts.idea_to_video import SUPPORTED_SKILLS, generate_spec
+
+    if req.skill_id not in SUPPORTED_SKILLS:
+        raise HTTPException(status_code=400, detail=f"Idea generation supports: {', '.join(SUPPORTED_SKILLS)}")
+    try:
+        meta = generate_spec(
+            req.skill_id,
+            req.topic.strip(),
+            provider=req.provider,
+            voice=req.voice,
+            theme=req.theme or None,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    content = json.loads(Path(meta["spec_path"]).read_text(encoding="utf-8"))
+    return {**meta, "content": content}
+
+
+class RenderJobRequest(BaseModel):
+    skill_id: str
+    spec_path: str
+    engine: str = "pillow"
+    voice: str = "none"
+    fast: bool = True
+    broadcast_audio: bool = False
+    publish_pack: bool = True
+    hwaccel: bool = False
+
+
+def _run_render_job_worker(job_id: str, cmd: list[str]) -> None:
+    with _JOB_SEMAPHORE:
+        with _JOBS_LOCK:
+            _RENDER_JOBS[job_id]["status"] = "running"
+            _RENDER_JOBS[job_id]["started_at"] = datetime.now().isoformat(timespec="seconds")
+        t0 = time.monotonic()
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=str(ROOT_DIR),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=900,
+            )
+            elapsed = round(time.monotonic() - t0, 1)
+            log_tail = (proc.stdout + "\n" + proc.stderr).strip()[-600:]
+            with _JOBS_LOCK:
+                _RENDER_JOBS[job_id]["status"] = "done" if proc.returncode == 0 else "failed"
+                _RENDER_JOBS[job_id]["elapsed_s"] = elapsed
+                _RENDER_JOBS[job_id]["log"] = log_tail
+                _RENDER_JOBS[job_id]["finished_at"] = datetime.now().isoformat(timespec="seconds")
+        except Exception as exc:
+            with _JOBS_LOCK:
+                _RENDER_JOBS[job_id]["status"] = "failed"
+                _RENDER_JOBS[job_id]["elapsed_s"] = round(time.monotonic() - t0, 1)
+                _RENDER_JOBS[job_id]["log"] = str(exc)
+                _RENDER_JOBS[job_id]["finished_at"] = datetime.now().isoformat(timespec="seconds")
+
+
+@app.post("/api/jobs/render")
+def enqueue_render_job(req: RenderJobRequest) -> dict[str, Any]:
+    if req.skill_id not in SKILL_MAP:
+        raise HTTPException(status_code=404, detail="Skill not found")
+    if req.engine not in ("pillow", "motion"):
+        raise HTTPException(status_code=400, detail="engine must be pillow or motion")
+    if req.voice not in ("none", "free", "elevenlabs", "openrouter", "files"):
+        raise HTTPException(status_code=400, detail="invalid voice provider")
+
+    target_spec = (ROOT_DIR / req.spec_path).resolve()
+    if not target_spec.is_relative_to(ROOT_DIR.resolve()) or not target_spec.is_file():
+        raise HTTPException(status_code=400, detail="Invalid or missing spec_path inside workspace")
+
+    py_exe = _studio_python_exe()
+    if req.skill_id == "coloring-story-studio":
+        slug = target_spec.stem
+        out_dir = ROOT_DIR / "coloring-story-studio" / "out" / slug
+        cmd = [py_exe, str(ROOT_DIR / "coloring-story-studio" / "engine" / "cli.py"), "build", str(target_spec), "--out", str(out_dir)]
+    else:
+        if str(ROOT_DIR) not in sys.path:
+            sys.path.insert(0, str(ROOT_DIR))
+        from scripts.batch_render import build_command
+
+        cmd = build_command({
+            "skill": req.skill_id,
+            "spec": str(target_spec),
+            "engine": req.engine,
+            "voice": req.voice,
+            "fast": req.fast,
+            "broadcast_audio": req.broadcast_audio,
+            "publish_pack": req.publish_pack,
+            "hwaccel": req.hwaccel,
+            "pack": True,
+        })
+        cmd[0] = py_exe
+
+    job_id = uuid.uuid4().hex[:10]
+    job_info = {
+        "id": job_id,
+        "skill_id": req.skill_id,
+        "spec_path": req.spec_path,
+        "engine": req.engine,
+        "voice": req.voice,
+        "status": "queued",
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "elapsed_s": 0.0,
+        "log": "",
+    }
+    with _JOBS_LOCK:
+        _RENDER_JOBS[job_id] = job_info
+    threading.Thread(target=_run_render_job_worker, args=(job_id, cmd), daemon=True).start()
+    return {"job": job_info}
+
+
+@app.get("/api/jobs")
+def list_render_jobs() -> dict[str, Any]:
+    with _JOBS_LOCK:
+        jobs = sorted(_RENDER_JOBS.values(), key=lambda j: j["created_at"], reverse=True)[:25]
+    return {"jobs": jobs}
 
 
 @app.get("/", response_class=HTMLResponse)

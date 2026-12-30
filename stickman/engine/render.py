@@ -132,11 +132,15 @@ def decode(path):
     return np.frombuffer(out, dtype=np.float32).copy()
 
 
-def build_audio(sk, voice_preset=None, auto_diacritize=False):
+def build_audio(sk, voice_preset=None, auto_diacritize=False, broadcast_audio=False, tts_workers=4):
+    from allskill_core.audio_engine import polish_voice_pcm
+    from allskill_core.voice_compat import compute_mouth_envelope, load_or_estimate_word_timings, synthesize_lines_parallel
+
     prov = sk['voice']
     cache = os.path.join(sk['_dir'], '.voice-cache')
     is_ar = bool(sk.get('_ar'))
     slot_off = sum(ord(ch) for ch in os.path.basename(sk.get('_path', ''))) % 4
+    tasks = []
     for i, ln in enumerate(sk['lines']):
         if prov == 'none':
             ln['_pcm'] = None
@@ -151,6 +155,10 @@ def build_audio(sk, voice_preset=None, auto_diacritize=False):
         src = os.path.join(sk['_dir'], 'voices', f'line{i + 1:02d}.mp3') if prov == 'files' else None
         if prov == 'files' and not os.path.exists(src):
             raise SystemExit(f'Missing {src} (files mode needs one recording per line).')
+        tasks.append((i, ln, v, src))
+
+    def _synth_one(item):
+        i, ln, v, src = item
         if is_ar:
             raw_txt = ln['_tts']
             if auto_diacritize:
@@ -160,8 +168,22 @@ def build_audio(sk, voice_preset=None, auto_diacritize=False):
         else:
             spoken = ln['_tts']
         print(f'  voice {i + 1}/{len(sk["lines"])}: {spoken[:50]}')
-        ln['_pcm'] = decode(voice.make_line(prov, spoken, v, cache, src))
-        ln['_dur'] = len(ln['_pcm']) / RATE
+        wav_path = voice.make_line(prov, spoken, v, cache, src)
+        pcm = decode(wav_path)
+        if broadcast_audio:
+            pcm = polish_voice_pcm(pcm, sample_rate=RATE)
+        timings = load_or_estimate_word_timings(wav_path, ln.get('say') or spoken, pcm=pcm, sample_rate=RATE)
+        mouth = compute_mouth_envelope(pcm, fps=30, sample_rate=RATE)
+        return i, pcm, timings, mouth
+
+    for i, pcm, timings, mouth in synthesize_lines_parallel(tasks, _synth_one, max_workers=tts_workers):
+        ln = sk['lines'][i]
+        ln['_pcm'] = pcm
+        ln['_dur'] = len(pcm) / RATE
+        if timings:
+            ln['_word_timings'] = timings
+        if mouth:
+            ln['_mouth'] = mouth
     t = float(sk.get('lead', 0.25))
     for ln in sk['lines']:
         ln['_t0'] = t
@@ -644,6 +666,12 @@ def main():
                     help='visual renderer: pillow (lightweight default) or motion (Revideo MIT Canvas2D)')
     ap.add_argument('--auto-diacritize', action='store_true',
                     help='opt-in contextual Arabic diacritization via OpenRouter (requires OPENROUTER_API_KEY)')
+    ap.add_argument('--broadcast-audio', action='store_true',
+                    help='apply voice clarity polish + two-pass EBU R128 (-14 LUFS) broadcast loudness mastering')
+    ap.add_argument('--publish-pack', action='store_true',
+                    help='also export thumbnail.png, subtitles.ass, subtitles.srt, and post.txt next to the MP4')
+    ap.add_argument('--tts-workers', type=int, default=4,
+                    help='concurrent TTS synthesis threads (default: 4)')
     ap.add_argument('--shared-timeline', action='store_true',
                     help='finalize the skit through the shared allskill_core timeline')
     ap.add_argument('--scene-timeline', action='store_true',
@@ -659,7 +687,12 @@ def main():
     fps = 15 if a.fast else 30
     base = os.path.splitext(os.path.basename(a.skit))[0]
     print(f'Skit: {sk.get("title", base)} | voice: {sk["voice"]}')
-    build_audio(sk, a.voice_preset, auto_diacritize=bool(a.auto_diacritize))
+    build_audio(
+        sk, a.voice_preset,
+        auto_diacritize=bool(a.auto_diacritize),
+        broadcast_audio=bool(a.broadcast_audio or a.voice_polish),
+        tts_workers=max(1, int(a.tts_workers)),
+    )
     r = Renderer(sk, fps)
     if a.scene_timeline:
         out = a.out or (os.path.join('out', base, 'video.mp4') if a.pack else os.path.join('out', base + '.mp4'))
@@ -721,15 +754,27 @@ def main():
         out = os.path.join('out', base, 'video.mp4')
     else:
         out = os.path.join('out', base + '.mp4')
+    from allskill_core.publish_pack import (
+        build_video_encode_args,
+        export_publish_pack,
+        master_wav_broadcast,
+        pcm_audio_summary,
+    )
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     wav = out + '.wav'
-    pcm = (np.clip(mix_audio(sk, a.music), -1, 1) * 32767).astype(np.int16)
+    mixed_f32 = mix_audio(sk, a.music)
+    pcm = (np.clip(mixed_f32, -1, 1) * 32767).astype(np.int16)
     import wave
     with wave.open(wav, 'wb') as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
         wf.setframerate(RATE)
         wf.writeframes(pcm.tobytes())
+    if a.broadcast_audio:
+        m_res = master_wav_broadcast(wav, target_lufs=float(a.loudness_target or -14.0))
+        if m_res.get('mastered'):
+            print(f"broadcast audio -> {m_res.get('integrated_lufs')} LUFS | {m_res.get('true_peak_dbtp')} dBTP")
+    dur_s, peak_db, vol_st = pcm_audio_summary(mixed_f32, RATE)
     if a.engine == 'motion':
         repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         motion_dir = os.path.join(repo_root, 'motion-engine')
@@ -767,6 +812,8 @@ def main():
                 'shake': bool(ln.get('shake', False)),
                 'flash': bool(ln.get('flash', False)),
                 'react': norm_react,
+                'word_timings': ln.get('_word_timings') or [],
+                'mouth': ln.get('_mouth') or [],
             })
         card_dur = float(sk.get('_card', 0.0))
         total_dur = float(sk.get('_total', 4.0))
@@ -825,20 +872,25 @@ def main():
                 if os.path.exists(tmp_p):
                     os.remove(tmp_p)
         print(f'\nMotion Done: {out}')
-        verify_video(out)
+        print(f'verify -> duration: {dur_s:.1f}s | max_volume: {peak_db:.1f} dB | {vol_st}')
+        if a.publish_pack:
+            segs = [{'t0': ln['_t0'], 't1': ln['_t1'], 'text': ln.get('say') or '', 'speaker': ln.get('who'), 'word_timings': ln.get('_word_timings')} for ln in sk['lines']]
+            pp = export_publish_pack(out, title=str(sk.get('title') or base), segments=segs, handle=sk.get('handle'), total_duration=dur_s)
+            print('publish pack ->', ', '.join(sorted(pp.keys())))
         return
     n = int(sk['_total'] * fps)
     workers = a.workers if a.workers > 0 else min(os.cpu_count() or 2, 6)
-    print(f'Rendering {n} frames ({sk["_total"]:.1f}s at {fps} fps, {workers} workers)...')
+    ff_exe = voice.ffmpeg_bin()
+    v_enc = build_video_encode_args(ff_exe, fast=bool(a.fast), fps=float(fps), hwaccel=bool(a.hwaccel))
+    print(f'Rendering {n} frames ({sk["_total"]:.1f}s at {fps} fps, {workers} workers, {v_enc[1]})...')
     render_out = out
     temporary_dir = None
     if a.shared_timeline:
         temporary_dir = tempfile.TemporaryDirectory(prefix='allskill-stickman-source-')
         render_out = os.path.join(temporary_dir.name, 'stickman-render.mp4')
-    ff = subprocess.Popen([voice.ffmpeg_bin(), '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
-                           '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-i', wav, '-c:v', 'libx264',
-                           '-preset', 'veryfast' if a.fast else 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
-                           '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', render_out],
+    ff = subprocess.Popen([ff_exe, '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
+                           '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-i', wav,
+                           *v_enc, '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', render_out],
                           stdin=subprocess.PIPE)
     if workers > 1 and n >= 30:
         from concurrent.futures import ProcessPoolExecutor
@@ -862,7 +914,11 @@ def main():
             temporary_dir.cleanup()
         raise SystemExit('ffmpeg failed')
     print(f'\nDone: {render_out}')
-    verify_video(render_out)
+    print(f'verify -> duration: {dur_s:.1f}s | max_volume: {peak_db:.1f} dB | {vol_st}')
+    if a.publish_pack and not a.shared_timeline:
+        segs = [{'t0': ln['_t0'], 't1': ln['_t1'], 'text': ln.get('say') or '', 'speaker': ln.get('who'), 'word_timings': ln.get('_word_timings')} for ln in sk['lines']]
+        pp = export_publish_pack(render_out, title=str(sk.get('title') or base), segments=segs, handle=sk.get('handle'), total_duration=dur_s)
+        print('publish pack ->', ', '.join(sorted(pp.keys())))
     if a.shared_timeline:
         try:
             export_rendered_skill(

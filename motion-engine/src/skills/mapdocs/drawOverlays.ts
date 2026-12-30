@@ -1,5 +1,5 @@
 import {fontFamilyFor, hasArabic, parseTokens, resolveColor, stripTokens} from '../../theme';
-import {clamp, drawSparkle, easeOutBack, easeSmooth, hexToRgba, roundRectPath} from '../mony/motionHelpers';
+import {clamp, drawSparkle, easeOutBack, easeSmooth, hexToRgba, resolveActiveWordIndex, roundRectPath} from '../mony/motionHelpers';
 import {MAP_H, MAP_W, type MapThemePalette} from './drawMap';
 import type {MapBeat, MapMeasure, MapPin, MapRoute, MapStat, MapStorySpec, MapZone} from './types';
 
@@ -572,7 +572,7 @@ export function drawMapTextOverlays(
     }
     if (curLn) lines.push(curLn);
     const speechDur = cur._speech_dur ?? Math.max(0.8, (cur.dur ?? 3.5) - 0.6);
-    const activeIdx = words.length > 0 ? Math.floor(clamp((lt - 0.16) / Math.max(0.2, speechDur), 0, 0.999) * words.length) : -1;
+    const activeIdx = resolveActiveWordIndex(lt, words.length, speechDur, cur.word_timings, 0.16);
     const sy = cur.say_y ?? 1545;
     const step = isAr ? 72 : 64;
     let wc = 0;

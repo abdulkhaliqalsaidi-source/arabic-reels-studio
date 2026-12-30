@@ -33,6 +33,8 @@ export interface StickmanTimelineLine {
   flash?: boolean;
   react?: Record<string, {face?: string; pose?: string; mark?: string}>;
   words?: StickmanWord[];
+  word_timings?: Array<{word: string; start: number; end: number}>;
+  mouth?: number[];
 }
 
 export interface StickmanSkitSpec {

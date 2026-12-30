@@ -207,11 +207,30 @@ def build_parser():
     )
     coloring.add_argument("coloring_args", nargs=argparse.REMAINDER, help="arguments forwarded to coloring-story-studio CLI")
 
+    create = sub.add_parser(
+        "create",
+        help="turn a 1-sentence Arabic/English idea into a schema-valid skill JSON spec (and optional rendered MP4)",
+    )
+    create.add_argument("create_args", nargs=argparse.REMAINDER, help="arguments forwarded to scripts/idea_to_video.py")
+
     return parser
 
 
 def main(argv=None):
     raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv and raw_argv[0] == "create":
+        import importlib.util
+        from pathlib import Path
+        cli_file = Path(__file__).resolve().parents[1] / "scripts" / "idea_to_video.py"
+        spec = importlib.util.spec_from_file_location("ars_idea_to_video_cli", str(cli_file))
+        if spec is None or spec.loader is None:
+            raise RuntimeError("Could not load idea_to_video CLI at %s" % cli_file)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        forwarded = raw_argv[1:]
+        if forwarded and forwarded[0] == "--":
+            forwarded = forwarded[1:]
+        return int(mod.main(forwarded))
     if raw_argv and raw_argv[0] == "coloring-book":
         import importlib.util
         from pathlib import Path

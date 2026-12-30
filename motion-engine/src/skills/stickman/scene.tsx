@@ -2,7 +2,7 @@ import {Audio, makeScene2D, Node} from '@revideo/2d';
 import {createSignal, linear, useScene} from '@revideo/core';
 import '../../fonts.css';
 import {fontFamilyFor, hasArabic, stripTokens} from '../../theme';
-import {clamp, drawFilmGrain, drawSpeedLines, easeOutBack, easeSmooth, lerp, roundRectPath} from '../mony/motionHelpers';
+import {clamp, drawFilmGrain, drawSpeedLines, easeOutBack, easeSmooth, lerp, resolveActiveWordIndex, roundRectPath} from '../mony/motionHelpers';
 import {drawStickmanCharacter, drawStickmanSceneBg, SK_FLOOR, SK_H, SK_W} from './drawStickman';
 import type {StickmanSkitSpec, StickmanTimelineLine} from './types';
 
@@ -95,6 +95,12 @@ class StickmanCanvasNode extends Node {
       const prop = isSpeaker && cur?.prop !== undefined ? cur.prop : m.prop;
       const mark = isSpeaker ? cur?.mark : react?.mark;
 
+      let mouthAmp: number | undefined;
+      if (isSpeaker && cur?.mouth && cur.mouth.length > 0) {
+        const mIdx = clamp(Math.floor(lt * 30), 0, cur.mouth.length - 1);
+        mouthAmp = cur.mouth[mIdx];
+      }
+
       drawStickmanCharacter(
         ctx,
         cx,
@@ -110,6 +116,7 @@ class StickmanCanvasNode extends Node {
         mark,
         Boolean(isSpeaker),
         t,
+        mouthAmp,
       );
     }
     ctx.restore();
@@ -118,6 +125,22 @@ class StickmanCanvasNode extends Node {
     if (cur?.flash && lt < 0.16) {
       ctx.fillStyle = `rgba(255,255,255,${(1 - lt / 0.16) * 0.72})`;
       ctx.fillRect(0, 0, SK_W, SK_H);
+    }
+
+    // Crisp horizontal whip-pan motion streaks when camera snaps focus between cast members
+    const switchedFocus = Boolean(prev && cur && (prev.focus || prev.who) !== (cur.focus || cur.who));
+    if (switchedFocus && lt < 0.24) {
+      const env = Math.sin((lt / 0.24) * Math.PI);
+      ctx.save();
+      ctx.globalAlpha = env * 0.28;
+      ctx.fillStyle = '#FFFFFF';
+      for (let s = 0; s < 9; s++) {
+        const sy = 160 + s * 175 + ((s * 37) % 35);
+        const sw = 240 + ((s * 83) % 320);
+        const sx = ((s * 193 + (lt / 0.24) * 980) % (SK_W + sw)) - sw;
+        ctx.fillRect(sx, sy, sw, 4);
+      }
+      ctx.restore();
     }
 
     // Dynamic radial comic speed lines on punchlines, shocks & shakes!
@@ -144,8 +167,7 @@ class StickmanCanvasNode extends Node {
     // Transparent multi-line Arabic RTL karaoke captions (ZERO box background, NEVER clips!)
     if (cur && cur.say) {
       const words = cur.say.split(/\s+/).filter(Boolean);
-      const prog = clamp((lt - 0.05) / Math.max(0.2, cur.t1 - cur.t0 - 0.15), 0, 0.999);
-      const activeIdx = Math.floor(prog * words.length);
+      const activeIdx = resolveActiveWordIndex(lt, words.length, Math.max(0.2, cur.t1 - cur.t0 - 0.15), cur.word_timings, 0.05);
       const fSize = isAr ? 56 : 60;
       const cy = (spec.caption_y ?? 0.855) * SK_H;
 

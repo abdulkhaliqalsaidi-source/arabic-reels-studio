@@ -264,6 +264,7 @@ export function drawStickmanCharacter(
   mark: string | undefined,
   talking: boolean,
   t: number,
+  mouthAmp?: number,
 ): void {
   const f = facing >= 0 ? 1 : -1;
   const breath = Math.sin(t * 2.8 + x * 0.01) * 4;
@@ -470,9 +471,13 @@ export function drawStickmanCharacter(
     ctx.stroke();
   }
 
-  // Talking animated mouth
+  // Talking animated mouth (uses real audio RMS envelope when provided!)
   const my = headY + 28;
-  const openH = talking ? 8 + Math.abs(Math.sin(t * 18)) * 16 : 0;
+  const openH = talking
+    ? mouthAmp !== undefined
+      ? 4 + clamp(mouthAmp, 0, 1) * 22
+      : 8 + Math.abs(Math.sin(t * 18)) * 16
+    : 0;
   ctx.beginPath();
   if (face === 'shock' || (talking && openH > 12)) {
     ctx.fillStyle = '#7F1D1D';

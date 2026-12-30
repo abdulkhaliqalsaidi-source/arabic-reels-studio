@@ -766,12 +766,90 @@
         <span style="font-size:12px;color:var(--dim)">جاري فحص المحركات...</span>
       </div>
       <div class="tools-actions">
+        <button class="btn-primary" style="flex:0 0 auto;padding:7px 14px" onclick="toggleToolPanel('renderPanel')">+ إنتاج جديد</button>
+        <button class="btn-refresh" onclick="toggleToolPanel('scriptEditorPanel')">محرر السكربت والأفكار</button>
         <button class="btn-refresh" onclick="toggleToolPanel('doctorPanel')">تشخيص الجاهزية</button>
         <button class="btn-refresh" onclick="toggleToolPanel('ttsAuditPanel')">مدقق النطق العربي</button>
         <button class="btn-refresh" onclick="toggleToolPanel('dictPanel')">قاموس النطق</button>
         <a class="btn-refresh" style="text-decoration:none" href="/api/gallery/export" download="studio-gallery-backup.json">تصدير الفهرس</a>
       </div>
     </div>
+
+    <section id="scriptEditorPanel" class="tool-panel">
+      <div class="tool-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div>
+            <h3>محرر السكربت المرئي + توليد من فكرة (سطر واحد ← فيديو)</h3>
+            <p class="hint">اكتب فكرة عربية واحدة لتوليد سكربت جاهز ومطابق للـ Schema، أو عدّل نصوص ومشاهد أي مشروع بصرياً دون لمس الكود.</p>
+          </div>
+          <button class="modal-close" onclick="toggleToolPanel('scriptEditorPanel')" aria-label="إغلاق">×</button>
+        </div>
+
+        <div class="dict-row" style="grid-template-columns:1fr 2fr 0.9fr auto">
+          <select id="edSkillSelect" class="dict-input" onchange="populateEditorSpecs()"></select>
+          <input id="edIdeaTopic" class="dict-input" placeholder="اكتب فكرة المشروع... مثال: رحلة التجارة بين السويس وباب المندب وهرمز" />
+          <select id="edIdeaProvider" class="dict-input">
+            <option value="offline">توليد فوري (أوفلاين)</option>
+            <option value="auto">ذكي تلقائي (AI/أوفلاين)</option>
+          </select>
+          <button class="btn-primary" style="flex:0 0 auto;padding:7px 14px" onclick="generateSpecFromIdea()">✨ توليد سكربت</button>
+        </div>
+
+        <div class="dict-row" style="grid-template-columns:2fr auto auto">
+          <select id="edSpecSelect" class="dict-input" onchange="loadSpecIntoEditor()"></select>
+          <button class="btn-secondary" onclick="loadSpecIntoEditor()">تحميل للتعديل</button>
+          <button class="btn-secondary" onclick="toggleRawJsonEditor()">عرض/إخفاء JSON المتقدم</button>
+        </div>
+
+        <div id="edMetaRow" class="dict-row" style="grid-template-columns:1.6fr 1fr 0.8fr;display:none">
+          <input id="edTitleInput" class="dict-input" placeholder="عنوان المشروع" oninput="syncEditorMeta()" />
+          <input id="edHandleInput" class="dict-input" placeholder="الحساب / العلامة (@yourbrand)" oninput="syncEditorMeta()" />
+          <input id="edThemeInput" class="dict-input" placeholder="الثيم (مثل blueprint / satellite)" oninput="syncEditorMeta()" />
+        </div>
+
+        <div id="edScenesList" class="dict-list" style="max-height:280px"></div>
+        <textarea id="edRawJson" class="post-textarea" style="display:none;min-height:180px;direction:ltr;text-align:left;font-family:monospace;font-size:12px"></textarea>
+
+        <div class="post-actions">
+          <button class="btn-primary" style="flex:0 0 auto" onclick="saveSpecFromEditor(false)">حفظ السكربت ✓</button>
+          <button class="btn-secondary" onclick="saveSpecFromEditor(true)">حفظ وابدأ الإنتاج فوراً ▶</button>
+          <span id="edStatus" style="font-size:12px;color:#34d399;font-weight:700"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="renderPanel" class="tool-panel">
+      <div class="tool-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div>
+            <h3>إنتاج مشروع جديد مباشرة (طابور الرندر بالخلفية)</h3>
+            <p class="hint">اختر المهارة والمشروع والمحرك واضغط «ابدأ الإنتاج» — يعمل بالخلفية ويحدّث المعرض تلقائياً فور الانتهاء.</p>
+          </div>
+          <button class="modal-close" onclick="toggleToolPanel('renderPanel')" aria-label="إغلاق">×</button>
+        </div>
+        <div class="dict-row" style="grid-template-columns:1fr 1.6fr 1fr">
+          <select id="renderSkillSelect" class="dict-input" onchange="populateSpecsForSkill()"></select>
+          <select id="renderSpecSelect" class="dict-input"></select>
+          <select id="renderVoiceSelect" class="dict-input">
+            <option value="none">بدون صوت (معاينة سريعة)</option>
+            <option value="free">صوت عربي مجاني (Edge TTS)</option>
+            <option value="elevenlabs">ElevenLabs (يتطلب API Key)</option>
+          </select>
+        </div>
+        <div class="audit-metrics" style="align-items:center">
+          <label class="metric-chip" style="cursor:pointer"><input type="checkbox" id="optFast" checked /> مسودة سريعة (Fast)</label>
+          <label class="metric-chip" style="cursor:pointer"><input type="checkbox" id="optPublishPack" checked /> باقة النشر (صورة مصغّرة + ASS/SRT + بوست)</label>
+          <label class="metric-chip" style="cursor:pointer"><input type="checkbox" id="optBroadcastAudio" /> ماسترينغ صوت إذاعي (-14 LUFS)</label>
+          <label class="metric-chip" style="cursor:pointer"><input type="checkbox" id="optHwaccel" /> تسريع كرت الشاشة (GPU)</label>
+        </div>
+        <div class="post-actions">
+          <button class="btn-primary" style="flex:0 0 auto" onclick="startRenderJob()">ابدأ الإنتاج الآن</button>
+          <button class="btn-secondary" onclick="refreshRenderJobs()">تحديث الطابور</button>
+          <span id="renderJobStatus" style="font-size:12px;color:#34d399;font-weight:700"></span>
+        </div>
+        <div id="renderJobsList" class="dict-list" style="max-height:220px"></div>
+      </div>
+    </section>
 
     <section id="doctorPanel" class="tool-panel">
       <div class="tool-card">
@@ -1133,6 +1211,320 @@
           panel.classList.add('open')
           if (id === 'dictPanel') loadPronunciationDict()
           if (id === 'doctorPanel') loadDoctor()
+          if (id === 'renderPanel') initRenderPanel()
+          if (id === 'scriptEditorPanel') initScriptEditor()
+        }
+      }
+
+      let activeEditorSpec = null
+      let activeEditorPath = ''
+      let rawJsonVisible = false
+
+      async function initScriptEditor() {
+        await initRenderPanel()
+        const edSkill = document.getElementById('edSkillSelect')
+        const labels = {
+          mony: 'الوعي المالي (mony)',
+          mapdocs: 'الوثائقيات بالخرائط (mapdocs)',
+          stickman: 'اسكتشات الكوميديا (stickman)',
+          'parking-tutorial': 'تعليم الركن (parking)',
+          'animated-ad-2d': 'إعلانات 2D الكرتونية',
+          'ad-studio': 'استوديو الإعلانات والبوسترات',
+          'kids-stories': 'قصص الأطفال',
+        }
+        edSkill.innerHTML = Object.keys(labels)
+          .map((id) => `<option value="${id}">${escapeHtml(labels[id])}</option>`)
+          .join('')
+        populateEditorSpecs()
+      }
+
+      function populateEditorSpecs() {
+        const skillId = document.getElementById('edSkillSelect').value
+        const specSel = document.getElementById('edSpecSelect')
+        const list = allSpecsBySkill[skillId] || []
+        specSel.innerHTML = list
+          .map((s) => `<option value="${escapeHtml(s.path)}">${escapeHtml(s.title)} (${escapeHtml(s.slug)})</option>`)
+          .join('')
+        if (list.length) loadSpecIntoEditor()
+      }
+
+      async function generateSpecFromIdea() {
+        const skill_id = document.getElementById('edSkillSelect').value
+        const topic = (document.getElementById('edIdeaTopic').value || '').trim()
+        const provider = document.getElementById('edIdeaProvider').value
+        const status = document.getElementById('edStatus')
+        if (!topic) {
+          status.textContent = 'اكتب فكرة المشروع أولاً'
+          return
+        }
+        status.textContent = 'جاري توليد السكربت...'
+        try {
+          const res = await fetch('/api/specs/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ skill_id, topic, provider, voice: 'free' }),
+          })
+          const data = await res.json()
+          if (!res.ok) {
+            status.textContent = data.detail || 'تعذّر توليد السكربت'
+            return
+          }
+          await initRenderPanel()
+          populateEditorSpecs()
+          document.getElementById('edSpecSelect').value = data.rel_spec_path
+          activeEditorPath = data.rel_spec_path
+          activeEditorSpec = data.content
+          renderVisualSpecEditor()
+          status.textContent = `تم توليد سكربت مطابق للـ Schema ✓ (${data.spoken_lines || 0} مشاهد)`
+        } catch {
+          status.textContent = 'تعذّر الاتصال بالخادم'
+        }
+      }
+
+      async function loadSpecIntoEditor() {
+        const path = document.getElementById('edSpecSelect').value
+        const status = document.getElementById('edStatus')
+        if (!path) return
+        status.textContent = 'جاري تحميل السكربت...'
+        try {
+          const res = await fetch(`/api/spec-content?path=${encodeURIComponent(path)}`)
+          const data = await res.json()
+          if (!res.ok) {
+            status.textContent = data.detail || 'تعذّر تحميل الملف'
+            return
+          }
+          activeEditorPath = data.path
+          activeEditorSpec = data.content
+          renderVisualSpecEditor()
+          status.textContent = `تم تحميل ${path}`
+        } catch {
+          status.textContent = 'تعذّر تحميل الملف'
+        }
+      }
+
+      function renderVisualSpecEditor() {
+        if (!activeEditorSpec) return
+        const metaRow = document.getElementById('edMetaRow')
+        metaRow.style.display = 'grid'
+        const titleVal = Array.isArray(activeEditorSpec.headline)
+          ? activeEditorSpec.headline.join(' ')
+          : activeEditorSpec.title || activeEditorSpec.headline || ''
+        document.getElementById('edTitleInput').value = String(titleVal)
+        document.getElementById('edHandleInput').value = String(activeEditorSpec.handle || activeEditorSpec.contact || '')
+        document.getElementById('edThemeInput').value = String(activeEditorSpec.theme || '')
+        document.getElementById('edRawJson').value = JSON.stringify(activeEditorSpec, null, 2)
+
+        const listKey = Array.isArray(activeEditorSpec.beats)
+          ? 'beats'
+          : Array.isArray(activeEditorSpec.lines)
+            ? 'lines'
+            : Array.isArray(activeEditorSpec.scenes)
+              ? 'scenes'
+              : null
+        const box = document.getElementById('edScenesList')
+        if (!listKey) {
+          box.innerHTML = '<span style="font-size:12px;color:var(--muted)">هذا النوع يُعدَّل عبر الحقول العليا أو محرر JSON المتقدم.</span>'
+          return
+        }
+        const items = activeEditorSpec[listKey] || []
+        box.innerHTML = items
+          .map((item, idx) => {
+            const spokenKey = 'say' in item ? 'say' : 'text' in item ? 'text' : 'subtitle' in item ? 'subtitle' : 'say'
+            const spokenVal = item[spokenKey] || ''
+            const lblVal = Array.isArray(item.title) ? item.title.join(' ') : item.label || item.title || item.on_screen || item.who || ''
+            const durKey = 'dur' in item ? 'dur' : 'duration' in item ? 'duration' : ''
+            const durVal = durKey ? item[durKey] : ''
+            return `<div class="prepared-box" style="min-height:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)">
+                <strong>مشهد #${idx + 1} ${lblVal ? `• ${escapeHtml(String(lblVal))}` : ''}</strong>
+                ${durKey ? `<input class="dict-input" style="width:90px;padding:4px 8px" type="number" step="0.2" min="0.5" value="${durVal}" oninput="updateEditorItem('${listKey}', ${idx}, '${durKey}', parseFloat(this.value) || 3)" />` : ''}
+              </div>
+              <textarea class="post-textarea" style="min-height:52px;font-size:13px" oninput="updateEditorItem('${listKey}', ${idx}, '${spokenKey}', this.value)">${escapeHtml(String(spokenVal))}</textarea>
+            </div>`
+          })
+          .join('')
+      }
+
+      function syncEditorMeta() {
+        if (!activeEditorSpec) return
+        const tVal = document.getElementById('edTitleInput').value
+        const hVal = document.getElementById('edHandleInput').value
+        const thVal = document.getElementById('edThemeInput').value
+        if ('headline' in activeEditorSpec) activeEditorSpec.headline = [tVal]
+        else activeEditorSpec.title = tVal
+        if ('handle' in activeEditorSpec || hVal) activeEditorSpec.handle = hVal
+        if ('theme' in activeEditorSpec && thVal) activeEditorSpec.theme = thVal
+        document.getElementById('edRawJson').value = JSON.stringify(activeEditorSpec, null, 2)
+      }
+
+      function updateEditorItem(listKey, idx, field, val) {
+        if (!activeEditorSpec || !Array.isArray(activeEditorSpec[listKey])) return
+        activeEditorSpec[listKey][idx][field] = val
+        if (field === 'text' && 'tts_text' in activeEditorSpec[listKey][idx]) {
+          activeEditorSpec[listKey][idx].tts_text = val
+        }
+        document.getElementById('edRawJson').value = JSON.stringify(activeEditorSpec, null, 2)
+      }
+
+      function toggleRawJsonEditor() {
+        rawJsonVisible = !rawJsonVisible
+        const el = document.getElementById('edRawJson')
+        el.style.display = rawJsonVisible ? 'block' : 'none'
+        if (rawJsonVisible && activeEditorSpec) {
+          el.value = JSON.stringify(activeEditorSpec, null, 2)
+        }
+      }
+
+      async function saveSpecFromEditor(andRender) {
+        const status = document.getElementById('edStatus')
+        const skill_id = document.getElementById('edSkillSelect').value
+        if (!activeEditorPath) {
+          status.textContent = 'حمّل أو ولّد سكربت أولاً'
+          return
+        }
+        let payload = activeEditorSpec
+        if (rawJsonVisible) {
+          try {
+            payload = JSON.parse(document.getElementById('edRawJson').value)
+            activeEditorSpec = payload
+          } catch (e) {
+            status.textContent = 'خطأ في صيغة JSON: ' + e.message
+            return
+          }
+        }
+        status.textContent = 'جاري الفحص والحفظ...'
+        try {
+          const res = await fetch('/api/spec-content', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ skill_id, path: activeEditorPath, content: payload }),
+          })
+          const data = await res.json()
+          if (!res.ok) {
+            status.textContent = 'فشل فحص الـ Schema: ' + (data.detail || '')
+            return
+          }
+          status.textContent = 'تم حفظ السكربت بنجاح ✓'
+          if (andRender) {
+            document.getElementById('renderSkillSelect').value = skill_id
+            populateSpecsForSkill()
+            document.getElementById('renderSpecSelect').value = activeEditorPath
+            toggleToolPanel('renderPanel')
+            await startRenderJob()
+          }
+        } catch {
+          status.textContent = 'تعذّر الاتصال بالخادم'
+        }
+      }
+
+      let allSpecsBySkill = {}
+      let jobsPollHandle = null
+
+      async function initRenderPanel() {
+        try {
+          const res = await fetch('/api/specs')
+          const data = await res.json()
+          allSpecsBySkill = data.specs || {}
+          const skillSel = document.getElementById('renderSkillSelect')
+          const labels = {
+            mony: 'الوعي المالي (mony)',
+            mapdocs: 'الوثائقيات بالخرائط (mapdocs)',
+            stickman: 'اسكتشات الكوميديا (stickman)',
+            'parking-tutorial': 'تعليم الركن (parking)',
+            'animated-ad-2d': 'إعلانات 2D الكرتونية',
+            'ad-studio': 'استوديو الإعلانات والبوسترات',
+            'kids-stories': 'قصص الأطفال',
+            'coloring-story-studio': 'كتب القصص والتلوين (PDF)',
+          }
+          skillSel.innerHTML = Object.keys(allSpecsBySkill)
+            .map((id) => `<option value="${id}">${escapeHtml(labels[id] || id)}</option>`)
+            .join('')
+          populateSpecsForSkill()
+          refreshRenderJobs()
+        } catch {
+          document.getElementById('renderJobStatus').textContent = 'تعذّر تحميل قائمة المشاريع'
+        }
+      }
+
+      function populateSpecsForSkill() {
+        const skillId = document.getElementById('renderSkillSelect').value
+        const specSel = document.getElementById('renderSpecSelect')
+        const list = allSpecsBySkill[skillId] || []
+        specSel.innerHTML = list
+          .map((s) => `<option value="${escapeHtml(s.path)}">${escapeHtml(s.title)} (${escapeHtml(s.slug)})</option>`)
+          .join('')
+      }
+
+      async function startRenderJob() {
+        const status = document.getElementById('renderJobStatus')
+        const skill_id = document.getElementById('renderSkillSelect').value
+        const spec_path = document.getElementById('renderSpecSelect').value
+        const voice = document.getElementById('renderVoiceSelect').value
+        if (!skill_id || !spec_path) {
+          status.textContent = 'اختر المهارة والمشروع أولاً'
+          return
+        }
+        status.textContent = 'جاري الإضافة للطابور...'
+        try {
+          const res = await fetch('/api/jobs/render', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              skill_id,
+              spec_path,
+              engine: selectedEngine || 'pillow',
+              voice,
+              fast: document.getElementById('optFast').checked,
+              publish_pack: document.getElementById('optPublishPack').checked,
+              broadcast_audio: document.getElementById('optBroadcastAudio').checked,
+              hwaccel: document.getElementById('optHwaccel').checked,
+            }),
+          })
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}))
+            status.textContent = err.detail || 'تعذّر بدء المهمة'
+            return
+          }
+          status.textContent = 'تمت الإضافة للطابور ✓'
+          refreshRenderJobs()
+          if (!jobsPollHandle) {
+            jobsPollHandle = setInterval(refreshRenderJobs, 3000)
+          }
+        } catch {
+          status.textContent = 'تعذّر الاتصال بالخادم'
+        }
+      }
+
+      async function refreshRenderJobs() {
+        try {
+          const res = await fetch('/api/jobs')
+          const data = await res.json()
+          const jobs = data.jobs || []
+          const box = document.getElementById('renderJobsList')
+          if (!jobs.length) {
+            box.innerHTML = '<span style="font-size:12px;color:var(--dim)">لا توجد مهام إنتاج حالياً.</span>'
+            return
+          }
+          const badgeMap = { queued: 'بالانتظار', running: 'قيد التنفيذ...', done: 'مكتمل ✓', failed: 'فشل ✗' }
+          box.innerHTML = jobs
+            .map(
+              (j) => `<div class="prepared-box" style="min-height:auto;padding:10px 12px;font-size:12px">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                  <strong>${escapeHtml(j.skill_id)} • ${escapeHtml(j.spec_path.split('/').pop())} (${escapeHtml(j.engine)})</strong>
+                  <span style="color:${j.status === 'done' ? '#34d399' : j.status === 'failed' ? '#fca5a5' : '#fde68a'}">${badgeMap[j.status] || j.status} ${j.elapsed_s ? `(${j.elapsed_s}s)` : ''}</span>
+                </div>
+                ${j.log ? `<div style="margin-top:6px;opacity:0.72;direction:ltr;text-align:left;font-family:monospace;font-size:11px;white-space:pre-wrap">${escapeHtml(j.log.slice(-260))}</div>` : ''}
+              </div>`,
+            )
+            .join('')
+          const active = jobs.some((j) => j.status === 'queued' || j.status === 'running')
+          if (!active && jobsPollHandle) {
+            clearInterval(jobsPollHandle)
+            jobsPollHandle = null
+            loadGallery()
+          }
+        } catch {
+          // ignore transient poll error
         }
       }
 

@@ -77,6 +77,7 @@ export interface MapBeat {
   year_sec?: number;
   era?: string;
   _speech_dur?: number;
+  word_timings?: Array<{word: string; start: number; end: number}>;
   cam?: MapCam;
   highlight?: Record<string, string>;
   zones?: MapZone[];
@@ -103,6 +104,7 @@ export interface MapStorySpec {
   _card?: number;
   _len?: number;
   _ar?: boolean;
+  _range?: [number, number];
   beats: MapBeat[];
   _states?: MapBeat[];
 }
